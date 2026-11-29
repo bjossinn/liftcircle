@@ -27,8 +27,8 @@ export default function FeedPage() {
   useLayoutEffect(() => {
     if (restored.current || !key || list.items.length === 0) return;
     restored.current = true;
-    const y = recalledScroll(key);
-    if (y > 0) window.scrollTo(0, y);
+    // Also restores 0: ScrollReset leaves /feed alone on Back, so the post's scroll would otherwise carry over.
+    window.scrollTo(0, recalledScroll(key));
   }, [key, list.items.length]);
   // Saved in a layout cleanup: on the way out it runs in the same commit, before Shell's ScrollReset scrolls the new page
   // to the top (a passive cleanup would run after that and remember 0).

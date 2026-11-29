@@ -22,6 +22,7 @@ Supabase project **LiftCircle** (display name, unchanged: renaming it is an owne
   event hadn't fired yet still counts); a search-only REPLACE carries the position to the new key and drops the replaced
   key; at most 50 positions are kept (LRU, `ScrollPositions`). FeedPage now saves its scroll in a layout cleanup, which
   runs before ScrollReset's reset (its passive cleanup used to remember 0 after opening a post).
+  FeedPage also restores a saved 0 (it used to skip y = 0, so a Feed left at the top inherited the post's scroll on Back).
   Unit tests `tests/unit/scrollReset.test.tsx` (incl. Feed → post → Back with the social feature on); e2e adds an
   unscrolled list → detail → Back, search → detail → Back, and scroll-then-tap in the same frame.
 - Also: fixed the stale `prone_pulldown` comment in `ExerciseGlyph.tsx` (it is a side view since v1.0.10).

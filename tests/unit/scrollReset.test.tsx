@@ -168,4 +168,22 @@ describe('Feed → post → Back (social feature on)', () => {
     await vi.waitFor(() => expect(el!.textContent).toContain('Post number 19'));
     await vi.waitFor(() => expect(scrollY()).toBe(800));
   });
+
+  it('Feed left at the top comes back at the top, not at the post page\'s scroll', async () => {
+    const router = mount(
+      [
+        { path: '/feed', element: createElement(FeedPage) },
+        { path: '/feed/post/:id', element: page('post') },
+      ],
+      '/feed',
+    );
+    await vi.waitFor(() => expect(el!.textContent).toContain('Post number 19'));
+    userScroll(800);
+    userScroll(0); // back at the top before opening the post
+    await go(() => router.navigate('/feed/post/p3'));
+    userScroll(600); // scroll the post
+    await go(() => router.navigate(-1));
+    await vi.waitFor(() => expect(el!.textContent).toContain('Post number 19'));
+    await vi.waitFor(() => expect(scrollY()).toBe(0));
+  });
 });
