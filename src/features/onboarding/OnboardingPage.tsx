@@ -21,6 +21,8 @@ import { formatDate, todayISO } from '@/lib/dates';
 import type { AccountState, OnboardingAnswers, ProgramVersion, SplitKey } from '@/domain/types';
 import { t as translate, useT } from '@/i18n';
 import { DRAFT_KEY, migrateDraft, newDraft, QUESTION_STEPS, questionNumber, stepsFor, stepTitle, validateStep, type Draft, type StepKey } from './draft';
+import { ShellBannerSlot } from '@/app/bannerSlot';
+import { useChromeHeight } from '@/lib/chrome';
 import { DaysStep, DurationStep, ExperienceStep, GoalStep, LimitsStep, LocationStep, ManualStep, WelcomeStep, type StepProps } from './steps';
 import { ResultStep } from './result';
 import { startFirstWorkout } from './firstWorkout';
@@ -58,6 +60,7 @@ export default function OnboardingPage() {
   const { list: catalog, byId } = useExercises();
   const [draft, setDraftState] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const footerRef = useChromeHeight<HTMLElement>('dock');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -247,7 +250,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl min-h-dvh flex flex-col">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-3 pb-2">
+      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2" data-testid="onboarding-header">
         <div className="flex items-center gap-2 min-h-11">
           <IconButton label={idx === 0 ? t('onboarding.close') : t('onboarding.back')} onClick={back} iconSize="lg">
             {idx === 0 ? <X /> : <ChevronLeft />}
@@ -269,8 +272,10 @@ export default function OnboardingPage() {
         </div>
         <ProgressBar value={idx + 1} max={steps.length} label={t('onboarding.progress')} />
       </header>
+      {/* This route owns the top inset, so Shell's banners (offline, update, sync…) go right under its header. */}
+      <ShellBannerSlot />
 
-      <div className={`flex-1 px-4 ${isResult ? 'pb-44' : 'pb-32'}`}>
+      <div className="flex-1 px-4 pb-[calc(var(--chrome-bottom)+1rem)]">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight mt-4 mb-4 focus:outline-none">
           {step === 'welcome' ? t('onboarding.welcomeHeading') : stepTitle(step)}
         </h1>
@@ -288,6 +293,7 @@ export default function OnboardingPage() {
             byId={byId}
             today={formatDate(today)}
             setDraft={setDraft}
+            onEditAnswers={() => goTo(QUESTION_STEPS[0])}
             onVersion={(v) => setDraft((d) => ({ ...d, version: v, versionKey: JSON.stringify(d.a) }))}
             onShuffle={() => {
               const prev = { variant: draft.variant, version: draft.version, versionKey: draft.versionKey, regen: draft.regen };
@@ -323,17 +329,14 @@ export default function OnboardingPage() {
         )}
       </div>
 
-      <footer className="fixed bottom-0 inset-x-0 z-20 bg-surface/95 backdrop-blur border-t border-line pb-safe">
+      {/* Measured into the bottom chrome (src/lib/chrome.ts): the content and toasts (e.g. Undo) clear it. */}
+      <footer ref={footerRef} data-testid="onboarding-footer" className="fixed bottom-0 inset-x-0 z-20 bg-surface/95 backdrop-blur border-t border-line pb-safe">
         <div className="mx-auto max-w-2xl px-4 py-3 flex gap-2">
           {isResult ? (
-            <>
-              <Button variant="ghost" onClick={() => goTo(QUESTION_STEPS[0])}>
-                {t('onboarding.editAnswers')}
-              </Button>
-              <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={() => void accept({ start: true })}>
-                {t('onboarding.acceptStart')}
-              </Button>
-            </>
+            // Full-width Accept & start, then Save plan / start later below it (two long labels never share a row).
+            <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={() => void accept({ start: true })}>
+              {t('onboarding.acceptStart')}
+            </Button>
           ) : isManual ? (
             <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={createManual}>
               {t('onboarding.createOwn')}

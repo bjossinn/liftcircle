@@ -3,6 +3,69 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 1 Dec 2026: Mobile layout and Coach chat polish — v1.0.12
+
+Implements the MUST items and the SHOULD/NICE items of the mobile UX review (main 2ffa67d). No training, AI, consent,
+sharing, persistence or action-application logic changed; no migration, no backend change.
+
+- **One owner for the phone chrome** (`src/lib/chrome.ts`, `src/app/bannerSlot.tsx`). Top: routes in
+  `TOP_INSET_OWNERS` (logger, Coach tab, `/coaching/ai`, onboarding) apply the notch inset in their own sticky header;
+  Shell renders its spacer + a fixed status-bar scrim everywhere else, and sticky regions there use `top-safe`
+  (Progress range bar). On owning routes Shell's banners (offline, update, sync, storage, guest import, demo) render in
+  the page's `<ShellBannerSlot />` under its header. Bottom: the tab bar, Resume bar and workout dock measure themselves
+  into `--chrome-tabbar/-resume/-dock`; content, toasts and sticky footers clear `--chrome-bottom` (no more 57/76/84/140/160 px
+  constants). Keyboard: `--keyboard-inset` (visualViewport, never counted twice) and `useKeyboardOpen()`; the tab bar and
+  Resume bar hide while a text field has the keyboard up, the chat composer sits on top of the keyboard. Footerless
+  sheets pad their content for the home indicator.
+- **Logger**: header is minimise · name/time · ⋮ (pause/resume and rename moved into the options sheet with cheers). A
+  bottom **workout dock** holds the rest timer (when running) above a full-width ≥ 48 px **Finish** (same `onFinishTap`).
+  Rest row: no ring; timer (44 px target opening a sheet with Restart), −15, +15, pause, skip. The dock slides away
+  (inert, still measured) while a field in the exercise list is edited with the keyboard up. "Ask coach" is one 44 px
+  entry opening Short on time / Equipment busy / Explain this.
+- **44 px targets**: shared `ACTION_LINK` for progression Why/Alternatives/Ask coach, Today "Review program" and
+  exercise "Show all…" (now separate actions under their text); Summary Explain, Today nutrition Details, logger
+  exercise name, recipe Open, chat chips, channel selector.
+- **Coach chat** = compact header (title, plain "Training assistant · AI" line, ⋮) → conversation → composer. Channel
+  pills replaced by a title button opening a channel sheet (`ChannelTitle`, same eligibility, unread dot/count, Retry).
+  One status area by the composer (offline, provider down, paused, limit, cached history, Training sharing off); no
+  routine usage/advice hint (usage in ⋮/AI Settings; the advice line moved to AI Settings → data & privacy, next to
+  the existing medical notice and first-run consent). Empty chat: one welcome bubble, 3 quick replies, no illustration.
+  Check-in review + suggested questions behind a 44 px "+" sheet. Replies: no per-message avatar/badge/disclaimer;
+  "Why this?", "Based on…" and Share with coach in a per-reply **Details** sheet. Cards stay in the transcript: week
+  plan rationale under a Details disclosure; meal plan compact (totals) with a "Review meals" sheet; recipe rows
+  compact with Add to plan…/Save in a "More options" sheet. Token counts collapse under "Technical details".
+- **Should/Nice**: tab labels 12 px (wrap allowed); Today order is workout → quick actions → nutrition → week;
+  duplicate Friends button gone from your own profile; Progress gets a Sections sheet (≥ 3 populated sections) and
+  `?record=bodyweight` (Today's Log bodyweight) opens the bodyweight editor once, dropping the query with REPLACE;
+  library list choices scroll with real 44 px boxes (`Segmented scroll`); exercise detail uses the 44 px tile with
+  aliases/badges/facts under "Exercise details" (the load note stays visible); onboarding preview opens only the first
+  lifting session, Edit answers moved into the summary, footer is full-width Accept & start then Save plan; numeric
+  fields say Done; the Resume bar uses `workoutDisplayName` (lazy `ResumeBarView`, so the startup bundle is unchanged).
+- **New i18n keys** (Icelandic from ChatGPT): `ai.chat.messageDetails` (Nánar), `aiCard.recipe.moreOptions` (Fleiri
+  valkostir), `aiCard.mealPlan.review` (Skoða máltíðir), `ai.usage.technical` (Tæknilegar upplýsingar),
+  `workout.restTimerOptions` (Stillingar hvíldartíma), `progress.sections` (Yfirlit), `exercise.detail.details` (Nánar um
+  æfinguna).
+- **Review fixes (same version)**: the chat's "+" sheet offers suggested questions only while the composer is empty, so a
+  typed or workout-prepared draft (and its provenance) is never replaced; focus moves to the composer after the sheet
+  closes. Toast timers are cleared when the provider unmounts and a late `show()` is ignored (the CI "window is not
+  defined" error). Onboarding renders the banner slot; the logger's loading/not-found/finished states keep the inset
+  and the slot. The keyboard counts as closed once it was seen and went away, even if the field keeps focus (tabs, Resume
+  and Finish come back). The onboarding footer is measured into the bottom chrome (toasts clear it). The chat hides
+  Shell's offline strip while it shows its own offline line (`useOwnOfflineNotice`). The logger exercise name is
+  ≥ 44 × 44 px for short names.
+- Second review round: the logger's Ask coach menu closed the sheet it had just opened (the menu dialog's native close
+  event called `setAsk(null)` after `setAsk('time'|'swap'|'explain')`); each of those sheets now clears only its own
+  state (`closeAsk`). Audited the other sheet → sheet transitions in this PR (options → rename, rest timer → Restart,
+  chat +, channel title, Details → Share, recipe More options → Add to plan, Review meals, Sections): each clears its own
+  flag, so no change was needed. The keyboard baseline height is re-learnt on `orientationchange` /
+  `screen.orientation` change. Unit tests use a dialog polyfill that fires `close` like browsers.
+- Tests: `tests/e2e/mobile-layout.spec.ts` (safe-area contract, banners under owning headers, logger header/dock, rest
+  row hit areas and Restart sheet, dock hidden while editing, tab bar 4/5 tabs at 360 px in Icelandic, tab bar hidden
+  with the keyboard, ?record=bodyweight REPLACE, Today order, library 44 px choices, exercise detail);
+  `tests/unit/mobileChrome.test.tsx`; chat structure tests in `aiUi.test.ts`; updated logger/channel/card tests.
+- Needs a real-device check (iPhone Safari + installed PWA): notch and home indicator, keyboard open/close with the chat
+  composer and the logger dock.
+
 ## 28 Nov 2026: Pages open at the top (scroll reset on navigation) — v1.0.11
 
 - Bug: tapping an exercise in the Library opened its detail page scrolled to the bottom. The window is the scroll

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Info, Pencil, Star, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Pencil, Star, Trash2 } from 'lucide-react';
 import type { CustomExercise, Exercise } from '@/domain/types';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, Page, SectionTitle, Spinner } from '@/components/ui';
+import { ACTION_LINK, Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, Page, SectionTitle, Spinner, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { ExerciseGlyphTile } from '@/components/ExerciseGlyph';
 import { exerciseGlyphKey } from '@/data/exerciseGlyphs';
@@ -145,36 +145,44 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
         </>
       }
     >
-      <Card className="p-4 flex items-start gap-4">
-        <ExerciseGlyphTile glyph={exerciseGlyphKey(ex)} pattern={ex.pattern} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight leading-tight">{name}</h1>
-          {aliases.length > 0 && <p className="mt-1 text-sm text-muted">{t('exercise.detail.also_called', { names: listText(aliases, language) })}</p>}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge tone="accent">{PATTERN_LABELS[ex.pattern]}</Badge>
-            <Badge>{CATEGORY_LABELS[ex.category]}</Badge>
-            {isCustom && <Badge tone="info">{t('exercise.customBadge')}</Badge>}
-            {ex.mainLift && <Badge>{t('exercise.detail.main_lift')}</Badge>}
-          </div>
-        </div>
+      {/* Name first, with the normal 44 px glyph tile; the illustration and cues follow; the rest is under Exercise details. */}
+      <Card className="p-4 flex items-center gap-3">
+        <ExerciseGlyphTile glyph={exerciseGlyphKey(ex)} pattern={ex.pattern} />
+        <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight leading-tight">{name}</h1>
       </Card>
 
       {/* Image + technique cues; renders nothing for custom exercises (the glyph above stays). */}
       <ExerciseIllustration ex={ex} className="mt-3 rounded-2xl bg-surface border border-line card-shadow p-4" />
 
-      <Card className="mt-3 p-4">
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-          <Fact label={t('workout.custom.primaryMuscles')} value={ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />
-          {ex.secondaryMuscles.length > 0 && <Fact label={t('exercise.detail.secondary_muscles')} value={ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />}
-          <Fact label={t('workout.custom.equipment')} value={ex.equipment.map((q) => EQUIPMENT_LABELS[q]).join(', ')} />
-          {!isCustom && <Fact label={t('exercise.detail.difficulty')} value={DIFFICULTY_LABELS[ex.difficulty]} />}
-          <Fact label={t('workout.custom.tracking')} value={TRACKING_LABELS[ex.tracking]} />
-          {ex.load !== 'none' && <Fact label={t('exercise.detail.load')} value={loadLabel} />}
-          {ex.unilateral && <Fact label={t('exercise.detail.sides')} value={t('exercise.detail.one_side_at_a_time')} />}
-          {ex.stresses.length > 0 && <Fact label={t('exercise.detail.joint_areas_loaded')} value={ex.stresses.map((s) => LIMITATION_LABELS[s]).join(', ')} />}
-        </dl>
+      <Card as="section" className="mt-3">
+        <details className="group" data-testid="exercise-details">
+          <summary className="flex items-center gap-2 min-h-12 px-4 cursor-pointer select-none font-semibold list-none [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{t('exercise.detail.details')}</span>
+            <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+          </summary>
+          <div className="px-4 pb-4">
+            {aliases.length > 0 && <p className="text-sm text-muted">{t('exercise.detail.also_called', { names: listText(aliases, language) })}</p>}
+            <div className="mt-2 mb-3 flex flex-wrap gap-1.5">
+              <Badge tone="accent">{PATTERN_LABELS[ex.pattern]}</Badge>
+              <Badge>{CATEGORY_LABELS[ex.category]}</Badge>
+              {isCustom && <Badge tone="info">{t('exercise.customBadge')}</Badge>}
+              {ex.mainLift && <Badge>{t('exercise.detail.main_lift')}</Badge>}
+            </div>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+              <Fact label={t('workout.custom.primaryMuscles')} value={ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />
+              {ex.secondaryMuscles.length > 0 && <Fact label={t('exercise.detail.secondary_muscles')} value={ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />}
+              <Fact label={t('workout.custom.equipment')} value={ex.equipment.map((q) => EQUIPMENT_LABELS[q]).join(', ')} />
+              {!isCustom && <Fact label={t('exercise.detail.difficulty')} value={DIFFICULTY_LABELS[ex.difficulty]} />}
+              <Fact label={t('workout.custom.tracking')} value={TRACKING_LABELS[ex.tracking]} />
+              {ex.load !== 'none' && <Fact label={t('exercise.detail.load')} value={loadLabel} />}
+              {ex.unilateral && <Fact label={t('exercise.detail.sides')} value={t('exercise.detail.one_side_at_a_time')} />}
+              {ex.stresses.length > 0 && <Fact label={t('exercise.detail.joint_areas_loaded')} value={ex.stresses.map((s) => LIMITATION_LABELS[s]).join(', ')} />}
+            </dl>
+          </div>
+        </details>
       </Card>
 
+      {/* How to log the load stays visible (it changes what you enter). */}
       {note && (
         <div className="mt-3 flex gap-2.5 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm">
           <Info className="size-4 mt-0.5 shrink-0 text-accent" aria-hidden />
@@ -243,15 +251,13 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
             {subs.length
               ? t('exercise.detail.swap_in_one_of_these_if')
               : t('exercise.detail.other_x_movements_from_the_library', { pattern: language === 'en' ? patternLabel.toLowerCase() : patternLabel })}
-            {hiddenSubs > 0 && fittingSubs.length > 0 && (
-              <>
-                {' '}
-                <button className="font-medium text-accent underline" aria-pressed={showAllSubs} onClick={() => setShowAllSubs((v) => !v)}>
-                  {showAllSubs ? t('exercise.detail.only_ones_that_fit_your_setup') : t('exercise.detail.show_all_exercises_x_more', { count: hiddenSubs })}
-                </button>
-              </>
-            )}
           </p>
+          {hiddenSubs > 0 && fittingSubs.length > 0 && (
+            // A separate 44 px action below the explanatory text.
+            <button className={cx(ACTION_LINK, 'text-accent px-1 -mt-1 mb-2 text-sm')} aria-pressed={showAllSubs} onClick={() => setShowAllSubs((v) => !v)}>
+              {showAllSubs ? t('exercise.detail.only_ones_that_fit_your_setup') : t('exercise.detail.show_all_exercises_x_more', { count: hiddenSubs })}
+            </button>
+          )}
           <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
             {(subs.length ? subs : similar).map((s) => (
               <li key={s.id}>

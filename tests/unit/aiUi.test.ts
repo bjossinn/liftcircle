@@ -64,6 +64,7 @@ function queries(scope: () => ParentNode) {
       const forId = lab?.getAttribute('for');
       return ((forId ? document.getElementById(forId) : null) ?? [...scope().querySelectorAll('[aria-label]')].find((e) => matches(norm(e.getAttribute('aria-label')), m)) ?? null) as HTMLElement | null;
     },
+    getByTestId: (id: string) => one([...scope().querySelectorAll(`[data-testid="${id}"]`)], `test id ${id}`) as HTMLElement,
     getByDisplayValue: (v: string) => one([...scope().querySelectorAll('input, textarea')].filter((e) => (e as HTMLInputElement).value === v), `value ${v}`) as HTMLElement,
   };
   const find =
@@ -76,6 +77,7 @@ function queries(scope: () => ParentNode) {
     findByText: find(q.getByText),
     findByRole: find(q.getByRole),
     findByDisplayValue: find(q.getByDisplayValue),
+    findByTestId: find(q.getByTestId),
     findByLabelText: find((m: Matcher) => one([q.queryByLabelText(m)].filter(Boolean) as HTMLElement[], `label ${m}`)),
   };
 }
@@ -258,8 +260,11 @@ beforeEach(() => {
   proto.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
+  // Like browsers: close() fires a "close" event (asynchronously), which reaches the Sheet's onClose.
   proto.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0);
   };
 });
 afterEach(async () => {
@@ -323,7 +328,7 @@ describe('AI chat', () => {
     await waitFor(async () => expect(await kvGet(AI_PENDING_KEY, h.db as LiftDb)).toBeNull());
   });
 
-  it('labels every AI message, shows grounding and links proposals', async () => {
+  it('labels every AI message for screen readers (no repeated avatar/badge/disclaimer), grounding in the details sheet, proposals linked', async () => {
     api.history.mockResolvedValue([
       { id: 'u1', role: 'user', content: 'Review my last two weeks', createdAt: '2026-10-28T09:00:00Z' },
       { id: 'a1', role: 'assistant', content: 'You completed 5 of 6 planned sessions.', createdAt: '2026-10-28T09:00:05Z', grounding: ['last 4 workouts', 'protein target'], proposalId: 'prop-9' },
@@ -333,17 +338,173 @@ describe('AI chat', () => {
     await screen.findByText('You completed 5 of 6 planned sessions.');
     const ai = screen.getAllByRole('article', { name: 'Training assistant message' });
     expect(ai).toHaveLength(2);
+    // An ordinary thread: the header carries the AI disclosure once; no per-message name/badge row or footer.
+    expect(screen.getByTestId('ai-identity').textContent).toBe('AI');
     for (const m of ai) {
-      expect(within(m).getByText('Training assistant')).toBeTruthy();
-      expect(within(m).getByText('AI')).toBeTruthy();
-      expect(within(m).getByText(/AI suggestion/)).toBeTruthy();
+      expect(within(m).queryByText('Training assistant')).toBeNull();
+      expect(within(m).queryByText(/general guidance, not medical advice/)).toBeNull();
     }
-    expect(within(ai[0]).getByText('Based on:')).toBeTruthy();
-    expect(within(ai[0]).getByText('last 4 workouts')).toBeTruthy();
+    // Grounding moved into the reply's details sheet ("Based on…").
+    expect(within(ai[0]).queryByText('last 4 workouts')).toBeNull();
+    expect(within(ai[1]).queryByRole('button', { name: 'Details' })).toBeNull(); // nothing to show for this one
+    fireEvent.click(within(ai[0]).getByRole('button', { name: 'Details' }));
+    const sheet = await screen.findByTestId('ai-message-details');
+    expect(within(sheet).getByText('Based on:')).toBeTruthy();
+    expect(within(sheet).getByText('last 4 workouts')).toBeTruthy();
+    expect(within(sheet).getByText('protein target')).toBeTruthy();
     const link = within(ai[0]).getByRole('link', { name: /Suggested plan change: review/ });
     expect(link.getAttribute('href')).toBe('/coaching/ai/proposals?id=prop-9');
     // The user's own message is not labelled as AI.
     expect(screen.getByText('Review my last two weeks').closest('article')).toBeNull();
+  });
+});
+
+describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
+  const composer = () => screen.getByTestId('ai-composer-region');
+  const describedBy = () => (screen.getByLabelText('Message the training assistant') as HTMLElement).getAttribute('aria-describedby') ?? '';
+
+  it('empty: one short welcome bubble (no avatar/badge/disclaimer, no illustration), 2–3 quick replies at 44 px, suggestions behind +', async () => {
+    api.send.mockResolvedValue({ reply: { id: 'r-ci', role: 'assistant', content: 'Here is your review.', createdAt: '2026-10-28T12:00:01Z' }, proposal: null });
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    const w = await screen.findByRole('article', { name: 'Training assistant welcome' });
+    expect(within(w).queryByText('AI')).toBeNull();
+    expect(within(w).queryByText(/not medical advice/)).toBeNull();
+    expect(w.querySelectorAll('svg').length).toBe(0);
+    const chips = [...(document.querySelector('[role="group"][aria-label="Quick replies"]')?.querySelectorAll('button') ?? [])];
+    expect(chips.length).toBeGreaterThanOrEqual(2);
+    expect(chips.length).toBeLessThanOrEqual(3);
+    for (const c of chips) expect(c.className).toContain('min-h-11');
+    // No second chip row in the composer: check-in review and suggested questions are in the "+" sheet.
+    expect(within(composer()).queryByText('Check-in review')).toBeNull();
+    const plus = within(composer()).getByRole('button', { name: 'Suggested questions' });
+    expect(plus.className).toContain('size-11');
+    fireEvent.click(plus);
+    const sheet = await waitFor(() => {
+      const d = [...document.querySelectorAll('dialog[open]')].find((x) => x.textContent?.includes('Check-in review'));
+      if (!d) throw new Error('no suggestions sheet');
+      return d;
+    });
+    fireEvent.click(within(sheet).getByRole('button', { name: /Check-in review/ }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledTimes(1));
+    expect((api.send.mock.calls[0][0] as { mode: string }).mode).toBe('checkin_review');
+  });
+
+  // Review fix (PR #43): suggested questions fill the composer, so they never replace an unsent draft.
+  const openPlus = async () => {
+    fireEvent.click(within(composer()).getByRole('button', { name: 'Suggested questions' }));
+    return waitFor(() => {
+      const d = [...document.querySelectorAll('dialog[open]')].find((x) => x.textContent?.includes('Check-in review'));
+      if (!d) throw new Error('no suggestions sheet');
+      return d as HTMLElement;
+    });
+  };
+  it('with an unsent typed draft, "+" offers only the check-in review; the draft survives a reload', async () => {
+    const db = h.db as LiftDb;
+    await kvSet(AI_DRAFT_KEY, 'My own half-written question', db);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByDisplayValue('My own half-written question');
+    const sheet = await openPlus();
+    expect(within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim()).map((b) => b.textContent!.trim())).toEqual(['Check-in review']);
+    expect(await kvGet(AI_DRAFT_KEY, db)).toBe('My own half-written question');
+    cleanup();
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    expect(await screen.findByDisplayValue('My own half-written question')).toBeTruthy();
+  });
+
+  it('a contextual (workout-prepared) draft keeps its text and provenance: no suggestion can replace it', async () => {
+    const db = h.db as LiftDb;
+    const { AI_DRAFT_GENERATED_KEY } = await import('@/features/coaching/ai/workoutContext');
+    const text = 'Explain this: why is my next target 62.5 kg × 8?';
+    const prov = { draft: text, generated: [[0, text.length]], sources: [text], userId: 'user-1' };
+    await kvSet(AI_DRAFT_KEY, text, db);
+    await kvSet(AI_DRAFT_GENERATED_KEY, prov, db);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByDisplayValue(text);
+    const sheet = await openPlus();
+    expect(within(sheet).queryByText('Should I deload this week?')).toBeNull();
+    expect(within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim()).length).toBe(1);
+    expect(await kvGet(AI_DRAFT_KEY, db)).toBe(text);
+    expect(await kvGet(AI_DRAFT_GENERATED_KEY, db)).toEqual(prov);
+    cleanup();
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    expect(await screen.findByDisplayValue(text)).toBeTruthy();
+    expect(await kvGet(AI_DRAFT_GENERATED_KEY, db)).toEqual(prov);
+  });
+
+  it('with an empty composer a suggestion fills it, and focus goes to the composer after the sheet has closed', async () => {
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    const box = (await screen.findByLabelText('Message the training assistant')) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.disabled).toBe(false));
+    const sheet = await openPlus();
+    const first = within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim())[1];
+    const q = first.textContent!.trim();
+    fireEvent.click(first);
+    await waitFor(() => expect(box.value).toBe(q));
+    expect(sheet.hasAttribute('open')).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it('ready to chat: header, conversation, composer only: no routine usage/advice hint under the composer', async () => {
+    api.history.mockResolvedValue([
+      { id: 'u1', role: 'user', content: 'Hi', createdAt: '2026-10-28T09:00:00Z' },
+      { id: 'a1', role: 'assistant', content: 'Hello.', createdAt: '2026-10-28T09:00:05Z' },
+    ]);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByText('Hello.');
+    expect(composer().textContent).not.toMatch(/not medical advice|of 40/);
+    expect(screen.getByTestId('ai-status-area').textContent).toBe('');
+    expect(describedBy()).toBe('');
+    expect(document.getElementById('ai-composer-hint')).toBeNull();
+  });
+
+  it('offline: the reason is said once, in the status area by the composer, and the composer points at it', async () => {
+    h.online = false;
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByLabelText('Message the training assistant');
+    const status = await waitFor(() => {
+      const el = screen.getByTestId('ai-status-area');
+      if (!el.textContent?.includes('You’re offline')) throw new Error('no offline line yet');
+      return el;
+    });
+    expect(composer().contains(status)).toBe(true);
+    expect((composer().textContent!.match(/offline/gi) ?? []).length).toBe(1);
+    expect(describedBy()).toContain('ai-status-area');
+  });
+
+  it('failed send: Retry/Edit stay beside the message, and a readable hint explains why a new message can’t go yet', async () => {
+    api.send.mockRejectedValueOnce(Object.assign(new Error('Server hiccup'), { code: 'PGRST500', status: 500 }));
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    const box = await screen.findByLabelText('Message the training assistant');
+    await waitFor(() => expect((box as HTMLTextAreaElement).disabled).toBe(false));
+    fireEvent.change(box, { target: { value: 'Plan my week' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(/Not sent/);
+    const bubble = screen.getByText('Plan my week').closest('li')!;
+    expect(within(bubble).getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(within(bubble).getByRole('button', { name: 'Edit' })).toBeTruthy();
+    const hint = document.getElementById('ai-composer-hint')!;
+    expect(hint.textContent).toBe('Retry or edit your last message before sending another.');
+    expect(hint.className).toContain('text-[13px]');
+    expect(describedBy()).toContain('ai-composer-hint');
+  });
+
+  it('Share with coach is in the reply’s details sheet (with the explicit confirmation)', async () => {
+    const { coachingApi } = await import('@/backend/coaching');
+    (coachingApi.myRelationships as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 'rel-1', status: 'active', viewerIsCoach: false, unread: 0, coach: { displayName: 'Coach Kim', photoUrl: null, suspended: false } },
+    ]);
+    api.history.mockResolvedValue([
+      { id: 'u1', role: 'user', content: 'Hi', createdAt: '2026-10-28T09:00:00Z' },
+      { id: 'a1', role: 'assistant', content: 'Keep the deload.', createdAt: '2026-10-28T09:00:05Z' },
+    ]);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    const msg = (await screen.findByText('Keep the deload.')).closest('article')!;
+    expect(within(msg).queryByRole('button', { name: 'Share with my coach' })).toBeNull();
+    fireEvent.click(await waitFor(() => within(msg).getByRole('button', { name: 'Details' })));
+    const sheet = await screen.findByTestId('ai-message-details');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Share with my coach' }));
+    await waitFor(() => expect([...document.querySelectorAll('dialog[open]')].some((d) => d.textContent?.includes('Coach Kim'))).toBe(true));
+    (coachingApi.myRelationships as ReturnType<typeof vi.fn>).mockResolvedValue([]);
   });
 });
 
@@ -509,7 +670,9 @@ describe('AI chat v2 (MOCKED aiApi): greeting, Why this?, Apply to this week', (
     api.send.mockResolvedValueOnce({ reply: { id: 'r-chip', role: 'assistant', content: 'Totally normal. Let’s do a lighter Full body B.', createdAt: '2026-10-28T12:00:01Z' }, proposal: null });
     renderAt('/coaching/ai', createElement(AiChatPage));
     await screen.findByRole('article', { name: 'Training assistant welcome' });
-    for (const c of ['Feeling great 💪', 'Bit tired', 'Sore', 'Short on time', 'Want to skip today']) await screen.findByRole('button', { name: c });
+    // Two or three quick replies only, while the conversation is empty.
+    for (const c of ['Feeling great 💪', 'Bit tired', 'Sore']) await screen.findByRole('button', { name: c });
+    for (const c of ['Short on time', 'Want to skip today']) expect(screen.queryByRole('button', { name: c })).toBeNull();
     expect(api.send).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Bit tired' }));
     expect(await screen.findByText('Totally normal. Let’s do a lighter Full body B.')).toBeTruthy();
@@ -568,17 +731,18 @@ describe('AI chat v2 (MOCKED aiApi): greeting, Why this?, Apply to this week', (
     expect(screen.queryByRole('article', { name: 'Training assistant welcome' })).toBeNull();
   });
 
-  it('"Why this?" is collapsed by default', async () => {
+  it('"Why this?" is not in the transcript: it opens from the reply’s Details control', async () => {
     api.history.mockResolvedValue([
       { id: 'u1', role: 'user', content: 'What next?', createdAt: '2026-10-27T09:00:00Z' },
       { id: 'a1', role: 'assistant', content: 'Do Full body B tomorrow.', why: 'It keeps a rest day after Monday.', createdAt: '2026-10-27T09:00:05Z' },
     ]);
     renderAt('/coaching/ai', createElement(AiChatPage));
     await screen.findByText('Do Full body B tomorrow.');
-    const details = screen.getByText('Why this?').closest('details') as HTMLDetailsElement;
-    expect(details).toBeTruthy();
-    expect(details.open).toBe(false);
-    expect(within(details).getByText('It keeps a rest day after Monday.')).toBeTruthy();
+    expect(screen.queryByText('It keeps a rest day after Monday.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const sheet = await screen.findByTestId('ai-message-details');
+    expect(within(sheet).getByText('Why this?')).toBeTruthy();
+    expect(within(sheet).getByText('It keeps a rest day after Monday.')).toBeTruthy();
   });
 
   const weekAction = (p: Program, over: Record<string, unknown> = {}) => ({
@@ -739,6 +903,8 @@ describe('AI chat v4 (MOCKED aiApi): Markdown, in-app links, meal plan and recip
     expect(card.textContent).toContain('15 min');
     expect(card.textContent).not.toMatch(/kcal|carbs/);
     expect(within(card).queryByRole('button', { name: 'Log this meal' })).toBeNull();
+    // Compact row: Save and Add to plan… are in the card's "More options" sheet (44 px trigger).
+    fireEvent.click(within(card).getByRole('button', { name: 'More options' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(h.updateAccount).toHaveBeenCalledTimes(1));
     fireEvent.click(within(card).getByRole('button', { name: 'Add to plan…' }));
@@ -795,8 +961,10 @@ describe('AI chat v4 (MOCKED aiApi): Markdown, in-app links, meal plan and recip
     });
     expect(body.textContent).toMatch(/^Train today and rest tomorrow\. Long one on (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}\.$/);
     expect(body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(screen.queryByText('Why this?')).toBeNull();
-    expect(screen.getByText('1 recent workout')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const sheet = await screen.findByTestId('ai-message-details');
+    expect(within(sheet).queryByText('Why this?')).toBeNull();
+    expect(within(sheet).getByText('1 recent workout')).toBeTruthy();
   });
 
   it('week plan card warnings show human dates', async () => {
@@ -849,7 +1017,8 @@ describe('PR #17 review: recipe card changes survive the real Open and Add-to-pl
     const card = (await screen.findByRole('article', { name: recipe.name })) as HTMLElement;
     expect(card.textContent).toMatch(/Without blueberries/);
 
-    // Add to plan… (the card's own sheet)
+    // Add to plan… (in the card's More options sheet, then its own sheet)
+    fireEvent.click(within(card).getByRole('button', { name: 'More options' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Add to plan…' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Add to plan' }));
     const plan = await waitFor(async () => {

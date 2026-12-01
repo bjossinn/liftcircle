@@ -3,14 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import clsx from 'clsx';
 import {
-  AlertTriangle, ArrowDown, ArrowUp, Bot, Check, ChevronDown, ChevronRight, CircleHelp, Info, Link2, Minus, MoreHorizontal, MoreVertical, Pause, Play, Plus, Repeat,
+  AlertTriangle, ArrowDown, ArrowUp, Bot, Check, ChevronDown, ChevronRight, CircleHelp, Info, Link2, Minus, MoreHorizontal, MoreVertical, Pause, Pencil, Play, Plus, Repeat,
   SkipForward, StickyNote, Trash2, Timer, Undo2, RotateCcw, Wrench,
 } from 'lucide-react';
 import { useApp, useDb } from '@/state/app';
 import { saveRecord, deleteRecord, alive } from '@/db/repo';
 import { trackSetLogged, trackWorkoutCompleted } from '@/analytics/analytics';
 import { useToast } from '@/components/toast';
-import { Badge, Button, ConfirmDialog, EmptyState, IconButton, Input, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
+import { ACTION_LINK, Badge, Button, ConfirmDialog, EmptyState, IconButton, Input, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
 import type { CoachStyle, Exercise, Experience, ID, LoggedSet, SessionExercise, SetType, Settings, WeightUnit, WorkoutSession } from '@/domain/types';
 import { useExercises } from '@/data/catalog';
 import { ExercisePicker } from '@/components/ExercisePicker';
@@ -39,6 +39,8 @@ import { trackAiAction } from '@/analytics/analytics';
 import { getLanguage, numberText, t as tNow, useT, type Language } from '@/i18n';
 import { exerciseDisplayName } from '@/data/catalogText';
 import { workoutDisplayName } from '@/features/program/parts';
+import { useChromeHeight, useEditingWithin } from '@/lib/chrome';
+import { ShellBannerSlot } from '@/app/bannerSlot';
 
 /**
  * Persist a change; resolves true when saved (or nothing needed saving), false when the device couldn't store it.
@@ -174,7 +176,8 @@ export default function SessionPage() {
   const coachStyle: CoachStyle = settings.coachStyle ?? 'supportive';
   // Contextual Coach entry points need the training assistant, i.e. a signed-in account on a configured backend.
   const aiEntry = backendConfigured && auth.status === 'signed_in';
-  const [ask, setAsk] = useState<null | 'time' | 'swap' | 'explain'>(null);
+  const [ask, setAsk] = useState<null | 'menu' | 'time' | 'swap' | 'explain'>(null);
+  const closeAsk = (which: NonNullable<typeof ask>) => setAsk((cur) => (cur === which ? null : cur));
   const adjustRecs = useLiveQuery(async () => (await kvGet<AdjustRecords>(AI_SESSION_ADJUST_KEY, db).catch(() => undefined)) ?? {}, [db]);
   const lastCheer = useRef<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -184,6 +187,9 @@ export default function SessionPage() {
   useRestPush(session, byId, settings.units.weight);
   const constraints = useSubstitutionConstraints();
   const registry = useMemo(() => new DraftRegistry(), []);
+  // While a set field (or any field in the exercise list) is being edited with the keyboard up, the dock steps aside.
+  const listRef = useRef<HTMLDivElement>(null);
+  const editing = useEditingWithin(listRef);
   const history = useLiveQuery(async () => alive(await db.sessions.where('status').equals('completed').toArray()).sort((a, b) => b.startedAt - a.startedAt), [db]);
   const now = useNow(1000, !!session && session.status === 'active');
   const [picker, setPicker] = useState<null | { mode: 'add' } | { mode: 'swap'; exId: string; suggest: string[] }>(null);
@@ -216,11 +222,24 @@ export default function SessionPage() {
     };
   }, [registry]);
 
-  if (session === undefined || history === undefined) return <Spinner label={t('workout.opening')} />;
+  if (session === undefined || history === undefined)
+    return (
+      <LoggerFallback>
+        <Spinner label={t('workout.opening')} />
+      </LoggerFallback>
+    );
   if (session === null || session.deletedAt)
-    return <EmptyState title={t('workout.notFound')} body={t('workout.notFoundBody')} action={<Button onClick={() => nav('/train')}>{t('workout.goToTrain')}</Button>} />;
+    return (
+      <LoggerFallback>
+        <EmptyState title={t('workout.notFound')} body={t('workout.notFoundBody')} action={<Button onClick={() => nav('/train')}>{t('workout.goToTrain')}</Button>} />
+      </LoggerFallback>
+    );
   if (session.status === 'completed') {
-    return <EmptyState title={t('workout.finished')} action={<Button onClick={() => nav(`/train/history/${session.id}`, { replace: true })}>{t('workout.view')}</Button>} />;
+    return (
+      <LoggerFallback>
+        <EmptyState title={t('workout.finished')} action={<Button onClick={() => nav(`/train/history/${session.id}`, { replace: true })}>{t('workout.view')}</Button>} />
+      </LoggerFallback>
+    );
   }
 
   const paused = !!session.pausedAt;
@@ -377,31 +396,28 @@ export default function SessionPage() {
 
   return (
     <DraftRegistryContext.Provider value={registry}>
-    <div className="min-h-dvh pb-[calc(160px+env(safe-area-inset-bottom))]">
+    {/* Bottom padding clears the workout dock (Finish + rest timer), which measures itself (src/lib/chrome.ts). */}
+    <div className="min-h-dvh pb-[calc(var(--chrome-bottom)+1.5rem)]">
+      {/* Header: minimise · name and time · ⋮ (pause/resume, rename and cheers are in the options sheet; Finish is in the dock). */}
       <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line pt-safe">
         <div className="mx-auto max-w-2xl flex items-center gap-1 px-2 min-h-14">
           <IconButton label={t('workout.minimise')} onClick={() => (registry.flushAll(), nav('/train'))}>
             <ChevronDown className="size-6" />
           </IconButton>
-          <button className="flex-1 min-w-0 min-h-11 text-left px-1" onClick={() => setRenameOpen(true)} aria-label={t('workout.nameAria', { name: workoutDisplayName(session) })}>
+          <div className="flex-1 min-w-0 px-1" data-testid="workout-title">
             <div className="font-semibold truncate">{workoutDisplayName(session)}</div>
             <div className="text-xs text-muted tabular">
               {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
             </div>
-          </button>
+          </div>
           <IconButton label={t('workout.options')} onClick={() => setOptionsOpen(true)}>
             <MoreVertical className="size-5" />
           </IconButton>
-          <IconButton label={paused ? t('workout.resumeWorkout') : t('workout.pauseWorkout')} onClick={() => void update((s) => (s.pausedAt ? ops.resumeSession(s, Date.now()) : ops.pauseSession(s, Date.now())))}>
-            {paused ? <Play className="size-5" /> : <Pause className="size-5" />}
-          </IconButton>
-          <Button variant="primary" size="sm" onClick={onFinishTap}>
-            {t('workout.finish')}
-          </Button>
         </div>
       </header>
+      <ShellBannerSlot />
 
-      <div className="mx-auto max-w-2xl px-3 pt-3 space-y-3">
+      <div ref={listRef} className="mx-auto max-w-2xl px-3 pt-3 space-y-3">
         {saveError && (
           <div role="alert" className="rounded-xl bg-danger-soft border border-danger/30 px-4 py-3 text-sm flex items-center gap-3">
             <AlertTriangle className="size-4 text-danger shrink-0" aria-hidden />
@@ -432,14 +448,10 @@ export default function SessionPage() {
           </div>
         )}
         {aiEntry && session.exercises.length > 0 && (
-          <div role="group" aria-label={t('workout.askCoachAria')} className="flex items-center gap-2 overflow-x-auto -mx-1 px-1">
-            <span className="shrink-0 text-xs text-muted inline-flex items-center gap-1">
-              <Bot className="size-4" aria-hidden /> {t('workout.askCoach')}
-            </span>
-            <AskChip icon={<Timer className="size-4" aria-hidden />} label={t('workout.shortOnTime')} onClick={() => setAsk('time')} disabled={!withSetsLeft.length} />
-            <AskChip icon={<Wrench className="size-4" aria-hidden />} label={t('workout.equipmentBusy')} onClick={() => setAsk('swap')} disabled={!withSetsLeft.length} />
-            <AskChip icon={<CircleHelp className="size-4" aria-hidden />} label={t('workout.explainThis')} onClick={() => setAsk('explain')} />
-          </div>
+          // One 44 px assistance entry (it used to be a permanent "Ask coach" + three-chip strip).
+          <Button variant="outline" icon={<Bot />} aria-haspopup="dialog" onClick={() => setAsk('menu')} data-testid="ask-coach-entry">
+            {t('workout.askCoach')}
+          </Button>
         )}
         {session.exercises.length === 0 && (
           <EmptyState icon={<Plus className="size-6" />} title={t('workout.firstExercise')} body={t('workout.firstExerciseBody')} action={<Button variant="primary" onClick={() => setPicker({ mode: 'add' })}>{t('workout.addExercise')}</Button>} />
@@ -483,7 +495,7 @@ export default function SessionPage() {
         </div>
       </div>
 
-      <RestBar session={session} settings={settings} update={update} now={now} />
+      <WorkoutDock hidden={editing} session={session} settings={settings} update={update} now={now} onFinish={onFinishTap} />
 
       <ExercisePicker
         open={!!picker}
@@ -515,6 +527,25 @@ export default function SessionPage() {
       />
 
       <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={t('workout.options')}>
+        <div className="flex flex-col -mx-1 mb-1">
+          <MenuItem
+            icon={paused ? <Play className="size-5 text-muted" /> : <Pause className="size-5 text-muted" />}
+            label={paused ? t('workout.resumeWorkout') : t('workout.pauseWorkout')}
+            onClick={() => {
+              setOptionsOpen(false);
+              void update((s) => (s.pausedAt ? ops.resumeSession(s, Date.now()) : ops.pauseSession(s, Date.now())));
+            }}
+          />
+          <MenuItem
+            icon={<Pencil className="size-5 text-muted" />}
+            label={t('workout.name')}
+            sub={workoutDisplayName(session)}
+            onClick={() => {
+              setOptionsOpen(false);
+              setRenameOpen(true);
+            }}
+          />
+        </div>
         <div className="px-1">
           <Toggle
             label={t('workout.cheersSetting')}
@@ -525,7 +556,16 @@ export default function SessionPage() {
         </div>
       </Sheet>
 
-      <Sheet open={ask === 'time'} onClose={() => setAsk(null)} title={t('workout.timeLeftQuestion')}>
+      {/* Each sheet clears only its own state: closing the menu because a choice opened the next sheet (the native dialog's
+          close event fires after that) must not close the sheet that was just opened. */}
+      <Sheet open={ask === 'menu'} onClose={() => closeAsk('menu')} title={t('workout.askCoachAria')}>
+        <div role="group" aria-label={t('workout.askCoachAria')} className="flex flex-col -mx-1">
+          <MenuItem icon={<Timer className="size-5 text-muted" />} label={t('workout.shortOnTime')} disabled={!withSetsLeft.length} onClick={() => setAsk('time')} />
+          <MenuItem icon={<Wrench className="size-5 text-muted" />} label={t('workout.equipmentBusy')} disabled={!withSetsLeft.length} onClick={() => setAsk('swap')} />
+          <MenuItem icon={<CircleHelp className="size-5 text-muted" />} label={t('workout.explainThis')} onClick={() => setAsk('explain')} />
+        </div>
+      </Sheet>
+      <Sheet open={ask === 'time'} onClose={() => closeAsk('time')} title={t('workout.timeLeftQuestion')}>
         <p className="text-sm text-muted mb-3">{t('workout.shortenExplanation')}</p>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('workout.minutesLeft')}>
           {SHORT_ON_TIME_MINUTES.map((m) => (
@@ -535,7 +575,7 @@ export default function SessionPage() {
           ))}
         </div>
       </Sheet>
-      <Sheet open={ask === 'swap'} onClose={() => setAsk(null)} title={t('workout.whichEquipmentBusy')}>
+      <Sheet open={ask === 'swap'} onClose={() => closeAsk('swap')} title={t('workout.whichEquipmentBusy')}>
         <p className="text-sm text-muted mb-2">{t('workout.swapTodayExplanation')}</p>
         <div className="flex flex-col -mx-1">
           {withSetsLeft.map((se) => (
@@ -543,7 +583,7 @@ export default function SessionPage() {
           ))}
         </div>
       </Sheet>
-      <Sheet open={ask === 'explain'} onClose={() => setAsk(null)} title={t('workout.whatToExplain')}>
+      <Sheet open={ask === 'explain'} onClose={() => closeAsk('explain')} title={t('workout.whatToExplain')}>
         <div className="flex flex-col -mx-1">
           {session.exercises.map((se) => {
             const ex = get(se.exerciseId);
@@ -583,6 +623,19 @@ export default function SessionPage() {
       <TextSheet open={notesOpen} title={t('workout.notes')} multiline value={session.notes ?? ''} onClose={() => setNotesOpen(false)} onSave={(v) => void update((s) => ({ ...s, notes: v.trim() || undefined }))} />
     </div>
     </DraftRegistryContext.Provider>
+  );
+}
+
+/**
+ * The logger owns the top safe-area inset (src/lib/chrome.ts), so its loading / not-found / finished states apply it
+ * themselves and keep Shell's banners (offline, update, sync…) in view.
+ */
+function LoggerFallback({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-dvh pt-safe" data-testid="logger-fallback">
+      <ShellBannerSlot />
+      <div className="mx-auto max-w-2xl px-3">{children}</div>
+    </div>
   );
 }
 
@@ -677,7 +730,8 @@ function ExerciseBlock(props: {
           </div>
           <h2 id={`ex-${se.id}`} className="text-[17px] font-semibold leading-tight mt-0.5">
             {ex ? (
-              <Link to={`/train/exercises/${ex.id}`} className="hover:underline">
+              // A ≥ 44 px target for the name (the illustration thumbnail and ⋮ stay separate controls).
+              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-11 min-w-11 hover:underline" data-testid="logger-exercise-name">
                 {exerciseDisplayName(ex)}
               </Link>
             ) : (
@@ -938,19 +992,19 @@ function ProgressionCard(props: {
           {target && <span className="tabular"> → {target}</span>}
           {askEffort && <p className="mt-0.5">{t('progression.confirmEffort', { rir: props.targetRir ?? 2 })}</p>}
           {(why || inlineReason) && <p className={clsx('mt-0.5', !inlineReason && 'text-muted')}>{suggestionReasonText(sg, language)}</p>}
-          <div className="mt-0.5 flex gap-3">
+          <div className="flex flex-wrap gap-x-4">
             {!inlineReason && (
-              <button className="font-medium underline min-h-8" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+              <button className={ACTION_LINK} aria-expanded={why} onClick={() => setWhy((v) => !v)}>
                 {why ? t('progression.less') : t('progression.why')}
               </button>
             )}
             {sg.alternativeIds?.length ? (
-              <button className="font-medium text-accent underline" onClick={props.onSwap}>
+              <button className={clsx(ACTION_LINK, 'text-accent')} onClick={props.onSwap}>
                 {t('progression.alternatives')}
               </button>
             ) : null}
             {props.onExplain && (
-              <button className="font-medium text-accent underline min-h-8" onClick={props.onExplain}>
+              <button className={clsx(ACTION_LINK, 'text-accent')} onClick={props.onExplain}>
                 {t('workout.askCoach')}
               </button>
             )}
@@ -1187,21 +1241,6 @@ function MenuItem({ icon, label, sub, trailing, onClick, href, disabled, danger 
   );
 }
 
-/** A compact chip for the "Ask coach" row. */
-function AskChip({ icon, label, onClick, disabled }: { icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="shrink-0 min-h-10 px-3 rounded-full border border-accent/40 bg-accent-soft text-sm font-medium inline-flex items-center gap-1.5 hover:bg-surface-2 disabled:opacity-50"
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
 /** The recommendation as the progression card shows it ("Add weight → 62.5 kg × 8"), for "Explain this". */
 function shownTarget(sg: Suggestion | null, ex: Exercise | undefined, unit: WeightUnit, language: Language = getLanguage()): string | undefined {
   if (!sg || !ex || sg.action === 'hold') return undefined;
@@ -1215,9 +1254,53 @@ function shownTargetFor(se: SessionExercise, ex: Exercise, history: WorkoutSessi
 }
 
 /* =============================================================== Rest bar */
-function RestBar({ session, settings, update, now }: { session: WorkoutSession; settings: Settings; update: Mut; now: number }) {
+/**
+ * The workout dock (mobile UX review, item 2): one fixed layer at the bottom with the rest timer (while one runs) above a
+ * full-width Finish button. It measures itself into --chrome-dock (the page and toasts clear it) and steps aside while a
+ * field in the exercise list is being edited with the keyboard up. Finish reuses the header's old onFinishTap unchanged.
+ */
+function WorkoutDock({ hidden, session, settings, update, now, onFinish }: { hidden: boolean; session: WorkoutSession; settings: Settings; update: Mut; now: number; onFinish: () => void }) {
+  const { t } = useT();
+  return (
+    <DockFrame hidden={hidden}>
+      <RestControls session={session} settings={settings} update={update} now={now} />
+      <div className="mx-auto max-w-2xl px-3 pt-2 pb-2">
+        <Button variant="primary" size="lg" block className="min-h-12" onClick={onFinish} data-testid="workout-finish">
+          {t('workout.finish')}
+        </Button>
+      </div>
+    </DockFrame>
+  );
+}
+
+/** Hidden while editing: slid out of view and inert, but still measured, so the page's bottom padding doesn't jump. */
+function DockFrame({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
+  const ref = useChromeHeight<HTMLDivElement>('dock');
+  return (
+    <div
+      ref={ref}
+      data-testid="workout-dock"
+      data-hidden={hidden || undefined}
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
+      className={clsx(
+        'fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/95 backdrop-blur border-t border-line transition-transform duration-150',
+        hidden && 'translate-y-full pointer-events-none',
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Rest timer row inside the dock: a readable timer (its 44 px target opens the timer options, with Restart), −15, +15,
+ * pause and skip. Nothing is shrunk to fit; the decorative ring is gone, a thin progress line stays.
+ */
+function RestControls({ session, settings, update, now }: { session: WorkoutSession; settings: Settings; update: Mut; now: number }) {
   const { t } = useT();
   const [tick, setTick] = useState(Date.now());
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const r = session.rest;
   const running = !!r?.endsAt;
   useEffect(() => {
@@ -1243,22 +1326,28 @@ function RestBar({ session, settings, update, now }: { session: WorkoutSession; 
   const over = remaining === 0 && !paused;
   const pct = r.durationMs > 0 ? Math.min(100, (1 - remaining / r.durationMs) * 100) : 100;
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/95 backdrop-blur border-t border-line">
+    <div data-testid="rest-controls">
       <div className="h-1 bg-surface-3" aria-hidden>
         <div className="h-full bg-ember transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mx-auto max-w-2xl flex items-center gap-1 px-3 py-2">
-        <RestRing pct={over ? 100 : pct} over={over} />
-        <div className="flex-1 min-w-0" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })}>
-          <div className="text-2xl font-bold tabular leading-none">{over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}</div>
-          <div className="text-[11px] text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</div>
-        </div>
+      <div className="mx-auto max-w-2xl flex items-center gap-1 px-3 pt-2">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setOptionsOpen(true)}
+          aria-label={t('workout.restTimerOptions')}
+          className="flex-1 min-w-0 min-h-11 text-left rounded-xl px-1 hover:bg-surface-2"
+        >
+          <span className="block text-2xl font-bold tabular leading-none">{over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}</span>
+          <span className="block text-xs text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
+        </button>
+        <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />
         {!over && (
           <>
-            <Button size="sm" variant="ghost" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
+            <Button variant="ghost" className="px-2.5" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
               −15
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => void update((s) => ops.extendRest(s, Date.now(), 15000))} aria-label={t('workout.add15Seconds')}>
+            <Button variant="ghost" className="px-2.5" onClick={() => void update((s) => ops.extendRest(s, Date.now(), 15000))} aria-label={t('workout.add15Seconds')}>
               +15
             </Button>
             <IconButton label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={() => void update((s) => (paused ? ops.resumeRest(s, Date.now()) : ops.pauseRest(s, Date.now())))}>
@@ -1266,29 +1355,23 @@ function RestBar({ session, settings, update, now }: { session: WorkoutSession; 
             </IconButton>
           </>
         )}
-        <IconButton label={t('workout.restartRestTimer')} onClick={() => void update((s) => ops.resetRest(s, Date.now()))}>
-          <RotateCcw className="size-5" />
-        </IconButton>
         <IconButton label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={() => void update((s) => ops.skipRest(s))}>
           <SkipForward className="size-5" />
         </IconButton>
       </div>
+      <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={t('workout.restTimerOptions')}>
+        <div className="flex flex-col -mx-1">
+          <MenuItem
+            icon={<RotateCcw className="size-5 text-muted" />}
+            label={t('workout.restartRestTimer')}
+            onClick={() => {
+              setOptionsOpen(false);
+              void update((s) => ops.resetRest(s, Date.now()));
+            }}
+          />
+        </div>
+      </Sheet>
     </div>
-  );
-}
-
-/** Progress ring around the timer icon; the arc eases between ticks (styles.css → .ring-arc). Decorative. */
-function RestRing({ pct, over }: { pct: number; over: boolean }) {
-  const r = 16;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="relative size-10 shrink-0 flex items-center justify-center" aria-hidden>
-      <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90">
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="3.5" className="stroke-surface-3" />
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" className={clsx('ring-arc', over ? 'stroke-accent' : 'stroke-accent/80')} strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-      </svg>
-      <Timer className={clsx('size-4', over ? 'text-accent set-pop' : 'text-muted')} />
-    </span>
   );
 }
 

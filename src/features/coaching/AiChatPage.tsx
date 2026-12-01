@@ -19,11 +19,11 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowDown, ArrowUpRight, Bot, ClipboardCheck, CloudOff, Dumbbell, Loader2, MoreVertical, Pause, Play, RotateCcw, SendHorizontal, Settings2, Sparkles, Square, Trash2, Lightbulb, Pencil, AlertTriangle, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, ClipboardCheck, CloudOff, Dumbbell, Info, Loader2, MoreVertical, Pause, Play, Plus, RotateCcw, SendHorizontal, Settings2, Sparkles, Square, Trash2, Lightbulb, Pencil, AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, ConfirmDialog, IconButton, ListRow, Notice, Sheet, Spinner, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { aiApi, type AiChatMessage, type SendResult, type StreamPhase } from '@/backend/ai';
-import type { AiAvailability, AiMessage, AiSettings, AiUsage, CoachingRelationship, ProgramProposal } from '@/backend/coachingContract';
+import type { AiAvailability, AiMessage, AiSettings, AiUsage, ProgramProposal } from '@/backend/coachingContract';
 import { kvGet, kvSet } from '@/db/repo';
 import { useApp } from '@/state/app';
 import { trackAiAction } from '@/analytics/analytics';
@@ -56,8 +56,10 @@ import { todayISO } from '@/lib/dates';
 import { useExercises } from '@/data/catalog';
 import type { LiftDb } from '@/db/db';
 import type { ActivityLog, CoachStyle, Exercise, ID, ISODate, Program, WeightUnit, WorkoutSession } from '@/domain/types';
-import { AiBadge, AiGuest, AiUnavailable, availabilityCopy, BackButton, ShareButton, ShareWithCoachDialog } from './ai/parts';
-import { EmptyChatArt } from '@/components/illustrations';
+import { AiGuest, AiUnavailable, availabilityCopy, BackButton, ShareButton, ShareWithCoachDialog } from './ai/parts';
+import { ChannelTitle } from './coachChannels';
+import { ShellBannerSlot, useOwnOfflineNotice } from '@/app/bannerSlot';
+import { useKeyboardOpen } from '@/lib/chrome';
 import { useT, type MessageKey } from '@/i18n';
 
 /**
@@ -102,19 +104,19 @@ const appFeatures = (): GuideFeatures => ({ coachMarketplace: isFeatureEnabled('
 
 /**
  * How the chat is framed. Full screen (/coaching/ai): back button, no tab bar. Embedded (the Coach tab, /coach): no back
- * button, an optional channel switcher (training assistant ↔ human coaching) under the title, and the composer sits
- * just above the tab bar.
+ * button; for people with human coaching the title opens the channel sheet (training assistant ↔ coaching); the
+ * composer sits just above the tab bar (on top of the keyboard while typing, when the tab bar hides).
  */
 interface ChatChrome {
   embedded: boolean;
-  switcher?: ReactNode;
+  channels?: { unread: number; onRetry?: () => void };
 }
 const ChatChromeContext = createContext<ChatChrome>({ embedded: false });
 
 /** The training assistant as the Coach tab's main screen (see CoachTabPage). */
-export function EmbeddedAiChat({ switcher }: { switcher?: ReactNode }) {
+export function EmbeddedAiChat({ channels }: { channels?: ChatChrome['channels'] }) {
   return (
-    <ChatChromeContext.Provider value={{ embedded: true, switcher }}>
+    <ChatChromeContext.Provider value={{ embedded: true, channels }}>
       <AiChatPage />
     </ChatChromeContext.Provider>
   );
@@ -184,22 +186,36 @@ export default function AiChatPage() {
   return <Chat availability={boot.availability} usage={boot.usage} settings={s} reload={reload} setSettings={setSettings} setUsage={setUsage} />;
 }
 
+/**
+ * A compact messaging header (title + a plain AI identity line, ⋮), then the conversation and the composer. The top
+ * safe-area inset is this header's (src/lib/chrome.ts); Shell's banners go in the slot right under it.
+ */
 function ChatShell({ children, menu }: { children: ReactNode; menu?: ReactNode }) {
-  const { embedded, switcher } = useContext(ChatChromeContext);
+  const { embedded, channels } = useContext(ChatChromeContext);
   const { t } = useT();
+  const title = embedded ? t('nav.coach') : t('ai.title');
   return (
-    <div className={cx('flex flex-col', embedded ? 'min-h-[calc(100dvh-57px-env(safe-area-inset-bottom))]' : 'min-h-dvh')}>
+    <div className={cx('flex flex-col', embedded ? 'min-h-[calc(100dvh-var(--chrome-tabbar))]' : 'min-h-dvh')}>
       <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line pt-safe">
-        <div className={cx('mx-auto max-w-2xl flex items-center gap-1 min-h-14', embedded ? 'pl-4 pr-2' : 'px-2')}>
+        <div className={cx('mx-auto max-w-2xl flex items-center gap-1 min-h-14 py-1', embedded ? 'pl-4 pr-2' : 'px-2')}>
           {!embedded && <BackButton />}
-          <div className={cx('flex-1 min-w-0 flex items-center gap-2', !embedded && 'px-1')}>
-            <h1 className="text-lg font-semibold truncate">{embedded ? t('nav.coach') : t('ai.title')}</h1>
-            <AiBadge />
+          <div className={cx('flex-1 min-w-0', !embedded && 'px-1')}>
+            <h1 className="text-lg font-semibold leading-tight">
+              {channels ? (
+                <ChannelTitle current="ai" label={title} unread={channels.unread} onRetry={channels.onRetry} />
+              ) : (
+                <span className="block truncate">{title}</span>
+              )}
+            </h1>
+            {/* Plain AI disclosure (no decorative badge): "Training assistant · AI" in the Coach tab, "AI" full screen. */}
+            <p className="text-xs text-muted leading-tight truncate" data-testid="ai-identity">
+              {embedded ? `${t('ai.title')} · ${t('ai.badge')}` : t('ai.badge')}
+            </p>
           </div>
           {menu}
         </div>
-        {embedded && switcher && <div className="mx-auto max-w-2xl px-3 pb-2">{switcher}</div>}
       </header>
+      <ShellBannerSlot />
       <div className="flex-1 flex flex-col mx-auto w-full max-w-2xl">{children}</div>
     </div>
   );
@@ -735,53 +751,35 @@ function Chat({
     </IconButton>
   );
   const uLine = usageLine(usage);
+  const keyboardOpen = useKeyboardOpen();
+  // The status area below says why sending is unavailable offline, so Shell's generic offline strip steps aside.
+  useOwnOfflineNotice(offline);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  // A chosen suggestion focuses the composer only once the modal sheet has closed (the page is inert while it's open).
+  const focusAfterSheet = useRef(false);
+  useEffect(() => {
+    if (suggestionsOpen || !focusAfterSheet.current) return;
+    focusAfterSheet.current = false;
+    const timer = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [suggestionsOpen]);
+  // Suggested questions fill the composer, so they're only offered while it's empty: an unsent draft (typed or prepared
+  // from a workout) is never replaced. The check-in review sends on its own and leaves the draft alone.
+  const draftEmpty = draft.trim() === '';
+  const [detailsFor, setDetailsFor] = useState<string | null>(null);
+  const detailsMsg = detailsFor ? (conversation.find((m) => m.id === detailsFor && m.role === 'assistant') as AiChatMessage | undefined) : undefined;
+  const limitShown = limitReached || sendError?.kind === 'rate_limited';
+  // Only actionable composer hints (the routine usage/advice line is gone: usage is in ⋮ and AI Settings, the advice in
+  // the first-run consent and AI Settings). Offline/paused/limit are explained once, in the status area.
+  const hint = pending?.status === 'failed' ? t('ai.chat.pendingHint') : draftBlocked ? t('ai.chat.trainingOffPending') : null;
+  const describedBy = [
+    offline || providerDown || paused || limitShown ? 'ai-status-area' : '',
+    hint ? 'ai-composer-hint' : '',
+  ].filter(Boolean).join(' ') || undefined;
+  const hasStatus = offline || (!offline && providerDown) || paused || limitShown || !!historyNote || trainingOffNotice;
 
   return (
     <ChatShell menu={menu}>
-      {/* status banners */}
-      <div className="px-3 pt-3 space-y-2" aria-live="polite">
-        {offline && (
-          <Notice tone="warn" className="flex gap-2 items-start">
-            <CloudOff className="size-4 mt-0.5 shrink-0" aria-hidden />
-            <span>{t('ai.chat.offline')}</span>
-          </Notice>
-        )}
-        {!offline && providerDown && (
-          <Notice tone="warn" className="flex gap-2 items-start">
-            <AlertTriangle className="size-4 mt-0.5 shrink-0" aria-hidden />
-            <div className="flex-1">
-              <p>{availabilityCopy('provider_down').body}</p>
-              <Button size="sm" className="mt-2" onClick={() => void reload()}>
-                {t('ai.chat.checkAgain')}
-              </Button>
-            </div>
-          </Notice>
-        )}
-        {paused && (
-          <Notice tone="info" className="flex gap-2 items-center">
-            <Pause className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1">{t('ai.chat.paused')}</span>
-            <Button size="sm" variant="primary" loading={busy === 'pause'} onClick={() => void setPaused(false)}>
-              {t('ai.resume')}
-            </Button>
-          </Notice>
-        )}
-        {(limitReached || sendError?.kind === 'rate_limited') && (
-          <Notice tone="warn">{uLine ? t('ai.chat.dailyLimitUsage', { usage: uLine }) : t('ai.chat.dailyLimit')}</Notice>
-        )}
-        {historyNote && <Notice>{t(historyNote)}</Notice>}
-        {trainingOffNotice && (
-          <Notice className="flex gap-2 items-start">
-            <span className="flex-1" role="status">
-              {t('ai.chat.trainingOffNotice')}
-            </span>
-            <Button size="sm" onClick={() => nav('/coaching/ai/settings')}>
-              {t('settings.title')}
-            </Button>
-          </Notice>
-        )}
-      </div>
-
       {/* conversation */}
       <div className="flex-1 px-3 py-3">
         {history === undefined ? (
@@ -790,9 +788,6 @@ function Chat({
           <>
             {conversation.length === 0 && settings && (
               <>
-                <div className="w-32 mx-auto mb-3">
-                  <EmptyChatArt />
-                </div>
                 <WelcomeMessage
                   settings={settings}
                   goal={account.profile.goal}
@@ -806,13 +801,14 @@ function Chat({
                   weekStart={weekStart}
                 />
                 {canCompose && !blocked && (
+                  // 2–3 quick replies, only while the conversation is empty (44 px targets).
                   <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label={t('ai.chat.quickReplies')}>
-                    {welcomeChips().map((c) => (
+                    {welcomeChips().slice(0, 3).map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => start(c, 'chat', false)}
-                        className="min-h-10 px-3.5 rounded-full border border-accent/40 bg-accent-soft text-sm font-medium hover:bg-surface-2"
+                        className="min-h-11 px-4 rounded-full border border-accent/40 bg-accent-soft text-sm font-medium hover:bg-surface-2"
                       >
                         {c}
                       </button>
@@ -829,8 +825,7 @@ function Chat({
                   week={{ program, sessions, activities, today, weekStart, db }}
                   pending={m.pending}
                   proposal={m.proposalId ? proposals[m.proposalId] : undefined}
-                  coach={coach}
-                  onShare={() => setShare({ key: m.id, text: extractOpenLinks(m.content, appFeatures()).text })}
+                  onDetails={coach || (m as AiChatMessage).why?.trim() || (m.grounding?.length ?? 0) > 0 ? () => setDetailsFor(m.id) : undefined}
                   onRetry={retry}
                   onEdit={editPending}
                   onRemove={removePending}
@@ -854,11 +849,65 @@ function Chat({
         <div ref={bottomRef} />
       </div>
 
-      {/* composer (embedded: just above the tab bar) */}
-      <div className={cx('sticky bg-bg/95 backdrop-blur border-t border-line px-3 pt-2', embedded ? 'bottom-[calc(57px+env(safe-area-inset-bottom))] z-30' : 'bottom-0 pb-safe')}>
+      {/* composer: above the tab bar (embedded), or on top of the on-screen keyboard while typing */}
+      <div
+        data-testid="ai-composer-region"
+        className={cx(
+          'sticky z-30 bg-bg/95 backdrop-blur border-t border-line px-3 pt-2',
+          embedded ? 'bottom-[max(var(--chrome-tabbar),var(--keyboard-inset))]' : 'bottom-[var(--keyboard-inset)]',
+          !embedded && !keyboardOpen ? 'pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-2',
+        )}
+      >
         <p className="sr-only" role="status" aria-live="polite" data-testid="ai-announce">
           {live ? '' : announce}
         </p>
+        {/* One compact status area: why sending is unavailable (offline, provider down, paused, daily limit), a saved or
+            stale conversation, and Training sharing switched off for the current request. */}
+        <div id="ai-status-area" aria-live="polite" className={cx('space-y-1.5', hasStatus && 'pb-2')} data-testid="ai-status-area">
+          {offline && (
+            <StatusLine icon={<CloudOff className="size-4" aria-hidden />} tone="warn">
+              {t('ai.chat.offline')}
+            </StatusLine>
+          )}
+          {!offline && providerDown && (
+            <StatusLine
+              icon={<AlertTriangle className="size-4" aria-hidden />}
+              tone="warn"
+              action={
+                <Button size="sm" onClick={() => void reload()}>
+                  {t('ai.chat.checkAgain')}
+                </Button>
+              }
+            >
+              {availabilityCopy('provider_down').body}
+            </StatusLine>
+          )}
+          {paused && (
+            <StatusLine
+              icon={<Pause className="size-4" aria-hidden />}
+              action={
+                <Button size="sm" variant="primary" loading={busy === 'pause'} onClick={() => void setPaused(false)}>
+                  {t('ai.resume')}
+                </Button>
+              }
+            >
+              {t('ai.chat.paused')}
+            </StatusLine>
+          )}
+          {limitShown && <StatusLine tone="warn">{uLine ? t('ai.chat.dailyLimitUsage', { usage: uLine }) : t('ai.chat.dailyLimit')}</StatusLine>}
+          {historyNote && <StatusLine>{t(historyNote)}</StatusLine>}
+          {trainingOffNotice && (
+            <StatusLine
+              action={
+                <Button size="sm" onClick={() => nav('/coaching/ai/settings')}>
+                  {t('settings.title')}
+                </Button>
+              }
+            >
+              <span role="status">{t('ai.chat.trainingOffNotice')}</span>
+            </StatusLine>
+          )}
+        </div>
         {showLatest && (
           <div className="flex justify-center pb-2">
             <Button size="sm" variant="secondary" icon={<ArrowDown className="size-4" aria-hidden />} onClick={toBottom}>
@@ -867,7 +916,7 @@ function Chat({
           </div>
         )}
         {live && (
-          <div className="flex items-center gap-2 pb-2 min-h-10" data-testid="ai-status-line">
+          <div className="flex items-center gap-2 pb-2 min-h-11" data-testid="ai-status-line">
             <Loader2 className="size-4 animate-spin text-accent shrink-0" aria-hidden />
             <p className="flex-1 min-w-0 text-sm text-muted" role="status" aria-live="polite">
               {live.stopping ? t('ai.chat.stoppingReply') : t(LIVE_KEY[live.phase])}
@@ -878,30 +927,6 @@ function Chat({
                 {live.stopping ? t('ai.chat.stoppingReply') : t('ai.chat.stopReply')}
               </Button>
             )}
-          </div>
-        )}
-        {canCompose && draft.trim() === '' && !blocked && (
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" role="group" aria-label={t('ai.chat.suggestedQuestions')}>
-            <button
-              type="button"
-              onClick={() => start(checkinReviewText(), 'checkin_review')}
-              className="shrink-0 min-h-10 px-3.5 rounded-full border border-accent/40 bg-accent-soft text-accent text-sm font-medium inline-flex items-center gap-1.5"
-            >
-              <ClipboardCheck className="size-4" aria-hidden /> {t('ai.chat.checkinReview')}
-            </button>
-            {suggestedQuestions().map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => {
-                  updateDraft(q);
-                  inputRef.current?.focus();
-                }}
-                className="shrink-0 min-h-10 px-3.5 rounded-full border border-line text-sm hover:bg-surface-2 inline-flex items-center gap-1.5"
-              >
-                <Lightbulb className="size-4 text-muted" aria-hidden /> {q}
-              </button>
-            ))}
           </div>
         )}
         {attachedActive && (
@@ -916,6 +941,16 @@ function Chat({
           </div>
         )}
         <form onSubmit={submit} className="flex items-end gap-2">
+          {/* Check-in review and suggested questions live behind "+" (they used to be a second chip row). */}
+          <IconButton
+            label={t('ai.chat.suggestedQuestions')}
+            aria-haspopup="dialog"
+            disabled={!canCompose || blocked}
+            onClick={() => setSuggestionsOpen(true)}
+            data-testid="ai-suggestions-button"
+          >
+            <Plus className="size-6" />
+          </IconButton>
           <label htmlFor="ai-composer" className="sr-only">
             {t('ai.chat.composerLabel')}
           </label>
@@ -931,27 +966,57 @@ function Chat({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
             }}
-            aria-describedby="ai-composer-hint"
+            aria-describedby={describedBy}
             className="flex-1 min-h-11 max-h-40 rounded-xl bg-field border border-line-input px-3 py-2.5 text-[16px] text-ink placeholder:text-faint focus:border-accent resize-none"
           />
           <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend && 'ember-fill')}>
             <SendHorizontal className="size-5" />
           </IconButton>
         </form>
-        <p id="ai-composer-hint" className="text-[11px] text-faint mt-1 mb-1">
-          {offline
-            ? t('ai.chat.offlineHint')
-            : paused
-              ? t('ai.chat.pausedHint')
-              : pending?.status === 'failed'
-                ? t('ai.chat.pendingHint')
-                : draftBlocked
-                  ? t('ai.chat.trainingOffPending')
-                  : uLine
-                    ? t('ai.chat.adviceUsageHint', { usage: uLine })
-                    : t('ai.chat.adviceHint')}
-        </p>
+        {hint && (
+          <p id="ai-composer-hint" className="text-[13px] text-muted mt-1.5">
+            {hint}
+          </p>
+        )}
       </div>
+
+      <Sheet open={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} title={t('ai.chat.suggestedQuestions')}>
+        <div className="-mx-5" role="group" aria-label={t('ai.chat.suggestedQuestions')}>
+          <ListRow
+            left={<ClipboardCheck className="size-5 text-accent" aria-hidden />}
+            title={t('ai.chat.checkinReview')}
+            onClick={() => {
+              setSuggestionsOpen(false);
+              start(checkinReviewText(), 'checkin_review');
+            }}
+          />
+          {draftEmpty &&
+            suggestedQuestions().map((q) => (
+              <ListRow
+                key={q}
+                left={<Lightbulb className="size-5 text-muted" aria-hidden />}
+                title={<span className="whitespace-normal">{q}</span>}
+                onClick={() => {
+                  if (draftRef.current.trim() !== '') return; // never overwrite an unsent draft
+                  focusAfterSheet.current = true;
+                  setSuggestionsOpen(false);
+                  updateDraft(q);
+                }}
+              />
+            ))}
+        </div>
+      </Sheet>
+
+      <MessageDetailsSheet
+        message={detailsMsg}
+        week={{ program, sessions, activities, today, weekStart, db }}
+        canShare={!!coach}
+        onClose={() => setDetailsFor(null)}
+        onShare={(m) => {
+          setDetailsFor(null);
+          setShare({ key: m.id, text: extractOpenLinks(m.content, appFeatures()).text });
+        }}
+      />
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t('ai.title')}>
         {uLine && <p className="text-sm text-muted mb-2">{uLine}</p>}
@@ -984,6 +1049,55 @@ function Chat({
   );
 }
 
+/** One line of the composer's status area: readable 13–14 px text, an optional action. */
+function StatusLine({ children, icon, tone = 'info', action }: { children: ReactNode; icon?: ReactNode; tone?: 'info' | 'warn'; action?: ReactNode }) {
+  return (
+    <Notice tone={tone} className="flex items-center gap-2 !py-2 !text-[13px]">
+      {icon && <span className="shrink-0">{icon}</span>}
+      <span className="flex-1 min-w-0">{children}</span>
+      {action}
+    </Notice>
+  );
+}
+
+/**
+ * A reply's details, opened from its Details control: "Why this?", what it was based on (grounding) and Share with
+ * coach (with the explicit confirmation). Metadata only; the answer and its action cards stay in the transcript.
+ */
+function MessageDetailsSheet({ message, week, canShare, onClose, onShare }: { message: AiChatMessage | undefined; week: WeekCtx; canShare: boolean; onClose: () => void; onShare: (m: AiChatMessage) => void }) {
+  const { t } = useT();
+  const m = message;
+  const lang = m ? (detectLang(m.content) ?? 'en') : 'en';
+  const whyText = m?.why ? extractOpenLinks(humanizeDates(m.why, week.today, week.weekStart, lang), appFeatures()).text : '';
+  return (
+    <Sheet open={!!m} onClose={onClose} title={t('ai.chat.messageDetails')}>
+      {m && (
+        <div className="space-y-4" data-testid="ai-message-details">
+          {whyText.trim() && (
+            <section>
+              <h3 className="text-sm font-semibold">{t('ai.chat.why')}</h3>
+              <Markdown text={whyText} className="text-sm text-muted mt-1" />
+            </section>
+          )}
+          {m.grounding && m.grounding.length > 0 && (
+            <section>
+              <h3 className="text-sm font-semibold">{t('ai.chat.basedOn')}</h3>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {m.grounding.map((g, i) => (
+                  <li key={i}>
+                    <Badge>{groundingLabel(g)}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {canShare && <ShareButton onClick={() => onShare(m)} />}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 /** First message of an empty conversation — built in the app from permitted saved context (no model call). */
 function WelcomeMessage({
   settings, goal, displayName, timeZone, unit, program, sessions, activities, today, weekStart,
@@ -1006,14 +1120,9 @@ function WelcomeMessage({
   const record = settings.scopes.training ? safeRecord(sessions, byId, unit, today) : null;
   const w = buildWelcome({ scopes: settings.scopes, goal, displayName, hour: localHour(timeZone), style, record, program, sessions, activities, today, weekStart });
   return (
+    // One short welcome bubble (no avatar/name/badge row and no disclaimer footer: the advice disclosure is in the first-run
+    // consent and AI Settings; the header carries the AI identity).
     <article aria-label={t('ai.chat.welcomeLabel')} className="max-w-[92%] mb-4">
-      <div className="flex items-center gap-2 mb-1">
-        <span className="size-6 rounded-full bg-surface-3 flex items-center justify-center text-info" aria-hidden>
-          <Bot className="size-4" />
-        </span>
-        <span className="text-sm font-semibold">{t('ai.title')}</span>
-        <AiBadge />
-      </div>
       <div className="rounded-2xl rounded-tl-md bg-surface border border-line px-3.5 py-2.5 text-[15px] space-y-1.5">
         <p className="font-medium">{w.greeting}</p>
         {w.lines.map((l, i) => (
@@ -1021,7 +1130,6 @@ function WelcomeMessage({
         ))}
         <p>{w.closing}</p>
       </div>
-      <p className="mt-1 text-[11px] text-faint">{t('ai.chat.welcomeDisclaimer')}</p>
     </article>
   );
 }
@@ -1049,14 +1157,14 @@ interface WeekCtx {
 }
 
 function MessageItem({
-  m, week, pending, proposal, coach, onShare, onRetry, onEdit, onRemove, retryDisabled, workoutBlocked, sending = false,
+  m, week, pending, proposal, onDetails, onRetry, onEdit, onRemove, retryDisabled, workoutBlocked, sending = false,
 }: {
   m: AiChatMessage;
   week: WeekCtx;
   pending?: PendingSend;
   proposal?: ProgramProposal;
-  coach: CoachingRelationship | null;
-  onShare: () => void;
+  /** Opens this reply's details sheet ("Why this?", "Based on…", Share with coach); absent when there's nothing in it. */
+  onDetails?: () => void;
   onRetry: () => void;
   onEdit: () => void;
   onRemove: () => void;
@@ -1110,17 +1218,10 @@ function MessageItem({
   // Dates in an Icelandic reply read Icelandic ("lau. 31. okt."), 1.0.3.
   const lang = detectLang(m.content) ?? 'en';
   const body = extractOpenLinks(humanizeDates(m.content, week.today, week.weekStart, lang), appFeatures());
-  const whyText = m.why ? extractOpenLinks(humanizeDates(m.why, week.today, week.weekStart, lang), appFeatures()).text : '';
   return (
     <li>
+      {/* No repeated avatar/name/badge row: the article's label identifies the assistant for screen readers. */}
       <article aria-label={t('ai.chat.messageLabel')} className="max-w-[92%]">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="size-6 rounded-full bg-surface-3 flex items-center justify-center text-info" aria-hidden>
-            <Bot className="size-4" />
-          </span>
-          <span className="text-sm font-semibold">{t('ai.title')}</span>
-          <AiBadge />
-        </div>
         <div className="rounded-2xl rounded-tl-md bg-surface border border-line px-3.5 py-2.5 text-[15px]" data-testid="ai-message-body">
           <Markdown text={body.text} />
         </div>
@@ -1133,30 +1234,12 @@ function MessageItem({
             ))}
           </div>
         )}
-        {whyText && (
-          <details className="mt-1.5 group">
-            <summary className="cursor-pointer select-none text-sm text-muted min-h-11 inline-flex items-center gap-1 hover:text-ink">{t('ai.chat.why')}</summary>
-            <Markdown text={whyText} className="text-sm text-muted px-1 pb-1" />
-          </details>
-        )}
         {m.sessionAdjustment && <SessionAdjustmentCard action={m.sessionAdjustment} db={week.db} />}
         {m.weekPlan && (
           <WeekPlanCard plan={m.weekPlan} program={week.program} sessions={week.sessions} activities={week.activities} today={week.today} weekStart={week.weekStart} db={week.db} />
         )}
         {m.mealPlan && <MealPlanCard plan={m.mealPlan} />}
         {m.recipes && <RecipeCards suggestions={m.recipes} />}
-        {m.grounding && m.grounding.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-muted">{t('ai.chat.basedOn')}</span>
-            <ul className="contents">
-              {m.grounding.map((g, i) => (
-                <li key={i}>
-                  <Badge>{groundingLabel(g)}</Badge>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
         {m.proposalId && (
           <Link
             to={`/coaching/ai/proposals?id=${encodeURIComponent(m.proposalId)}`}
@@ -1175,10 +1258,11 @@ function MessageItem({
             </span>
           </Link>
         )}
-        <div className="mt-1 flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-[11px] text-faint">{t('ai.chat.messageDisclaimer')}</p>
-          {coach && <ShareButton onClick={onShare} />}
-        </div>
+        {onDetails && (
+          <Button size="sm" variant="ghost" className="mt-1 text-muted" icon={<Info aria-hidden />} aria-haspopup="dialog" onClick={onDetails}>
+            {t('ai.chat.messageDetails')}
+          </Button>
+        )}
       </article>
     </li>
   );

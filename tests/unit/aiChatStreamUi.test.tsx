@@ -117,6 +117,14 @@ function controllableStream() {
 
 beforeEach(() => {
   setLanguage('en');
+  // jsdom lacks the modal dialog API used by Sheet (the ⋮ menu).
+  const proto = HTMLDialogElement.prototype as unknown as { showModal: () => void; close: () => void };
+  proto.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  proto.close = function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
   h.db = new LiftDb(`ai-stream-ui-${++n}`);
   h.account = defaultAccountState();
   h.syncGate = null;
@@ -159,7 +167,10 @@ describe('streaming status line and preview', () => {
     expect(text()).toContain('Rest today. Sleep comes first.');
     expect(button('Open Settings')).toBeTruthy(); // the link becomes a button only on the final reply
     expect(norm(el!.querySelector('[data-testid="ai-announce"]')?.textContent)).toBe('Your reply is ready.');
-    expect(text()).toContain('7 of 40'); // usage refreshed from the server (7), not +1
+    // Usage is no longer a routine hint under the composer: it's in ⋮ (and AI Settings), refreshed from the server (7), not +1.
+    expect(text()).not.toContain('7 of 40');
+    click(button('Training assistant menu'));
+    expect(text()).toContain('7 of 40');
     const first = api.sendStream.mock.calls[0][0] as { id: string };
     expect(await kvGet(AI_PENDING_KEY, db())).toBeNull();
     expect(first.id).toMatch(/^[0-9a-f-]{36}$/);

@@ -246,11 +246,13 @@ describe('save error banner survives no-op queued changes (PR #19 follow-up)', (
   it('failed save → tap Finish on an unfinished workout (opens the confirmation, writes nothing) → the error and Retry stay', async () => {
     // A change with no typed draft (Pause), so Finish's draft flush has nothing to re-save.
     h.failSave = true;
-    click(button('Pause workout'));
+    // Pause lives in the workout options sheet (⋮); Finish is in the bottom dock.
+    click(button('Workout options'));
+    click(await waitFor(() => button('Pause workout')));
     await waitFor(() => expect(document.body.textContent).toContain('Couldn’t save your last change on this device'));
     expect((await db().sessions.get('s1'))!.pausedAt).toBeUndefined();
     h.failSave = false; // the Finish check itself succeeds; it only decides to open the sheet and writes nothing
-    const finish = [...document.querySelectorAll<HTMLButtonElement>('header button')].find((b) => b.textContent?.trim() === 'Finish')!;
+    const finish = [...document.querySelectorAll<HTMLButtonElement>('[data-testid="workout-dock"] button')].find((b) => b.textContent?.trim() === 'Finish')!;
     click(finish);
     await waitFor(() => expect([...document.querySelectorAll('dialog[open]')].some((d) => d.textContent?.includes('Finish workout?'))).toBe(true));
     await tick(50);
@@ -373,7 +375,7 @@ describe('exercise picker constraints', () => {
 });
 
 describe('Finish (roadmap item 3: no redundant confirmation)', () => {
-  const finishButton = () => [...document.querySelectorAll<HTMLButtonElement>('header button')].find((b) => b.textContent?.trim() === 'Finish')!;
+  const finishButton = () => [...document.querySelectorAll<HTMLButtonElement>('[data-testid="workout-dock"] button')].find((b) => b.textContent?.trim() === 'Finish')!;
   const sheetOpen = () => [...document.querySelectorAll('dialog[open]')].some((d) => d.textContent?.includes('Finish workout?'));
   async function reseed(patch: (s: WorkoutSession) => WorkoutSession) {
     await db().sessions.put(patch(seed()));

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { Bot, X } from 'lucide-react';
 import { useT } from '@/i18n';
@@ -24,17 +24,35 @@ let nextId = 1;
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const { t: tr } = useT();
+  // Auto-dismiss timers belong to this provider: cleared when it unmounts (no late state updates after teardown).
+  // A show() that arrives after teardown (a write settling late) is ignored rather than scheduling a new timer.
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const mounted = useRef(true); // true from the first render: children may show a toast in their mount effects
+  useEffect(() => {
+    const live = timers.current;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      live.forEach(clearTimeout);
+      live.clear();
+    };
+  }, []);
   const dismiss = useCallback((id: number) => setItems((xs) => xs.filter((x) => x.id !== id)), []);
   const dismissCoach = useCallback(() => setItems((xs) => xs.filter((x) => x.variant !== 'coach')), []);
   const show = useCallback(
     (message: string, opts: ToastOptions = {}) => {
+      if (!mounted.current) return;
       const id = nextId++;
       setItems((xs) => {
         const plain = xs.filter((x) => x.variant !== 'coach');
         const coach = xs.filter((x) => x.variant === 'coach');
         return opts.variant === 'coach' ? [...plain, { id, message, ...opts }] : [...plain.slice(-2), ...coach, { id, message, ...opts }];
       });
-      setTimeout(() => dismiss(id), opts.duration ?? (opts.action && opts.variant !== 'coach' ? 6000 : 3500));
+      const timer = setTimeout(() => {
+        timers.current.delete(timer);
+        dismiss(id);
+      }, opts.duration ?? (opts.action && opts.variant !== 'coach' ? 6000 : 3500));
+      timers.current.add(timer);
     },
     [dismiss],
   );
@@ -43,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ show, dismissCoach }}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
+      <div aria-live="polite" className="fixed inset-x-0 bottom-[calc(var(--chrome-bottom)+0.75rem)] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
         {plain.map((t) => (
           <div
             key={t.id}
@@ -72,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
       </div>
       {/* Coach cheers: above the rest timer and clear of the right-hand set "Done" column. */}
-      <div aria-live="polite" data-coach-region className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 pointer-events-none">
+      <div aria-live="polite" data-coach-region className="fixed inset-x-0 bottom-[calc(var(--chrome-bottom)+0.75rem)] z-50 pointer-events-none">
         <div className="mx-auto max-w-2xl pl-3 pr-[5.5rem]">
           {coach.map((t) => (
             <div

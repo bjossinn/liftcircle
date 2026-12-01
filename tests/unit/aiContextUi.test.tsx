@@ -189,8 +189,11 @@ beforeEach(() => {
   proto.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
+  // Like browsers: close() fires a "close" event (asynchronously), which reaches the Sheet's onClose.
   proto.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0);
   };
 });
 afterEach(async () => {
@@ -207,6 +210,11 @@ describe('workout logger: Ask coach entry points', () => {
   it('Short on time → minutes → opens the Coach with the request stored for this workout', async () => {
     await seed();
     logger();
+    // One 44 px entry (no permanent chip strip) opens the three choices.
+    const entry = await waitFor(() => button('Ask coach'));
+    expect(entry.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(el!.querySelector('[role="group"][aria-label="Ask your coach"]')).toBeNull();
+    click(entry);
     const group = await waitFor(() => {
       const g = el!.querySelector('[role="group"][aria-label="Ask your coach"]');
       if (!g) throw new Error('no group');
@@ -221,10 +229,26 @@ describe('workout logger: Ask coach entry points', () => {
     expect(await kvGet<CoachRequest>(AI_COACH_REQUEST_KEY, db())).toMatchObject({ intent: 'shorten', minutes: 20, sessionId: 'sess-live', userId: 'user-1' });
   });
 
+  it('each Ask coach choice opens its sheet and it stays open (the menu closing doesn’t close it)', async () => {
+    await seed();
+    logger();
+    const openDialogs = () => [...document.querySelectorAll('dialog[open]')].map((d) => norm(d.querySelector('h2')?.textContent));
+    for (const [choice, title] of [['Short on time', 'How much time do you have left?'], ['Equipment busy', 'Which equipment is busy?'], ['Explain this', 'What should your coach explain?']] as const) {
+      click(await waitFor(() => button('Ask coach')));
+      click(await waitFor(() => button(choice)));
+      await act(async () => void (await new Promise((r) => setTimeout(r, 30)))); // the menu's close event has fired
+      expect(openDialogs(), choice).toEqual([title]);
+      click([...document.querySelectorAll('dialog[open] button')].find((b) => b.getAttribute('aria-label') === 'Close')!);
+      await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+      expect(openDialogs(), `${choice} closed`).toEqual([]);
+    }
+  });
+
   it('Equipment busy lists only exercises with sets left; picking one asks for a swap of that exercise', async () => {
     const { p } = await seed();
     await saveRecord('sessions', live(p, { exercises: live(p).exercises.map((e) => (e.id === 'se-bench' ? { ...e, sets: e.sets.map((x) => ({ ...x, completed: true })) } : e)) }), db());
     logger();
+    click(await waitFor(() => button('Ask coach')));
     click(await waitFor(() => button('Equipment busy')));
     const sheet = await waitFor(() => {
       const d = [...document.querySelectorAll('dialog[open]')].find((x) => norm(x.textContent).includes('Which equipment is busy?'));
@@ -260,6 +284,7 @@ describe('workout logger: Ask coach entry points', () => {
     logger();
     await waitFor(() => button(`Options for ${BENCH.name}`));
     expect(el!.querySelector('[aria-label="Ask your coach"]')).toBeNull();
+    expect(buttons().some((b) => norm(b.textContent) === 'Ask coach')).toBe(false);
     click(button(`Options for ${BENCH.name}`));
     expect(buttons().some((b) => norm(b.textContent) === 'Explain this')).toBe(false);
   });

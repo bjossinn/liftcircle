@@ -401,7 +401,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
         <p>{t('nutrition.targets.protein_powders_and_other_supplements_are')}</p>
       </Card>
 
-      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] mt-4">
+      <div className="sticky bottom-[calc(var(--chrome-bottom)+0.75rem)] mt-4">
         <Button variant="primary" size="lg" block onClick={save} loading={busy}>
           {t('common.save')}
         </Button>

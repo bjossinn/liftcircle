@@ -145,7 +145,8 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
       id={auto}
       aria-label={props.ariaLabel}
       inputMode={decimals ? 'decimal' : 'numeric'}
-      enterKeyHint="next"
+      // Enter saves and closes the keyboard (no field-to-field traversal), so the key says Done.
+      enterKeyHint="done"
       autoComplete="off"
       placeholder={props.placeholder}
       aria-invalid={!!error || undefined}

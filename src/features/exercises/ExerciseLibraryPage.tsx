@@ -103,6 +103,7 @@ export default function ExerciseLibraryPage() {
 
       <Segmented
         className="mt-3"
+        scroll
         label={t('exercise.library.exercise_list')}
         value={tab}
         onChange={(v) => update({ tab: v === 'all' ? undefined : v })}

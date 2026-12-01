@@ -228,8 +228,24 @@ input[type='number'] {
 .tabular {
   font-variant-numeric: lining-nums tabular-nums;
 }
+/*
+ * Phone chrome (src/lib/chrome.ts): fixed bottom bars measure themselves into --chrome-*; content and floating layers
+ * clear --chrome-bottom (never less than the home-indicator inset). --keyboard-inset is the part of the layout viewport
+ * the on-screen keyboard covers.
+ */
+:root {
+  --chrome-tabbar: 0px;
+  --chrome-resume: 0px;
+  --chrome-dock: 0px;
+  --keyboard-inset: 0px;
+  --chrome-bottom: max(env(safe-area-inset-bottom), calc(var(--chrome-tabbar) + var(--chrome-resume) + var(--chrome-dock)));
+}
 .pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+/* Sticky regions on routes that don't own the top inset stick just below Shell's status-bar scrim. */
+.top-safe {
+  top: env(safe-area-inset-top);
 }
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);

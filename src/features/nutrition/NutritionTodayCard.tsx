@@ -26,7 +26,7 @@ export function NutritionTodayCard() {
         <h2 id="today-nutrition" className="flex items-center gap-2 font-semibold">
           <Utensils className="size-4 text-accent" aria-hidden /> {tr('today.nutrition')}
         </h2>
-        <Link to="/nutrition" className="inline-flex items-center gap-0.5 text-sm text-muted hover:text-ink min-h-9 px-1">
+        <Link to="/nutrition" className="inline-flex items-center gap-0.5 text-sm text-muted hover:text-ink min-h-11 min-w-11 px-1">
           {tr('today.nutritionDetails')} <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>

@@ -217,9 +217,7 @@ function MyProfile({ meId }: { meId: string }) {
           <Button icon={<Share2 className="size-4" />} onClick={() => void shareLink(profileUrl(profile.username), t('social.share_title', { name: profile.displayName }), toast)}>
             {t('profile.shareLink')}
           </Button>
-          <Button icon={<Users className="size-4" />} onClick={() => nav('/friends')}>
-            {t('profile.friends')}
-          </Button>
+          {/* No Friends button here: the Friends shortcut row above is the one way in. */}
         </div>
         {!profile.discoverable && <p className="text-xs text-muted mt-3">{t('profile.hidden')}</p>}
         {moderator && (

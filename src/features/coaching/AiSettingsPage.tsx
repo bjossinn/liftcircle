@@ -214,7 +214,12 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
         {usage ? (
           <>
             <p className="text-sm">{usage}</p>
-            {tokens != null && <p className="text-xs text-muted mt-1">{t('ai.usage.tokens', { count: numberText(tokens, 0, true) })}</p>}
+            {tokens != null && (
+              <details className="mt-1">
+                <summary className="cursor-pointer select-none text-xs text-muted min-h-11 inline-flex items-center hover:text-ink">{t('ai.usage.technical')}</summary>
+                <p className="text-xs text-muted">{t('ai.usage.tokens', { count: numberText(tokens, 0, true) })}</p>
+              </details>
+            )}
             <p className="text-xs text-muted mt-1">{t('ai.usage.limitReason')}</p>
           </>
         ) : (
@@ -234,6 +239,8 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
       <Card className="p-4 space-y-3">
         <DataExplainer provider={provider} />
         <RetentionExplainer provider={provider} />
+        {/* The advice disclosure lives here and in the first-run consent (not as a footer on every chat message). */}
+        <p className="text-sm text-muted" data-testid="ai-advice-disclosure">{t('ai.chat.adviceHint')}</p>
       </Card>
 
       {state !== 'off' && (

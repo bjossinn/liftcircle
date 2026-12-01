@@ -4,14 +4,15 @@
  *  - Open → the recipe screen (its prep guide; Log this meal is there);
  *  - Add to plan… → pick a day this week and a meal; added to the week's meal plan (Undo in the toast);
  *  - Save → account favourites (toggle, so tapping again undoes it).
+ * The row stays compact (name, time/protein, substitutions, Open); Add to plan… and Save are in the card's ⋯ sheet.
  * The card shows only the name, total time and protein per serving — the recipe screen has the rest — plus, when the
  * suggestion left an optional ingredient out or swapped one ("pancakes without raspberries"), a line saying so (1.0.3);
  * Open and Add to plan carry those swaps.
  */
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarPlus, Star } from 'lucide-react';
-import { Button, Segmented, Select, Sheet } from '@/components/ui';
+import { CalendarPlus, MoreHorizontal, Star } from 'lucide-react';
+import { Button, IconButton, Segmented, Select, Sheet } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { newRecord, saveRecord } from '@/db/repo';
@@ -70,6 +71,7 @@ function RecipeCard({ r, onPlan }: { r: Recipe; onPlan: () => void }) {
   const fav = account.favorites.recipes.includes(r.id);
   const name = recipeDisplayName(r.id, language, r.name);
   const changes = changesText(r, language);
+  const [more, setMore] = useState(false);
   async function toggleFav() {
     try {
       await updateAccount((a) => {
@@ -93,17 +95,31 @@ function RecipeCard({ r, onPlan }: { r: Recipe; onPlan: () => void }) {
         {t('aiCard.recipe.proteinServing', { protein: Math.round(r.perServing.protein_g) })}
       </p>
       {changes && <p className="text-xs text-muted mt-0.5" data-testid="ai-recipe-changes">{changes}</p>}
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <Link to={recipeHref(r)} className="inline-flex items-center min-h-9 px-3 rounded-xl border border-line text-sm font-medium hover:bg-surface-2">
+      <div className="mt-2 flex items-center gap-2">
+        <Link to={recipeHref(r)} className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl border border-line-input text-[15px] font-medium hover:bg-surface-2">
           {t('aiCard.recipe.open')}
         </Link>
-        <Button size="sm" variant="ghost" icon={<CalendarPlus className="size-4" />} onClick={onPlan}>
-          {t('aiCard.recipe.addToPlan')}
-        </Button>
-        <Button size="sm" variant="ghost" aria-pressed={fav} icon={<Star className={fav ? 'size-4 fill-current text-accent' : 'size-4'} />} onClick={() => void toggleFav()}>
-          {fav ? t('aiCard.recipe.saved') : t('aiCard.recipe.save')}
-        </Button>
+        {/* Secondary actions (add to plan, favourite) live in the card's sheet; the row stays compact. */}
+        <IconButton label={t('aiCard.recipe.moreOptions')} aria-haspopup="dialog" className="ml-auto" onClick={() => setMore(true)}>
+          <MoreHorizontal />
+        </IconButton>
       </div>
+      <Sheet open={more} onClose={() => setMore(false)} title={name}>
+        <div className="flex flex-col gap-2">
+          <Button
+            icon={<CalendarPlus />}
+            onClick={() => {
+              setMore(false);
+              onPlan();
+            }}
+          >
+            {t('aiCard.recipe.addToPlan')}
+          </Button>
+          <Button aria-pressed={fav} icon={<Star className={fav ? 'fill-current text-accent' : undefined} />} onClick={() => void toggleFav()}>
+            {fav ? t('aiCard.recipe.saved') : t('aiCard.recipe.save')}
+          </Button>
+        </div>
+      </Sheet>
     </article>
   );
 }
