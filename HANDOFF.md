@@ -53,6 +53,12 @@ sharing, persistence or action-application logic changed; no migration, no backe
   and Finish come back). The onboarding footer is measured into the bottom chrome (toasts clear it). The chat hides
   Shell's offline strip while it shows its own offline line (`useOwnOfflineNotice`). The logger exercise name is
   ≥ 44 × 44 px for short names.
+- Second review round: the logger's Ask coach menu closed the sheet it had just opened (the menu dialog's native close
+  event called `setAsk(null)` after `setAsk('time'|'swap'|'explain')`); each of those sheets now clears only its own
+  state (`closeAsk`). Audited the other sheet → sheet transitions in this PR (options → rename, rest timer → Restart,
+  chat +, channel title, Details → Share, recipe More options → Add to plan, Review meals, Sections): each clears its own
+  flag, so no change was needed. The keyboard baseline height is re-learnt on `orientationchange` /
+  `screen.orientation` change. Unit tests use a dialog polyfill that fires `close` like browsers.
 - Tests: `tests/e2e/mobile-layout.spec.ts` (safe-area contract, banners under owning headers, logger header/dock, rest
   row hit areas and Restart sheet, dock hidden while editing, tab bar 4/5 tabs at 360 px in Icelandic, tab bar hidden
   with the keyboard, ?record=bodyweight REPLACE, Today order, library 44 px choices, exercise detail);

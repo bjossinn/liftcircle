@@ -178,3 +178,45 @@ describe('review fixes (PR #43)', () => {
     expect(shown).toBe(false);
   });
 });
+
+describe('keyboard baseline (review fix: rotation)', () => {
+  it('re-learns the full height on orientation change, so the old orientation is never read as a keyboard', async () => {
+    const { keyboardBaseline, useKeyboardOpen } = await import('@/lib/chrome');
+    const setH = (h: number) => Object.defineProperty(window, 'innerHeight', { value: h, configurable: true, writable: true });
+    let open: boolean | null = null;
+    function Probe() {
+      open = useKeyboardOpen();
+      return createElement('input', { 'data-testid': 'f' });
+    }
+    setH(800);
+    const c = render(createElement(Probe));
+    expect(keyboardBaseline()).toBe(800);
+    // Rotate to landscape with no field focused: the shorter height is the new full height, not a keyboard.
+    setH(400);
+    act(() => void window.dispatchEvent(new Event('orientationchange')));
+    await act(async () => void (await new Promise((r) => requestAnimationFrame(() => r(null)))));
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(keyboardBaseline()).toBe(400);
+    expect(open).toBe(false);
+    // Typing in landscape: a keyboard that resizes the page is seen against the landscape height.
+    const input = c.querySelector('input')!;
+    act(() => input.focus());
+    setH(200);
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(open).toBe(true);
+    setH(400);
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(open).toBe(false); // keyboard seen and dismissed while the field keeps focus (no coarse pointer in jsdom)
+    expect(document.activeElement).toBe(input);
+    // Rotating while the field keeps focus: the new orientation's height is the baseline, not a 400 px "keyboard".
+    setH(800);
+    act(() => void window.dispatchEvent(new Event('orientationchange')));
+    await act(async () => void (await new Promise((r) => requestAnimationFrame(() => r(null)))));
+    setH(400);
+    act(() => void window.dispatchEvent(new Event('orientationchange')));
+    await act(async () => void (await new Promise((r) => requestAnimationFrame(() => r(null)))));
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(keyboardBaseline()).toBe(400);
+    expect(open).toBe(false);
+  });
+});

@@ -322,3 +322,35 @@ test('a short exercise name is still a real 44 × 44 px target', async ({ page }
   await expect(name).toHaveText('Dip');
   await expectTarget(name, 'Dip');
 });
+
+/* ----------------------------------------------------- sheet → sheet transitions (review fix, PR #43) */
+
+test('logger ⋮ → Workout name: the rename sheet opens and stays open after the options sheet closes', async ({ page }) => {
+  await startEmptyWithBench(page);
+  await page.getByRole('button', { name: 'Workout options' }).click();
+  await page.getByRole('dialog', { name: 'Workout options' }).getByRole('button', { name: /^Workout name/ }).click();
+  const rename = page.getByRole('dialog', { name: 'Workout name' });
+  await expect(rename).toBeVisible();
+  await page.waitForTimeout(400); // past the options sheet's close event and slide-down
+  await expect(rename).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Workout options' })).toBeHidden();
+  await rename.getByRole('textbox').fill('Push day');
+  await rename.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('header.sticky')).toContainText('Push day');
+});
+
+test('rest timer → Restart: the timer sheet closes and the dock’s rest row stays', async ({ page }) => {
+  await startEmptyWithBench(page);
+  await page.getByLabel('Set 1 load in kg').fill('60');
+  await page.getByLabel('Set 1 reps').fill('8');
+  await page.getByRole('button', { name: 'Mark set 1 done' }).click();
+  const dock = page.getByTestId('workout-dock');
+  await dock.getByRole('button', { name: 'Rest timer options' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Rest timer options' });
+  await expect(sheet).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Restart rest timer' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(dock.getByTestId('rest-controls')).toBeVisible();
+});

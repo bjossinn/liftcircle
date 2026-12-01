@@ -260,8 +260,11 @@ beforeEach(() => {
   proto.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
+  // Like browsers: close() fires a "close" event (asynchronously), which reaches the Sheet's onClose.
   proto.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0);
   };
 });
 afterEach(async () => {

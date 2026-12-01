@@ -189,8 +189,11 @@ beforeEach(() => {
   proto.showModal = function (this: HTMLDialogElement) {
     this.setAttribute('open', '');
   };
+  // Like browsers: close() fires a "close" event (asynchronously), which reaches the Sheet's onClose.
   proto.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute('open')) return;
     this.removeAttribute('open');
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0);
   };
 });
 afterEach(async () => {
@@ -224,6 +227,21 @@ describe('workout logger: Ask coach entry points', () => {
     click(button('20 min'));
     await waitFor(() => expect(where()).toBe('/coach'));
     expect(await kvGet<CoachRequest>(AI_COACH_REQUEST_KEY, db())).toMatchObject({ intent: 'shorten', minutes: 20, sessionId: 'sess-live', userId: 'user-1' });
+  });
+
+  it('each Ask coach choice opens its sheet and it stays open (the menu closing doesn’t close it)', async () => {
+    await seed();
+    logger();
+    const openDialogs = () => [...document.querySelectorAll('dialog[open]')].map((d) => norm(d.querySelector('h2')?.textContent));
+    for (const [choice, title] of [['Short on time', 'How much time do you have left?'], ['Equipment busy', 'Which equipment is busy?'], ['Explain this', 'What should your coach explain?']] as const) {
+      click(await waitFor(() => button('Ask coach')));
+      click(await waitFor(() => button(choice)));
+      await act(async () => void (await new Promise((r) => setTimeout(r, 30)))); // the menu's close event has fired
+      expect(openDialogs(), choice).toEqual([title]);
+      click([...document.querySelectorAll('dialog[open] button')].find((b) => b.getAttribute('aria-label') === 'Close')!);
+      await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+      expect(openDialogs(), `${choice} closed`).toEqual([]);
+    }
   });
 
   it('Equipment busy lists only exercises with sets left; picking one asks for a swap of that exercise', async () => {

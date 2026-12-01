@@ -125,6 +125,8 @@ const coarsePointer = () => typeof window !== 'undefined' && typeof window.match
  * layout viewport shrank below its height without a focused field (browsers that resize the page for the keyboard).
  */
 let baselineHeight = 0;
+/** Test hook: the learnt full height (0 before any measurement). */
+export const keyboardBaseline = () => baselineHeight;
 function useKeyboardSignal(): number {
   const inset = useKeyboardInset(true);
   const [shrink, setShrink] = useState(0);
@@ -132,13 +134,30 @@ function useKeyboardSignal(): number {
     if (typeof window === 'undefined') return;
     const update = () => {
       const h = window.innerHeight;
-      // The full height is learnt while no field is focused (a rotation then resets it); while typing it only grows.
+      // The full height is learnt whenever no field is focused; while typing it only grows (the keyboard shrinks it).
       baselineHeight = isTextEntry(document.activeElement) ? Math.max(baselineHeight, h) : h;
       setShrink(Math.max(0, baselineHeight - h));
     };
+    // A rotation changes the full height itself: start over from the new height (re-learnt as the viewport settles),
+    // so the old orientation's height is never read as a keyboard.
+    const rotated = () => {
+      baselineHeight = window.innerHeight;
+      setShrink(0);
+      requestAnimationFrame(() => {
+        baselineHeight = window.innerHeight;
+        update();
+      });
+    };
     update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    window.addEventListener('orientationchange', rotated);
+    const so = typeof screen !== 'undefined' ? screen.orientation : undefined;
+    so?.addEventListener?.('change', rotated);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', rotated);
+      so?.removeEventListener?.('change', rotated);
+    };
   }, []);
   return Math.max(inset, shrink);
 }

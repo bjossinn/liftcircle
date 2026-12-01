@@ -177,6 +177,7 @@ export default function SessionPage() {
   // Contextual Coach entry points need the training assistant, i.e. a signed-in account on a configured backend.
   const aiEntry = backendConfigured && auth.status === 'signed_in';
   const [ask, setAsk] = useState<null | 'menu' | 'time' | 'swap' | 'explain'>(null);
+  const closeAsk = (which: NonNullable<typeof ask>) => setAsk((cur) => (cur === which ? null : cur));
   const adjustRecs = useLiveQuery(async () => (await kvGet<AdjustRecords>(AI_SESSION_ADJUST_KEY, db).catch(() => undefined)) ?? {}, [db]);
   const lastCheer = useRef<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -555,14 +556,16 @@ export default function SessionPage() {
         </div>
       </Sheet>
 
-      <Sheet open={ask === 'menu'} onClose={() => setAsk(null)} title={t('workout.askCoachAria')}>
+      {/* Each sheet clears only its own state: closing the menu because a choice opened the next sheet (the native dialog's
+          close event fires after that) must not close the sheet that was just opened. */}
+      <Sheet open={ask === 'menu'} onClose={() => closeAsk('menu')} title={t('workout.askCoachAria')}>
         <div role="group" aria-label={t('workout.askCoachAria')} className="flex flex-col -mx-1">
           <MenuItem icon={<Timer className="size-5 text-muted" />} label={t('workout.shortOnTime')} disabled={!withSetsLeft.length} onClick={() => setAsk('time')} />
           <MenuItem icon={<Wrench className="size-5 text-muted" />} label={t('workout.equipmentBusy')} disabled={!withSetsLeft.length} onClick={() => setAsk('swap')} />
           <MenuItem icon={<CircleHelp className="size-5 text-muted" />} label={t('workout.explainThis')} onClick={() => setAsk('explain')} />
         </div>
       </Sheet>
-      <Sheet open={ask === 'time'} onClose={() => setAsk(null)} title={t('workout.timeLeftQuestion')}>
+      <Sheet open={ask === 'time'} onClose={() => closeAsk('time')} title={t('workout.timeLeftQuestion')}>
         <p className="text-sm text-muted mb-3">{t('workout.shortenExplanation')}</p>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('workout.minutesLeft')}>
           {SHORT_ON_TIME_MINUTES.map((m) => (
@@ -572,7 +575,7 @@ export default function SessionPage() {
           ))}
         </div>
       </Sheet>
-      <Sheet open={ask === 'swap'} onClose={() => setAsk(null)} title={t('workout.whichEquipmentBusy')}>
+      <Sheet open={ask === 'swap'} onClose={() => closeAsk('swap')} title={t('workout.whichEquipmentBusy')}>
         <p className="text-sm text-muted mb-2">{t('workout.swapTodayExplanation')}</p>
         <div className="flex flex-col -mx-1">
           {withSetsLeft.map((se) => (
@@ -580,7 +583,7 @@ export default function SessionPage() {
           ))}
         </div>
       </Sheet>
-      <Sheet open={ask === 'explain'} onClose={() => setAsk(null)} title={t('workout.whatToExplain')}>
+      <Sheet open={ask === 'explain'} onClose={() => closeAsk('explain')} title={t('workout.whatToExplain')}>
         <div className="flex flex-col -mx-1">
           {session.exercises.map((se) => {
             const ex = get(se.exerciseId);
