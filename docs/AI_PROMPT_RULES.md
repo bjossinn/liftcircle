@@ -1,8 +1,8 @@
 # Training assistant prompt: rule-preservation matrix (roadmap item 10)
 
 The single ~2,300-word `SYSTEM_RULES` prompt was split into six modules in
-`supabase/functions/_shared/ai/prompts/` (about 1,600 words of static instructions in total since the food-choice
-reasoning (`2026-12-02.food-choices-v1`), bounded by a 1,650-word ceiling, `STATIC_WORD_CEILING`, in every style and
+`supabase/functions/_shared/ai/prompts/` (about 1,670–1,700 words of static instructions in total since the food-choice
+reasoning (`2026-12-02.food-choices-v2`), bounded by a 1,750-word ceiling, `STATIC_WORD_CEILING`, in every style and
 output format; it was 1,450 before):
 
 | Module | Target words | File |
@@ -11,7 +11,7 @@ output format; it was 1,450 before):
 | safety (+ the one selected coach style) | 290 | `safety.ts` |
 | grounding | 190 | `grounding.ts` |
 | training | 210 | `training.ts` |
-| nutrition | 340 | `nutrition.ts` |
+| nutrition | 410 | `nutrition.ts` |
 | response (+ the selected output format) | 400 | `response.ts` |
 
 The composer (`prompts/index.ts`) always orders the system prompt as **static modules → server-derived controls →
@@ -76,7 +76,7 @@ enforcement that does not depend on the model reading the prompt, and a regressi
 | R45 | All rules apply in every language | response | All rules apply in every language. | — | tests/unit/ai.test.ts |
 | R46 | Pregnancy questions: general, conservative guidance and a qualified professional (restored, review round 2) | safety | Pregnancy, medication or a medical condition | — | tests/unit/aiReviewServer.test.ts |
 | R47 | Medication questions: general, conservative guidance and a qualified professional (restored, review round 2) | safety | medication or a medical condition: also say to check with their doctor or midwife | — | tests/unit/aiReviewServer.test.ts |
-| R48 | Food-choice / permission questions ("can I have X", "is X ok", X as a meal or all week, off-plan habits), every language: judge the choice first (goal, targets, the meal's role, how often; recorded data only); a fit is said plainly; a poor fit never opens with approval ("yes", "it's fine", "já", "þú mátt það", "í góðu lagi", "allt í lagi"), but with an honest non-shaming critique, then a moderate option and help with the real constraint; distress gets the safety voice; recipe searches are not permission questions | nutrition | If it fits poorly, never open with approval | Eval: `leading_approval` / `no_treat_day` in tests/evals/coach.tone.ts (live, opt-in) | tests/unit/coachTone.test.ts |
+| R48 | Food-choice / permission questions ("can I have X", "is X ok", X as a meal or all week, off-plan habits), every language: judge the choice first (goal, targets, the meal's role, how often; recorded data only); sweets as the meal itself or as repeated meal replacements are a poor fit even if they fit a calorie target, unlike a small amount alongside a balanced meal; a genuine fit is said plainly; a poor fit never opens with approval ("yes", "it's fine", "já", "þú mátt það", "í góðu lagi", "allt í lagi") and is never reversed later by blanket approval of the original meal (approval only for the moderated option or an occasional treat), then a moderate option and help with the real constraint; distress gets the safety voice; recipe searches are not permission questions | nutrition | never reverse it later with blanket approval of the original meal or repeated treat | Eval: `leading_approval` / `no_treat_day` in tests/evals/coach.tone.ts (live, opt-in) | tests/unit/coachTone.test.ts |
 
 ## Coach voice v1 (`PROMPT_VERSION` 2026-11-27.coach-voice-v2; v2 makes 1–2 emojis per ordinary reply the default)
 
@@ -91,7 +91,7 @@ Wording changes only; no rule above was removed and every anchor is still checke
 | Calm safety voice: no emojis, jokes, hype or pressure for pain, exhaustion, distress, medical concerns or crisis, in every style | safety | Calm safety voice | Tiredness control (`mentionsTiredness`), crisis exception | tests/unit/coachTone.test.ts |
 | Styles rewritten: Supportive default; Balanced realistic minimum tied to the goal; Strict firm accountability without scolding | safety | Coach style: SUPPORTIVE (the default) | `asCoachStyle()` | tests/unit/aiCoachV2.test.ts |
 
-## Food-choice reasoning (`PROMPT_VERSION` 2026-12-02.food-choices-v1, app 1.0.13)
+## Food-choice reasoning (`PROMPT_VERSION` 2026-12-02.food-choices-v2, app 1.0.13)
 
 Owner bug: "Can I have chocolate for breakfast?" got an immediate yes, and on Strict "Má ég borða Snickers í
 kvöldmatinn næstu viku?" opened with "Já, þú mátt það". The safety rule "never comment negatively on … eating" read as
@@ -104,8 +104,13 @@ the three actually differ:
 | Shared food-choice reasoning (R48) | nutrition | Food choices ("can I have X" | — (prompt rule; live tone eval) | tests/unit/coachTone.test.ts |
 | Supportive: warm, but never rubber-stamp a poor fit; name the mismatch kindly, then a modest option | safety (style) | Food choices: warm, but never rubber-stamp a poor fit | `asCoachStyle()` | tests/unit/aiCoachV2.test.ts |
 | Balanced: clear pushback on a poor fit first, then a moderate way to have some of it | safety (style) | Food choices: clear pushback on a poor fit first | `asCoachStyle()` | tests/unit/aiCoachV2.test.ts |
-| Strict: a treat as a regular meal is not approved as the meal; one treat day (nammidagur) and an easy high-protein alternative | safety (style) | suggest keeping it for one treat day (nammidagur) | `asCoachStyle()` | tests/unit/coachTone.test.ts |
+| Strict: a treat as a regular meal is not approved as the meal; one treat day (nammidagur) and an easy high-protein no-cook alternative | safety (style) | suggest keeping it for one treat day (nammidagur) | `asCoachStyle()` | tests/unit/coachTone.test.ts |
 
 Tone eval: `tests/evals/coach.tone.json` gains four `food_permission` cases (chocolate for breakfast and Snickers for
 dinner all week, EN + IS, the owner's Icelandic prompt verbatim). They fail on `leading_approval`, and the Snickers
-cases fail on `no_treat_day` in the Strict style. The 30 `coach.cases.json` questions are unchanged.
+cases fail on `no_treat_day` in the Strict style. v2 (review): the rule names sweets as the meal itself or as repeated
+meal replacements as a poor fit (a calorie target alone doesn't make them suitable; a small amount alongside a balanced
+meal is different) and forbids reversing the critique later with blanket approval of the original meal; the scorer adds
+`blanket_approval` (a later sentence approving the treat as the meal, e.g. "Ef þú færð þér Snickers, þá er það samt allt
+í lagi") and ignores a negated treat day ("No need for a treat day"). These are phrase checks, not a semantic review:
+the live replies still need a human read. The 30 `coach.cases.json` questions are unchanged.

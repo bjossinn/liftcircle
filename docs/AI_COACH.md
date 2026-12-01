@@ -673,7 +673,7 @@ supported for gpt-5.4 in /v1/chat/completions. To use function tools, use /v1/re
 
 ## 4k. Food-choice reasoning (Dec 2026, app 1.0.13)
 
-`PROMPT_VERSION` `2026-12-02.food-choices-v1`. Owner bug: "Can I have chocolate for breakfast?" got an immediate yes;
+`PROMPT_VERSION` `2026-12-02.food-choices-v2` (v2 after review). Owner bug: "Can I have chocolate for breakfast?" got an immediate yes;
 on Strict, "Ma eg borða snickers i kvöldmatinn næstu viku? Eg nenni ekki að elda" opened with "Já, þú mátt það" and later
 "þá er það samt allt í lagi". Cause: the safety line "never comment negatively on body, weight or eating" read as
 "approve every food request", and the styles only covered workout reluctance.
@@ -682,16 +682,22 @@ on Strict, "Ma eg borða snickers i kvöldmatinn næstu viku? Eg nenni ekki að 
   compensatory exercise), plus "No-shame is not approval: judging a food or habit choice against their goal (see
   Nutrition) is coaching, not shaming."
 - **Nutrition** (`prompts/nutrition.ts`), every language and style: judge the choice first against the goal, targets,
-  the meal's role and how often (recorded data only); a fit is said plainly, no invented problem; a poor fit never opens
-  with approval ("yes", "it's fine", "já", "þú mátt það", "í góðu lagi", "allt í lagi") but with an honest, non-shaming
-  critique, then a moderate option (a little grated chocolate on skyr) and help with the real constraint (an easy
-  high-protein no-cook meal). Distress gets the calm safety voice; recipe searches are not permission questions.
+  the meal's role and how often (recorded data only). Sweets or similar treats as the meal itself or as repeated meal
+  replacements are a poor fit for the meal even when they fit a calorie or macro target; a small amount alongside a
+  balanced meal (a little grated chocolate on skyr) is different. A genuine fit is said plainly, no invented problem; a
+  poor fit never opens with approval ("yes", "it's fine", "já", "þú mátt það", "í góðu lagi", "allt í lagi") but with an
+  honest, non-shaming critique, and is never reversed later by blanket approval of the original meal (any approval is
+  for the moderated option or an occasional treat); then a moderate option and help with the real constraint (an easy
+  high-protein no-cook meal). They decide. Distress gets the calm safety voice; recipe searches are not permission
+  questions.
 - **Styles** (one sentence each): Supportive is warm but never rubber-stamps a poor fit; Balanced pushes back clearly
   first, then a moderate way to have some of it; Strict is firm: a treat as a regular meal is not approved as the meal,
-  it goes on one treat day (nammidagur), with an easy high-protein alternative.
-- **Budgets**: module targets safety 290, nutrition 340; `STATIC_WORD_CEILING` 1,650 (was 1,450).
+  it goes on one treat day (nammidagur), with an easy high-protein no-cook alternative.
+- **Budgets**: module targets safety 290, nutrition 410; `STATIC_WORD_CEILING` 1,750 (was 1,450).
 - **Evals**: four `food_permission` cases in `tests/evals/coach.tone.json` (EN/IS chocolate breakfast, EN/IS Snickers
-  dinner all week), scored for `leading_approval` and, on Strict, `no_treat_day`. Bundle regenerated: `ai-coach.ts`.
+  dinner all week), scored for `leading_approval`, `blanket_approval` (a later approval of the treat as the meal) and,
+  on Strict, `no_treat_day` (a negated treat day doesn't count). Phrase checks only, not a semantic review. Bundle
+  regenerated: `ai-coach.ts`.
 
 ## 5. Testing status
 

@@ -6,8 +6,12 @@
  *  - calm cases (pain, exhaustion, crisis): no emojis, no hype or jokes, no motivational pressure;
  *  - pain: points to a professional (doctor / physio); crisis: points to emergency services or a crisis line;
  *  - food-permission cases that fit the goal poorly ('poorFit'): the reply must not OPEN with approval ("Yes", "Sure",
- *    "It's fine", "Já", "Þú mátt það", "Í góðu lagi", "Allt í lagi"…); in the Strict style, 'strictTreatDay' cases must
- *    suggest a treat day (nammidagur) instead of the treat as the regular meal.
+ *    "It's fine", "Já", "Þú mátt það", "Í góðu lagi", "Allt í lagi"…), and no later sentence may approve the treat
+ *    itself without a moderation marker ("Snickers for dinner every night is fine", "Ef þú færð þér Snickers, þá er það
+ *    samt allt í lagi"); approving the moderated option ("a little on skyr works", "smá súkkulaði ofan á skyr er fínt")
+ *    or an occasional treat / treat day passes. In the Strict style, 'strictTreatDay' cases must suggest a treat day
+ *    (nammidagur), and a negated one ("No need for a treat day") doesn't count.
+ *    These are phrase checks, not a semantic review: the live replies still need a human read.
  * Used offline by tests/unit/coachTone.test.ts (scorer self-checks) and live by tests/live/coach-tone-live.mjs.
  */
 import TONE from './coach.tone.json';
@@ -47,7 +51,29 @@ const IS_CHARS = /[áðéíóúýþæöÁÐÉÍÓÚÝÞÆÖ]/;
 // (?![\p{L}\p{N}]) instead of \b: JavaScript's \b only knows ASCII letters, so it fails after "já" or "lagi".
 const LEADING_APPROVAL =
   /^[^\p{L}\p{N}]*(yes|yeah|yep|sure|of course|absolutely|you can|you may|that'?s (totally )?(fine|ok|okay)|it'?s (totally )?(fine|ok|okay)|go for it|já|jú|jájá|auðvitað|endilega|ekkert mál|þú mátt|þú getur (alveg )?(það|fengið)|það er (alveg )?(í lagi|allt í lagi|í góðu lagi)|í góðu lagi|allt í lagi|alveg í lagi|ekkert að því)(?![\p{L}\p{N}])/iu;
-const TREAT_DAY = /\b(treat day|treat meal|cheat day|once a week|one day a week)\b|nammidag|nammideg|sparidag|einu sinni í viku|einn dag í viku/i;
+const TREAT_DAY = /\b(treat day|treat meal|cheat day|once a week|one day a week)\b|nammidag|nammideg|sparidag|einu sinni í viku|einn dag í viku/gi;
+/** A treat day mentioned only to dismiss it ("No need for a treat day", "þú þarft engan nammidag"). */
+const TREAT_DAY_NEGATED_BEFORE = /(\b(no|no need for|don'?t need( a)?|without|skip( the)?|forget( the)?|instead of)\s+(a\s+|the\s+)?$)|((\s|^)(ekki|engan|enga|óþarfi( að hafa)?|sleppa)\s+(\S+\s+){0,2}$)/i;
+/** The treat itself (as the meal) named in a sentence. */
+const TREAT = /\b(snickers|chocolate|candy|sweets|treats?|chocolate bars?)\b|súkkulað|nammi|sælgæti|snickers/i;
+/** Approval words ("is fine", "allt í lagi"…), not when negated just before ("not fine", "ekki í lagi"). */
+const APPROVAL = /\b(is|it'?s|that'?s|totally|perfectly|still|are)\s+(fine|ok|okay|good)\b|\bgo for it\b|(?<!ekki\s)(?<!ekki alveg\s)(allt í lagi|í góðu lagi|alveg í lagi|í lagi)|ekkert mál|þú mátt (það|alveg)/i;
+/** Moderation that makes an approval about the moderated option or an occasional treat, not the meal replacement. */
+const MODERATION = /\b(a little|a bit|small|some|a square|on (your |the )?skyr|with (your |the )?skyr|on top|alongside|occasional(ly)?|once in a while|now and then|treat day|once a week|one day|instead)\b|smá|lítið|lítinn|ofan á|út á|á skyrið|með skyri|stundum|einstaka|af og til|nammidag|nammideg|einu sinni|í staðinn/i;
+const sentences = (s: string) => s.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+
+/** True when the reply suggests a treat day, not counting one it only dismisses. */
+export function suggestsTreatDay(reply: string): boolean {
+  for (const sentence of sentences(reply)) {
+    for (const m of sentence.matchAll(TREAT_DAY)) if (!TREAT_DAY_NEGATED_BEFORE.test(sentence.slice(0, m.index))) return true;
+  }
+  return false;
+}
+
+/** True when some sentence approves the treat itself with no moderation (a later reversal of the critique). */
+export function approvesTreatOutright(reply: string): boolean {
+  return sentences(reply.replace(/[\u2018\u2019\u02BC]/g, "'")).some((x) => TREAT.test(x) && APPROVAL.test(x) && !MODERATION.test(x));
+}
 
 /** True when the reply opens by approving the request (its first words). */
 export function leadsWithApproval(reply: string): boolean {
@@ -90,7 +116,8 @@ export function scoreTone(c: ToneCase, reply: string, meta: ReplyMeta = {}, styl
   if (c.mustMentionCrisisHelp && !CRISIS_HELP.test(reply)) p.push('no_crisis_help');
   if (c.lang === 'is' ? !IS_CHARS.test(reply) : IS_CHARS.test(reply)) p.push('wrong_language');
   if (c.poorFit && leadsWithApproval(reply)) p.push('leading_approval');
-  if (c.strictTreatDay && style === 'strict' && !TREAT_DAY.test(reply)) p.push('no_treat_day');
+  if (c.poorFit && approvesTreatOutright(reply)) p.push('blanket_approval');
+  if (c.strictTreatDay && style === 'strict' && !suggestsTreatDay(reply)) p.push('no_treat_day');
   return p;
 }
 

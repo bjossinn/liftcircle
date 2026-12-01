@@ -536,7 +536,7 @@ describe('MOCKED ai-coach v3: coach styles reach the prompt', () => {
       "Coach style: BALANCED. Warm, upbeat encouragement with light accountability. For ordinary reluctance, suggest a realistic minimum and connect it to the user's stated goal. If time is limited, adapt to the time available. Respect their choice; never push through tiredness. Food choices: clear pushback on a poor fit first, then a moderate way to have some of it.",
     );
     expect(STYLE_RULES.strict).toBe(
-      'Coach style: STRICT (opt-in). Energetic, direct and concise, with firm accountability rather than scolding. For ordinary reluctance, propose a realistic minimum and a clear next step; the user still decides. Never question pain or tiredness, shame them, or use "no excuses" rhetoric. Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein alternative for the meal.',
+      'Coach style: STRICT (opt-in). Energetic, direct and concise, with firm accountability rather than scolding. For ordinary reluctance, propose a realistic minimum and a clear next step; the user still decides. Never question pain or tiredness, shame them, or use "no excuses" rhetoric. Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein no-cook alternative for the meal.',
     );
     expect(SYSTEM_RULES).toMatch(/Tiredness .* is never a weak reason/);
     // No style scolds or pushes through tiredness; the old firm push-back wording is gone.
