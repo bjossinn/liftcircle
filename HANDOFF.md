@@ -3,6 +3,27 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 2 Dec 2026: Coach judges food choices instead of approving them — v1.0.13
+
+- Owner bug (live coach): "chocolate for breakfast?" got an immediate yes; on Strict "Snickers í kvöldmat næstu viku?"
+  opened with "Já, þú mátt það". Prompt-only fix, `PROMPT_VERSION` `2026-12-02.food-choices-v2` (docs/AI_COACH.md §4k,
+  docs/AI_PROMPT_RULES.md R10 clarified + R48):
+  - Safety: no-shame stays (no shame/guilt/insult, no compensatory exercise, never attack the person, their body,
+    weight or eating) and now says "No-shame is not approval".
+  - Nutrition: food-choice / permission questions in every language are judged first against the goal, targets, the
+    meal's role and frequency (recorded data only); sweets as the meal itself or as repeated meal replacements are a
+    poor fit even if they fit a calorie target (a small amount alongside a balanced meal is different); a poor fit never
+    opens with approval and is never reversed later by blanket approval of the original meal (approval only for the
+    moderated option or an occasional treat); then a moderate option and help with the real constraint (easy
+    high-protein no-cook meal).
+  - Styles: one food sentence each; Strict steers a treat-as-regular-meal to one treat day (nammidagur) plus an easy
+    high-protein no-cook alternative.
+- Budgets: safety 290, nutrition 410, `STATIC_WORD_CEILING` 1,750. Bundle `supabase/functions-bundled/ai-coach.ts`
+  regenerated. Deploys with the merge (Edge Function `ai-coach`); no migration, no app UI or string change.
+- Evals: four new `food_permission` tone cases (EN/IS), scored for `leading_approval`, `blanket_approval` and Strict `no_treat_day` (phrase checks, not a semantic
+  review). The
+  live tone run (`node tests/live/coach-tone-live.mjs`, needs a provider key) was not run here.
+
 ## 1 Dec 2026: Mobile layout and Coach chat polish — v1.0.12
 
 Implements the MUST items and the SHOULD/NICE items of the mobile UX review (main 2ffa67d). No training, AI, consent,

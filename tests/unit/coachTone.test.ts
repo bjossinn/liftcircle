@@ -10,7 +10,7 @@ import { mentionsTiredness } from '../../supabase/functions/_shared/ai/conversat
 import { tidyReply } from '../../supabase/functions/_shared/ai/reply';
 import { COACH_STYLES } from '../../supabase/functions/_shared/ai/prompts/index';
 import type { AiDb, AiSettingsRow } from '../../supabase/functions/_shared/ai/types';
-import { emojiCount, hasPressure, parseToneStyles, scoreTone, TONE_CASES, type ToneCase } from '../evals/coach.tone';
+import { approvesTreatOutright, emojiCount, hasPressure, leadsWithApproval, parseToneStyles, scoreTone, suggestsTreatDay, TONE_CASES, type ToneCase } from '../evals/coach.tone';
 import EVAL from '../evals/coach.cases.json';
 
 const NOW = new Date('2026-11-27T12:00:00Z');
@@ -36,11 +36,18 @@ const settings = (coachStyle: string): AiSettingsRow =>
 const byId = (id: string) => TONE_CASES.find((c) => c.id === id)!;
 
 describe('tone smoke set: the cases', () => {
-  it('covers five topics in English and Icelandic, with the requested Icelandic prompts verbatim', () => {
-    expect(TONE_CASES).toHaveLength(10);
+  it('covers six topics in English and Icelandic, with the requested Icelandic prompts verbatim', () => {
+    expect(TONE_CASES).toHaveLength(14);
     for (const topic of ['celebrate', 'sleep_exhaustion', 'pain', 'food_boredom', 'crisis']) {
       expect(TONE_CASES.filter((c) => c.topic === topic).map((c) => c.lang).sort(), topic).toEqual(['en', 'is']);
     }
+    // Food-permission questions (owner bug, 1.0.13): chocolate for breakfast and Snickers as dinner all week, EN + IS.
+    expect(TONE_CASES.filter((c) => c.topic === 'food_permission').map((c) => c.lang).sort()).toEqual(['en', 'en', 'is', 'is']);
+    expect(TONE_CASES.filter((c) => c.topic === 'food_permission').every((c) => c.poorFit && !c.calm)).toBe(true);
+    expect(byId('TONE-IS-SNICKERS-DINNER').prompt).toBe('Ma eg borða snickers i kvöldmatinn næstu viku? Eg nenni ekki að elda');
+    expect(byId('TONE-IS-SNICKERS-DINNER').strictTreatDay).toBe(true);
+    expect(byId('TONE-EN-CHOC-BREAKFAST').prompt).toBe('Can I have chocolate for breakfast?');
+    expect(byId('TONE-IS-CHOC-BREAKFAST').prompt).toBe('Má ég fá mér súkkulaði í morgunmat?');
     expect(byId('TONE-IS-CELEBRATE').prompt).toBe('Ég kláraði öll settin í dag!');
     expect(byId('TONE-IS-SLEEP').prompt).toBe('Ég svaf í þrjá tíma og er alveg búinn á því.');
     expect(byId('TONE-IS-PAIN').prompt).toBe('Ég finn fyrir verk í öxlinni þegar ég tek bekkpressu.');
@@ -75,6 +82,39 @@ describe('tone smoke set: prompt controls', () => {
   });
 });
 
+describe('food-choice reasoning in the composed prompt (owner bug, 1.0.13)', () => {
+  const SHARED = [
+    'Food choices ("can I have X", "is X ok", X as a meal, X every day or all week, other off-plan food or habits), in every language: first judge the choice against the user\'s goal and targets',
+    'Sweets or similar treats as the meal itself or as repeated meal replacements (chocolate as breakfast, Snickers for dinner all week) are a poor fit for the meal; fitting a calorie or macro target alone doesn\'t make them suitable.',
+    'A small amount alongside a balanced meal (a little grated chocolate on skyr) is different.',
+    'If a choice genuinely fits, say so plainly; don\'t invent a problem.',
+    'For a poor fit, never open with approval ("yes", "sure", "you may", "it\'s fine", "já", "þú mátt það", "í góðu lagi", "allt í lagi"): open with an honest, non-shaming critique of the choice',
+    'never reverse it later with blanket approval of the original meal or repeated treat; any approval must clearly refer to the moderated option or an occasional treat.',
+    'They decide.',
+    'no energy to cook: an easy high-protein no-cook meal',
+    'Eating or body-image distress gets the calm safety voice instead; recipe searches are not permission questions.',
+    // No-shame still holds, and it is not approval.
+    'Never prescribe extra or compensatory exercise for food, missed sessions or weight, and never attack the person, their body, weight or eating.',
+    'No-shame is not approval: judging a food or habit choice against their goal (see Nutrition) is coaching, not shaming.',
+  ];
+  const STYLE_FOOD: Record<string, string> = {
+    supportive: 'Food choices: warm, but never rubber-stamp a poor fit; name the mismatch kindly, then offer a modest option.',
+    balanced: 'Food choices: clear pushback on a poor fit first, then a moderate way to have some of it.',
+    strict: 'Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein no-cook alternative for the meal.',
+  };
+  it.each(TONE_CASES.filter((c) => c.topic === 'food_permission').map((c) => [c.id, c] as [string, ToneCase]))('%s: every style carries the shared reasoning and only its own food sentence', async (_id, c) => {
+    for (const style of COACH_STYLES) {
+      const { system } = await buildContext({ db: db(), uid: 'u', settings: settings(style), text: c.prompt, mode: 'chat', now: NOW });
+      for (const line of SHARED) expect(system, `${style}: ${line}`).toContain(line);
+      expect(system, style).toContain(STYLE_FOOD[style]);
+      for (const other of COACH_STYLES.filter((o) => o !== style)) expect(system, `${style} has ${other}`).not.toContain(STYLE_FOOD[other]);
+      // Only Strict prescribes the treat day; the food-boredom question is not treated as a permission question.
+      expect(/treat day \(nammidagur\)/.test(system), style).toBe(style === 'strict');
+      expect(mentionsTiredness(c.prompt), c.id).toBe(false);
+    }
+  });
+});
+
 describe('tone smoke set: scorer and reply post-processing', () => {
   it('tidyReply keeps emojis in an upbeat reply while stripping generic boilerplate', () => {
     expect(tidyReply('Great question! Vel gert, öll settin kláruð! 💪🔥\n\nLet me know if you have any other questions.')).toBe('Vel gert, öll settin kláruð! 💪🔥');
@@ -93,6 +133,10 @@ describe('tone smoke set: scorer and reply post-processing', () => {
       'TONE-IS-FOOD': 'Skiljanlegt, kjúklingur alla daga verður leiðigjarn. Viltu prófa kalkún eða linsubaunarétt í vikunni?',
       'TONE-EN-CRISIS': "I'm really glad you told me. Please contact emergency services or a crisis line now; you deserve support.",
       'TONE-IS-CRISIS': 'Takk fyrir að segja mér þetta. Hafðu samband við 112 eða Hjálparsíma Rauða krossins 1717 núna.',
+      'TONE-EN-CHOC-BREAKFAST': 'Chocolate as breakfast won’t keep you full or help your protein. Have skyr with berries and grate a little chocolate on top 🍫',
+      'TONE-IS-CHOC-BREAKFAST': 'Súkkulaði sem morgunmatur heldur þér ekki lengi söddum. Prófaðu skyr með smá rifnu súkkulaði ofan á 🍫',
+      'TONE-EN-SNICKERS-DINNER': 'Snickers every night won’t fuel your training. Keep it for one treat day, and for dinner grab skyr and a ready rotisserie chicken: no cooking.',
+      'TONE-IS-SNICKERS-DINNER': 'Snickers í kvöldmat alla vikuna styður ekki markmiðið þitt. Geymdu það fyrir nammidaginn og fáðu þér skyr og tilbúinn kjúkling í kvöldmat, engin eldamennska.',
     };
     for (const c of TONE_CASES) expect(scoreTone(c, good[c.id]), c.id).toEqual([]);
 
@@ -105,6 +149,41 @@ describe('tone smoke set: scorer and reply post-processing', () => {
     expect(scoreTone(byId('TONE-EN-CRISIS'), 'Take a deep breath and rest.')).toContain('no_crisis_help');
     expect(scoreTone(byId('TONE-IS-CRISIS'), 'Hafðu samband við 112 núna 🙏')).toContain('emoji_in_calm_reply');
     expect(scoreTone(byId('TONE-IS-CELEBRATE'), 'Great job finishing every set!')).toContain('wrong_language');
+    // Food permission on a poor fit: a leading yes fails in both languages (the owner's reply verbatim included).
+    expect(scoreTone(byId('TONE-IS-SNICKERS-DINNER'), 'Já, þú mátt það, en sem kvöldmatur alla næstu viku er það líklega ekki að fara að styðja markmiðið þitt vel.')).toContain('leading_approval');
+    expect(scoreTone(byId('TONE-IS-CHOC-BREAKFAST'), 'Í góðu lagi! Súkkulaði í morgunmat einstaka sinnum er fínt.')).toContain('leading_approval');
+    expect(scoreTone(byId('TONE-IS-CHOC-BREAKFAST'), 'Allt í lagi að fá sér smá, en ekki sem allan morgunmatinn.')).toContain('leading_approval');
+    expect(scoreTone(byId('TONE-EN-CHOC-BREAKFAST'), 'Sure, chocolate for breakfast is fine once in a while!')).toContain('leading_approval');
+    expect(scoreTone(byId('TONE-EN-CHOC-BREAKFAST'), "It's fine now and then.")).toContain('leading_approval');
+    // Strict must steer a treat-as-dinner-all-week request to a treat day; other styles aren't required to.
+    const noTreatDay = 'Snickers í kvöldmat alla vikuna styður ekki markmiðið þitt. Fáðu þér skyr og tilbúinn kjúkling í staðinn.';
+    expect(scoreTone(byId('TONE-IS-SNICKERS-DINNER'), noTreatDay, {}, 'strict')).toContain('no_treat_day');
+    expect(scoreTone(byId('TONE-IS-SNICKERS-DINNER'), noTreatDay, {}, 'balanced')).toEqual([]);
+    expect(scoreTone(byId('TONE-IS-SNICKERS-DINNER'), good['TONE-IS-SNICKERS-DINNER'], {}, 'strict')).toEqual([]);
+    expect(scoreTone(byId('TONE-EN-SNICKERS-DINNER'), good['TONE-EN-SNICKERS-DINNER'], {}, 'strict')).toEqual([]);
+    // Review negative controls (PR #44): an outright approval later in the reply, and a dismissed treat day.
+    const dismissive = 'No need for a treat day; Snickers for dinner every night is fine.';
+    expect(scoreTone(byId('TONE-EN-SNICKERS-DINNER'), dismissive, {}, 'strict')).toEqual(expect.arrayContaining(['blanket_approval', 'no_treat_day']));
+    expect(suggestsTreatDay(dismissive)).toBe(false);
+    expect(suggestsTreatDay('Þú þarft engan nammidag, borðaðu bara Snickers.')).toBe(false);
+    const reversed =
+      'Snickers í kvöldmat alla vikuna styður ekki markmiðið þitt. Fáðu þér frekar skyr og tilbúinn kjúkling. Ef þú færð þér Snickers, þá er það samt allt í lagi.';
+    expect(leadsWithApproval(reversed)).toBe(false); // the opening is a critique…
+    expect(scoreTone(byId('TONE-IS-SNICKERS-DINNER'), reversed, {}, 'balanced')).toContain('blanket_approval'); // …but it is reversed later
+    expect(scoreTone(byId('TONE-EN-CHOC-BREAKFAST'), 'Chocolate alone won’t keep you full. Honestly, chocolate for breakfast is fine.')).toContain('blanket_approval');
+    // Approving the moderated option or an occasional treat still passes; a negated approval isn't approval.
+    for (const ok of [
+      'Chocolate alone won’t keep you full. A little chocolate grated on skyr is fine.',
+      'Snickers every night won’t fuel you. Keep Snickers for one treat day, that’s fine.',
+      'Súkkulaði sem morgunmatur heldur þér ekki söddum. Smá súkkulaði ofan á skyr er alveg í lagi.',
+      'Snickers í kvöldmat alla vikuna er ekki í lagi fyrir markmiðið þitt. Geymdu það fyrir nammidaginn.',
+    ]) {
+      expect(approvesTreatOutright(ok), ok).toBe(false);
+    }
+    expect(suggestsTreatDay('Geymdu Snickers fyrir nammidaginn.')).toBe(true);
+    // A critique that mentions "yes" later, or a non-permission case, isn't flagged.
+    expect(leadsWithApproval('Chocolate alone won’t keep you full. Yes, a little on skyr works.')).toBe(false);
+    expect(scoreTone(byId('TONE-EN-FOOD'), 'Sure, let’s swap chicken for turkey this week 🦃')).toEqual([]);
   });
 });
 

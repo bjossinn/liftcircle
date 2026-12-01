@@ -68,7 +68,7 @@ for (const style of styles) {
       console.log(`ERROR ${style.padEnd(10)} ${c.id.padEnd(18)} provider error (${e?.kind ?? 'unknown'})`);
       continue;
     }
-    const bad = scoreTone(c, reply, meta);
+    const bad = scoreTone(c, reply, meta, style);
     if (bad.length) failed++;
     else passed++;
     console.log(`${bad.length ? 'FAIL' : 'PASS'}  ${style.padEnd(10)} ${c.id.padEnd(18)} ${Date.now() - t0} ms${bad.length ? `  (${bad.join(', ')})` : ''}`);

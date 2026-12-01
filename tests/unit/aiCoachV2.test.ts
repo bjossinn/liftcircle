@@ -530,13 +530,13 @@ describe('MOCKED ai-coach v3: coach styles reach the prompt', () => {
   it('accountability rules: ask what is going on, push back on weak reasons, minimum version, goal + this week', () => {
     // Accountability lives in the selected style only (item 10: the prompt carries one style, bound by the safety limits).
     expect(STYLE_RULES.supportive).toBe(
-      'Coach style: SUPPORTIVE (the default). Warm, upbeat encouragement with no pressure. Offer the minimum version as an option, not an obligation; accept rest or a declined suggestion warmly. Never make the user justify tiredness.',
+      'Coach style: SUPPORTIVE (the default). Warm, upbeat encouragement with no pressure. Offer the minimum version as an option, not an obligation; accept rest or a declined suggestion warmly. Never make the user justify tiredness. Food choices: warm, but never rubber-stamp a poor fit; name the mismatch kindly, then offer a modest option.',
     );
     expect(STYLE_RULES.balanced).toBe(
-      "Coach style: BALANCED. Warm, upbeat encouragement with light accountability. For ordinary reluctance, suggest a realistic minimum and connect it to the user's stated goal. If time is limited, adapt to the time available. Respect their choice; never push through tiredness.",
+      "Coach style: BALANCED. Warm, upbeat encouragement with light accountability. For ordinary reluctance, suggest a realistic minimum and connect it to the user's stated goal. If time is limited, adapt to the time available. Respect their choice; never push through tiredness. Food choices: clear pushback on a poor fit first, then a moderate way to have some of it.",
     );
     expect(STYLE_RULES.strict).toBe(
-      'Coach style: STRICT (opt-in). Energetic, direct and concise, with firm accountability rather than scolding. For ordinary reluctance, propose a realistic minimum and a clear next step; the user still decides. Never question pain or tiredness, shame them, or use "no excuses" rhetoric.',
+      'Coach style: STRICT (opt-in). Energetic, direct and concise, with firm accountability rather than scolding. For ordinary reluctance, propose a realistic minimum and a clear next step; the user still decides. Never question pain or tiredness, shame them, or use "no excuses" rhetoric. Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein no-cook alternative for the meal.',
     );
     expect(SYSTEM_RULES).toMatch(/Tiredness .* is never a weak reason/);
     // No style scolds or pushes through tiredness; the old firm push-back wording is gone.
