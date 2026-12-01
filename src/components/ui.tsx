@@ -10,8 +10,15 @@ import {
 } from 'react';
 import { AlertTriangle, Check, Loader2, RefreshCw, X } from 'lucide-react';
 import { useT, type Language } from '@/i18n';
+import { useKeyboardInset } from '@/lib/chrome';
 
 export { clsx as cx };
+
+/**
+ * A text action inside explanatory copy (Why?, Ask coach, Show all…): a real ≥ 44×44 px box, underlined, wrapping onto
+ * its own line rather than crowding neighbours.
+ */
+export const ACTION_LINK = 'inline-flex items-center gap-1 min-h-11 min-w-11 font-medium underline underline-offset-2 text-left';
 
 /**
  * Invisible touch-target extension: compact controls keep their look but get a ≥ 44 px hit area
@@ -219,7 +226,7 @@ export function NumberInput({
         id={iid}
         aria-label={ariaLabel}
         inputMode={decimals ? 'decimal' : 'numeric'}
-        enterKeyHint="next"
+        enterKeyHint="done"
         autoComplete="off"
         placeholder={placeholder}
         aria-invalid={!!error || undefined}
@@ -322,10 +329,13 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
   );
 }
 
-/** Segmented single choice (radio group semantics). */
-export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md' }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md' }) {
+/**
+ * Segmented single choice (radio group semantics). `scroll`: labels that can't fit scroll horizontally instead of
+ * shrinking; each choice is then a real 44 px tall box (an invisible extension would be clipped by the scroller).
+ */
+export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md', scroll }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md'; scroll?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-xl bg-surface-2 border border-line gap-1', className)}>
+    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-xl bg-surface-2 border border-line gap-1', scroll && 'overflow-x-auto overscroll-x-contain', className)}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -335,7 +345,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(o.value)}
           className={clsx(
             'flex-1 rounded-lg px-2 font-medium transition-colors duration-[120ms]',
-            size === 'md' ? `min-h-9 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
+            scroll ? 'min-h-11 text-sm shrink-0 whitespace-nowrap px-3' : size === 'md' ? `min-h-9 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
             o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_1.5px_var(--c-accent)]' : 'text-muted hover:text-ink',
           )}
         >
@@ -419,29 +429,6 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
 }
 
 /* ---------------------------------------------------------------- Sheet */
-/**
- * Height of the on-screen keyboard (or other UI) covering the bottom of the layout viewport.
- * Browsers that resize only the visual viewport (iOS Safari, Android Chrome by default) would otherwise
- * leave a bottom sheet's fields and buttons under the keyboard.
- */
-function useKeyboardInset(active: boolean): number {
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-    if (!active || !vv) return;
-    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    return () => {
-      vv.removeEventListener('resize', update);
-      vv.removeEventListener('scroll', update);
-      setInset(0);
-    };
-  }, [active]);
-  return inset;
-}
-
 const SHEET_CLOSE_MS = 200;
 
 /**
@@ -500,7 +487,7 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
             </IconButton>
           </div>
           <div
-            className="px-5 pb-4 overflow-y-auto overscroll-contain"
+            className={clsx('px-5 overflow-y-auto overscroll-contain', footer ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]')}
             onFocus={(e) => {
               // Keep the focused field visible above the keyboard once it has opened.
               const t = e.target as HTMLElement;

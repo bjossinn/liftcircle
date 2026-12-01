@@ -17,7 +17,7 @@ import type { AiSettings } from '@/backend/coachingContract';
 import { createProgram } from '@/domain/program/program';
 import type { Exercise, ID, Program, ProgramVersion, WorkoutSession } from '@/domain/types';
 import { AiConsent } from '@/features/coaching/ai/AiConsent';
-import { CoachSwitcher } from '@/features/coaching/coachChannels';
+import { ChannelTitle } from '@/features/coaching/coachChannels';
 import { buildWelcome } from '@/features/coaching/ai/welcome';
 import {
   checkinReviewText, classifyAiError, COACH_STYLE_INFO, pendingErrorText, PROPOSAL_VIEW_LABEL, providerLabel, providerName, SCOPE_INFO, suggestedQuestions, usageLine, welcomeChips,
@@ -39,7 +39,17 @@ const buttonNamed = (name: string) => {
   return b;
 };
 
-beforeEach(() => setLanguage('is'));
+beforeEach(() => {
+  setLanguage('is');
+  // jsdom lacks the modal dialog API used by Sheet.
+  const proto = HTMLDialogElement.prototype as unknown as { showModal: () => void; close: () => void };
+  proto.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  proto.close = function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
+});
 afterEach(() => {
   if (root) act(() => root!.unmount());
   root = null;
@@ -96,17 +106,23 @@ describe('single-step consent (Icelandic)', () => {
 });
 
 /* ------------------------------------------------------------- channel switcher */
-describe('channel switcher (Icelandic)', () => {
-  it('labels Æfingaaðstoð / Þjálfun, invariant unread label and retry', () => {
-    render(createElement(MemoryRouter, null, createElement(CoachSwitcher, { current: 'ai', unread: 21, onRetry: () => undefined })));
+describe('channel selector (Icelandic)', () => {
+  it('a 44 px title button opens the channel sheet: Æfingaaðstoð / Þjálfun, invariant unread label and retry', () => {
+    render(createElement(MemoryRouter, null, createElement(ChannelTitle, { current: 'ai', label: 'Þjálfari', unread: 21, onRetry: () => undefined })));
+    const title = document.querySelector('[data-testid="channel-title"]') as HTMLButtonElement;
+    expect(norm(title.textContent)).toBe('ÞjálfariÓlesin skilaboð: 21');
+    expect(title.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(title.className).toContain('min-h-11');
+    act(() => title.click());
     const nav = document.querySelector('nav')!;
     expect(nav.getAttribute('aria-label')).toBe('Þjálfun og æfingaaðstoð');
-    const links = [...nav.querySelectorAll('a')].map((a) => norm(a.textContent));
-    expect(links[0]).toBe('Æfingaaðstoð');
-    expect(links[1]).toBe('Þjálfun21');
+    const links = [...nav.querySelectorAll('a')];
+    expect(links.map((a) => norm(a.textContent))).toEqual(['Æfingaaðstoð', 'Þjálfun21']);
+    expect(links[0].getAttribute('aria-current')).toBe('page');
+    expect(links.every((a) => a.className.includes('min-h-14'))).toBe(true);
     expect(nav.querySelector('[aria-label="Ólesin skilaboð: 21"]')).not.toBeNull();
-    const retry = buttonNamed('Reyna aftur að sækja upplýsingar um þjálfun');
-    expect(retry.getAttribute('title')).toBe('Ekki tókst að sækja upplýsingar um þjálfunina. Reyna aftur');
+    buttonNamed('Reyna aftur að sækja upplýsingar um þjálfun');
+    expect(document.body.textContent).toContain('Ekki tókst að sækja upplýsingar um þjálfunina. Reyna aftur');
   });
 });
 

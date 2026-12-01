@@ -382,7 +382,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       )}
       <AllergenNote className="mt-3 px-1" />
 
-      <div className="flex flex-col gap-2 mt-4 sticky bottom-[calc(76px+env(safe-area-inset-bottom))]">
+      <div className="flex flex-col gap-2 mt-4 sticky bottom-[calc(var(--chrome-bottom)+0.75rem)]">
         <Button variant="primary" size="lg" block icon={<NotebookPen className="size-5" />} onClick={() => setLogOpen(true)}>
           {t('nutrition.recipe.log_this_meal')}
         </Button>

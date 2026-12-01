@@ -1,6 +1,6 @@
 /** The program preview at the end of onboarding: the suggested plan, editable before it's saved. */
 import { useState } from 'react';
-import { LayoutGrid, Shuffle } from 'lucide-react';
+import { LayoutGrid, Pencil, Shuffle } from 'lucide-react';
 import { Badge, Button, Card, Notice, SectionTitle, Sheet } from '@/components/ui';
 import { weekdaysText } from '@/domain/program/explain';
 import { regenerateTemplates, suggestProgramName } from '@/domain/program/generator';
@@ -35,6 +35,7 @@ export function ResultStep({
   onSplit,
   setDraft,
   today,
+  onEditAnswers,
 }: {
   d: Draft;
   version: ProgramVersion;
@@ -48,10 +49,13 @@ export function ResultStep({
   setDraft: (fn: (d: Draft) => Draft) => void;
   /** The block's start date, already formatted for display (not an ISO date). */
   today: string;
+  /** Back to the first question (answers kept). Lives in the summary, so the footer has room for Accept & start. */
+  onEditAnswers?: () => void;
 }) {
   const { t } = useT();
   const a = d.a;
   const unit = a.units.weight;
+  const firstLiftingId = version.templates.find((x) => x.kind === 'lifting')?.id;
   const days = (t: SessionTemplate) => version.schedule.filter((s) => s.templateId === t.id).map((s) => s.weekday);
   const regenerate = (t: SessionTemplate) => {
     const n = (d.regen[t.id] ?? 0) + 1;
@@ -104,6 +108,11 @@ export function ResultStep({
               {t('onboarding.result.shuffle')}
             </Button>
           )}
+          {onEditAnswers && (
+            <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={onEditAnswers}>
+              {t('onboarding.editAnswers')}
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -113,6 +122,7 @@ export function ResultStep({
       <PlanLegend />
       <div className="flex flex-col gap-3">
         {version.templates.map((t) => (
+          // Only the first lifting session starts open; the rest stay one tap away (a shorter program-ready screen).
           <SessionCard
             key={t.id}
             template={t}
@@ -123,7 +133,7 @@ export function ResultStep({
             experience={a.experience}
             goal={a.goal}
             days={days(t)}
-            defaultOpen={t.kind === 'lifting'}
+            defaultOpen={t.id === firstLiftingId}
             onChange={(next) => onVersion({ ...version, templates: version.templates.map((x) => (x.id === next.id ? next : x)) })}
             onRegenerate={t.exercises.length ? () => regenerate(t) : undefined}
           />

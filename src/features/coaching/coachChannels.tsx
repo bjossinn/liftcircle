@@ -1,14 +1,16 @@
 /**
  * Coach tab channels: the training assistant (AI) is the Coach tab's main screen for everyone. Human coaching (My coach,
- * messages, past coaching, the coach workspace, applications, admin) gets a switcher next to it, but only for people it
+ * messages, past coaching, the coach workspace, applications, admin) is the other channel in the title's channel sheet
+ * (ChannelTitle), but only for people it
  * concerns: anyone who has or had a human coach or a pending request, approved coaches and applicants, admins, and,
  * when the coach marketplace flag is on, everyone, guests included (the hub is where you find a coach).
  * When it isn't known yet whether someone has coaching (first load failed, or offline with nothing known), the
  * Coaching entry stays with a Retry button rather than disappearing.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Bot, HeartHandshake, RotateCcw } from 'lucide-react';
+import { Bot, Check, ChevronDown, HeartHandshake, RotateCcw } from 'lucide-react';
+import { Button, Sheet } from '@/components/ui';
 import clsx from 'clsx';
 import { coachingApi } from '@/backend/coaching';
 import type { CoachingRelationship, CoachProfile } from '@/backend/coachingContract';
@@ -161,42 +163,78 @@ export function useHumanCoaching(): HumanCoaching {
   return state.uncertain ? { ...state, retry } : state;
 }
 
-const pill = 'flex-1 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-lg px-3 text-sm font-medium transition-colors';
-
 /**
- * Training assistant ↔ Coaching switch (links: /coach and /coaching). `onRetry`: whether there's coaching for this
- * account couldn't be loaded yet; a small Retry button sits next to the Coaching entry.
+ * Coach channel selector (mobile UX review, item 4): the screen title is a 44 px button that opens a sheet with the two
+ * channels — the training assistant (/coach) and human coaching (/coaching). Unread coaching messages show as a dot on
+ * the title (and a count in the sheet); when coaching couldn't be checked yet (`onRetry`) the sheet keeps a Retry row.
+ * Shown only to the people useHumanCoaching() says it concerns.
  */
-export function CoachSwitcher({ current, unread = 0, onRetry }: { current: 'ai' | 'human'; unread?: number; onRetry?: () => void }) {
+export function ChannelTitle({ current, label, unread = 0, onRetry }: { current: 'ai' | 'human'; label: string; unread?: number; onRetry?: () => void }) {
   const { t, tp } = useT();
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex items-center gap-1">
-      <nav aria-label={t('ai.channels.label')} className="flex-1 flex p-1 gap-1 rounded-xl bg-surface-2 border border-line">
-        <Link to="/coach" aria-current={current === 'ai' ? 'page' : undefined} className={clsx(pill, current === 'ai' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}>
-          <Bot className="size-4" aria-hidden />
-          {t('ai.title')}
-        </Link>
-        <Link to="/coaching" aria-current={current === 'human' ? 'page' : undefined} className={clsx(pill, current === 'human' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}>
-          <HeartHandshake className="size-4" aria-hidden />
-          {t('ai.channels.human')}
-          {unread > 0 && (
-            <span className="ml-0.5 min-w-5 h-5 px-1 rounded-full bg-ember text-accent-ink text-[11px] leading-5 tabular" aria-label={tp('ai.channels.unread', unread)}>
-              {unread}
-            </span>
-          )}
-        </Link>
-      </nav>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          aria-label={t('ai.channels.retry')}
-          title={t('ai.channels.retryHint')}
-          className="shrink-0 size-11 inline-flex items-center justify-center rounded-xl text-muted hover:text-ink hover:bg-surface-2"
-        >
-          <RotateCcw className="size-4" aria-hidden />
-        </button>
-      )}
-    </div>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        data-testid="channel-title"
+        className="relative inline-flex items-center gap-1 min-h-11 max-w-full -ml-1 pl-1 pr-2 rounded-xl hover:bg-surface-2 text-left"
+      >
+        <span className="truncate">{label}</span>
+        <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden />
+        {current === 'ai' && unread > 0 && (
+          <>
+            <span className="absolute top-1.5 right-0.5 size-2 rounded-full bg-ember" aria-hidden />
+            <span className="sr-only">{tp('ai.channels.unread', unread)}</span>
+          </>
+        )}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('ai.channels.label')}>
+        <nav aria-label={t('ai.channels.label')} className="-mx-5">
+          <ChannelLink to="/coach" current={current === 'ai'} icon={<Bot className="size-5 text-muted" aria-hidden />} label={t('ai.title')} onGo={() => setOpen(false)} />
+          <ChannelLink
+            to="/coaching"
+            current={current === 'human'}
+            icon={<HeartHandshake className="size-5 text-muted" aria-hidden />}
+            label={t('ai.channels.human')}
+            onGo={() => setOpen(false)}
+            badge={
+              unread > 0 ? (
+                <span className="min-w-6 h-6 px-1.5 rounded-full bg-ember text-accent-ink text-xs leading-6 text-center tabular" aria-label={tp('ai.channels.unread', unread)}>
+                  {unread}
+                </span>
+              ) : undefined
+            }
+          />
+        </nav>
+        {onRetry && (
+          <div className="mt-3 flex items-center gap-3">
+            <p className="flex-1 text-sm text-muted">{t('ai.channels.retryHint')}</p>
+            <Button icon={<RotateCcw />} onClick={onRetry}>
+              {t('ai.channels.retry')}
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </>
   );
 }
+
+function ChannelLink({ to, current, icon, label, badge, onGo }: { to: string; current: boolean; icon: ReactNode; label: string; badge?: ReactNode; onGo: () => void }) {
+  return (
+    <Link
+      to={to}
+      onClick={onGo}
+      aria-current={current ? 'page' : undefined}
+      className={clsx('flex items-center gap-3 w-full px-5 min-h-14 hover:bg-surface-2', current && 'bg-accent-soft font-semibold')}
+    >
+      {icon}
+      <span className="flex-1 min-w-0 truncate text-[15px]">{label}</span>
+      {badge}
+      {current && <Check className="size-5 text-accent shrink-0" aria-hidden />}
+    </Link>
+  );
+}
+

@@ -304,7 +304,14 @@ describe('Icelandic AI cards: MealPlanCard', () => {
     expect(totals).toMatch(/^\d+ g prótein \/ 61,25 g · \d+ kcal/);
     // Balancing may scale servings (decimal comma) and the side; the side reads "{{food}}: {{amount}}".
     const esc = recipeDisplayName(lunch.id, 'is').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    expect(norm(section.textContent)).toMatch(new RegExp(`Hádegismatur: ${esc}( ×\\d+(,\\d+)?)? \\+ Steikt kjúklingabringa: \\d+ g`));
+    // Compact card: the meals themselves are in the review sheet.
+    click(button(t('aiCard.mealPlan.review'), c));
+    const review = await waitFor(() => {
+      const r = document.querySelector('[data-testid="ai-mealplan-review"]');
+      if (!r) throw new Error('no review sheet');
+      return r;
+    });
+    expect(norm(review.textContent)).toMatch(new RegExp(`Hádegismatur: ${esc}( ×\\d+(,\\d+)?)? \\+ Steikt kjúklingabringa: \\d+ g`));
     expect(norm(section.textContent)).toContain('Server summary as sent');
     expect(norm(section.textContent)).toContain('Server warning as sent');
 
@@ -348,6 +355,8 @@ describe('Icelandic AI cards: RecipeCards', () => {
       t('aiCard.recipe.omitted', { ingredients: ing('blueberries').toLocaleLowerCase('is') }) + ' · ' + t('aiCard.recipe.swap', { to: ing('cottage-cheese'), from: ing('skyr-plain').toLocaleLowerCase('is') }),
     );
     expect(norm(card.querySelector('a')!.textContent)).toBe('Opna');
+    // Compact row: Save and Add to plan… are in the card's More options sheet.
+    click(c.querySelector(`button[aria-label="${t('aiCard.recipe.moreOptions')}"]`)!);
     expect(button('Vista', c)).toBeTruthy();
 
     click(button('Bæta við matseðil…', c));

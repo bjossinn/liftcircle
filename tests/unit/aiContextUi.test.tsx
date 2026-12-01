@@ -207,6 +207,11 @@ describe('workout logger: Ask coach entry points', () => {
   it('Short on time → minutes → opens the Coach with the request stored for this workout', async () => {
     await seed();
     logger();
+    // One 44 px entry (no permanent chip strip) opens the three choices.
+    const entry = await waitFor(() => button('Ask coach'));
+    expect(entry.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(el!.querySelector('[role="group"][aria-label="Ask your coach"]')).toBeNull();
+    click(entry);
     const group = await waitFor(() => {
       const g = el!.querySelector('[role="group"][aria-label="Ask your coach"]');
       if (!g) throw new Error('no group');
@@ -225,6 +230,7 @@ describe('workout logger: Ask coach entry points', () => {
     const { p } = await seed();
     await saveRecord('sessions', live(p, { exercises: live(p).exercises.map((e) => (e.id === 'se-bench' ? { ...e, sets: e.sets.map((x) => ({ ...x, completed: true })) } : e)) }), db());
     logger();
+    click(await waitFor(() => button('Ask coach')));
     click(await waitFor(() => button('Equipment busy')));
     const sheet = await waitFor(() => {
       const d = [...document.querySelectorAll('dialog[open]')].find((x) => norm(x.textContent).includes('Which equipment is busy?'));
@@ -260,6 +266,7 @@ describe('workout logger: Ask coach entry points', () => {
     logger();
     await waitFor(() => button(`Options for ${BENCH.name}`));
     expect(el!.querySelector('[aria-label="Ask your coach"]')).toBeNull();
+    expect(buttons().some((b) => norm(b.textContent) === 'Ask coach')).toBe(false);
     click(button(`Options for ${BENCH.name}`));
     expect(buttons().some((b) => norm(b.textContent) === 'Explain this')).toBe(false);
   });

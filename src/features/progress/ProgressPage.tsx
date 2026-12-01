@@ -3,11 +3,11 @@
  * Roadmap item 11: only sections with recorded data are shown (in the existing order); a new account gets one neutral
  * empty state; "Add a record" is always available. Opening the page or changing its view writes no records or settings.
  */
-import { useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Activity, ChevronDown, Dumbbell, Flag, Plus, Ruler, Utensils } from 'lucide-react';
-import { Card, EmptyState, Page, SectionTitle, Segmented, Spinner, cx } from '@/components/ui';
+import { Activity, ChevronDown, Dumbbell, Flag, ListTree, Plus, Ruler, Utensils } from 'lucide-react';
+import { Button, Card, EmptyState, ListRow, Page, SectionTitle, Segmented, Sheet, Spinner, cx } from '@/components/ui';
 import { TopActions } from '@/app/TopActions';
 import { useApp } from '@/state/app';
 import type { LiftDb } from '@/db/db';
@@ -51,7 +51,7 @@ function readRange(): RangeKey {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} className="scroll-mt-[calc(env(safe-area-inset-top)+6.5rem)]" data-progress-section={id}>
       <SectionTitle id={id}>{title}</SectionTitle>
       {children}
     </section>
@@ -138,6 +138,18 @@ export default function ProgressPage() {
   const { list: exercises, byId } = useExercises();
   const [measurementEdit, setMeasurementEdit] = useState<Measurement | 'new' | null>(null);
   const [goalEdit, setGoalEdit] = useState<UserGoal | 'new' | null>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  // Entry intent from Today's "Log bodyweight": open the bodyweight editor once and drop the query with REPLACE (so Back
+  // doesn't reopen it). Nothing is written until Save in the editor.
+  const [params, setParams] = useSearchParams();
+  const recordIntent = params.get('record');
+  useEffect(() => {
+    if (recordIntent !== 'bodyweight') return;
+    setMeasurementEdit('new');
+    const next = new URLSearchParams(params);
+    next.delete('record');
+    setParams(next, { replace: true });
+  }, [recordIntent]); // eslint-disable-line react-hooks/exhaustive-deps -- once per intent
 
   const sessionsRaw = useDbQuery(db, (x) => x.sessions.where('status').equals('completed').toArray());
   const activitiesRaw = useDbQuery(db, (x) => x.activities.toArray());
@@ -237,9 +249,19 @@ export default function ProgressPage() {
       </Page>
     );
 
+  const sections = [
+    avail.consistency && { id: 'p-consistency', title: t('progress.consistency') },
+    avail.exercise && { id: 'p-exercise', title: t('progress.exerciseProgress') },
+    avail.volume && { id: 'p-volume', title: t('progress.volumeSets') },
+    avail.activities && { id: 'p-cardio', title: t('progress.activities') },
+    avail.body && { id: 'p-body', title: t('progress.body') },
+    avail.nutrition && { id: 'p-nutrition', title: t('progress.protein') },
+    avail.goals && { id: 'p-goals', title: t('progress.goals') },
+  ].filter((x): x is { id: string; title: string } => !!x);
+
   return (
     <Page {...header}>
-      <div className="sticky top-0 z-10 -mx-4 px-4 py-2 bg-bg/95 backdrop-blur">
+      <div className="sticky top-safe z-10 -mx-4 px-4 py-2 bg-bg/95 backdrop-blur" data-testid="progress-range-bar">
         <Segmented label={t('progress.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.value, label: t(r.label) }))} />
         <p className="text-xs text-muted mt-1.5 px-1">
           {formatDate(from, { day: 'numeric', month: 'short', year: 'numeric' })} – {formatDate(today, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
@@ -262,6 +284,26 @@ export default function ProgressPage() {
       )}
 
       <AddRecordMenu onMeasurement={() => setMeasurementEdit('new')} onGoal={() => setGoalEdit('new')} />
+      {sections.length >= 3 && (
+        // With several populated sections: one sheet listing only those, jumping to the existing section (no tab rail).
+        <Button variant="outline" className="mt-2 w-full" icon={<ListTree />} aria-haspopup="dialog" onClick={() => setSectionsOpen(true)} data-testid="progress-sections">
+          {t('progress.sections')}
+        </Button>
+      )}
+      <Sheet open={sectionsOpen} onClose={() => setSectionsOpen(false)} title={t('progress.sections')}>
+        <nav aria-label={t('progress.sections')} className="-mx-5">
+          {sections.map((x) => (
+            <ListRow
+              key={x.id}
+              title={x.title}
+              onClick={() => {
+                setSectionsOpen(false);
+                document.getElementById(x.id)?.closest('section')?.scrollIntoView({ block: 'start' });
+              }}
+            />
+          ))}
+        </nav>
+      </Sheet>
 
       {avail.consistency && (
         <Section id="p-consistency" title={t('progress.consistency')}>

@@ -87,11 +87,15 @@ export function WeekPlanCard({
       )}
       {plan.skipped.length > 0 && <p className="text-xs text-muted mt-0.5">{t('aiCard.week.skipped', { sessions: plan.skipped.map((s) => s.name).join(', ') })}</p>}
       {plan.adjustments.length > 0 && (
-        <ul className="text-xs text-muted mt-1 list-disc pl-4">
-          {plan.adjustments.map((a, i) => (
-            <li key={i}>{humanizeDates(a, today)}</li>
-          ))}
-        </ul>
+        // The longer rationale is one tap away; dates, scope, conflicts (warnings) and Apply stay visible.
+        <details className="mt-1">
+          <summary className="cursor-pointer select-none text-sm text-muted min-h-11 inline-flex items-center hover:text-ink">{t('ai.chat.messageDetails')}</summary>
+          <ul className="text-xs text-muted list-disc pl-4 pb-1">
+            {plan.adjustments.map((a, i) => (
+              <li key={i}>{humanizeDates(a, today)}</li>
+            ))}
+          </ul>
+        </details>
       )}
       {plan.warnings.map((w, i) => (
         <p key={i} className="text-xs text-warn mt-1">

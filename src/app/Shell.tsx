@@ -1,12 +1,13 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { ScrollReset } from './ScrollReset';
+import { BannerSlotProvider, InSlot, useBannerSlot } from './bannerSlot';
+import { ownsTopInset, useChromeHeight, useKeyboardInsetVar, useKeyboardOpen } from '@/lib/chrome';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Dumbbell, Home, LineChart, MessageCircle, Play, Users, WifiOff } from 'lucide-react';
+import { Dumbbell, Home, LineChart, MessageCircle, Users, WifiOff } from 'lucide-react';
 import { useCoachingUnread } from '@/features/coaching/useCoachingUnread';
 import clsx from 'clsx';
 import { useApp } from '@/state/app';
-import { formatDuration } from '@/lib/dates';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { UpdateBanner } from '@/pwa/UpdateBanner';
 import { HealthBanner, StorageHealthRunner, useHealth } from '@/pwa/HealthBanner';
 import { SyncRunner, SyncStatusBanner } from '@/sync/SyncStatus';
@@ -19,6 +20,9 @@ import { t as translate, useT, type MessageKey } from '@/i18n';
 
 // The demo module bundles the program generator and the exercise catalogue to seed sample data;
 // load it only when the demo is actually open so it stays out of the startup bundle.
+// The Resume bar shows the localized session name, which needs the program text module: loaded only while a workout
+// is active, so it stays out of the startup bundle.
+const ResumeBarView = lazy(() => import('./ResumeBarView'));
 const DemoBanner = lazy(() => import('@/features/settings/demo').then((m) => ({ default: m.DemoBanner })));
 
 export interface MainTab {
@@ -70,25 +74,19 @@ export function Shell() {
   const { t } = useT();
   const fullscreen = FULLSCREEN.some((r) => r.test(pathname));
   const chatTab = CHAT_TAB.test(pathname);
-  // No first-launch theme picker: new users start on Match my phone and can change it in Settings → Appearance.
-  return (
-    <div className="min-h-dvh flex flex-col pl-safe pr-safe">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-2 focus:bg-surface">
-        {t('nav.skipContent')}
-      </a>
-      <div className="pt-safe" />
+  // Layout contract (src/lib/chrome.ts): the top inset is applied once, by the route's own sticky header or by Shell.
+  const ownTop = ownsTopInset(pathname);
+  useKeyboardInsetVar();
+  const keyboard = useKeyboardOpen();
+  const { slot, setSlot } = useBannerSlot();
+  const bannerNodes = (
+    <>
       {!online && (
         <div role="status" className="flex items-center justify-center gap-2 bg-surface-2 text-muted text-xs py-1.5">
           <WifiOff className="size-4" aria-hidden />
           {health.storage === 'unavailable' || health.storage === 'quota' ? t('nav.offline') : t('nav.offlineSaved')}
         </div>
       )}
-      <ScrollReset />
-      <SyncRunner />
-      <StorageHealthRunner />
-      <PendingPostsRunner />
-      <AnalyticsRunner />
-      <PushRunner />
       {db.isDemo && (
         <Suspense fallback={null}>
           <DemoBanner />
@@ -98,15 +96,40 @@ export function Shell() {
       <UpdateBanner />
       <SyncStatusBanner />
       <GuestImportPrompt />
+    </>
+  );
+  // No first-launch theme picker: new users start on Match my phone and can change it in Settings → Appearance.
+  return (
+    <div className="min-h-dvh flex flex-col pl-safe pr-safe">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-2 focus:bg-surface">
+        {t('nav.skipContent')}
+      </a>
+      {!ownTop && (
+        <>
+          <div className="pt-safe" data-testid="shell-top-inset" />
+          {/* Status-bar scrim: once the spacer scrolls away, content (and sticky regions, `top-safe`) stays out of the notch. */}
+          <div aria-hidden className="fixed top-0 inset-x-0 z-50 pt-safe bg-bg/95 pointer-events-none" />
+        </>
+      )}
+      <ScrollReset />
+      <SyncRunner />
+      <StorageHealthRunner />
+      <PendingPostsRunner />
+      <AnalyticsRunner />
+      <PushRunner />
+      {ownTop ? <InSlot slot={slot}>{bannerNodes}</InSlot> : bannerNodes}
       <main
         id="main"
         tabIndex={-1}
-        className={clsx('flex-1 focus:outline-none', !fullscreen && (chatTab ? 'pb-[calc(57px+env(safe-area-inset-bottom))]' : 'pb-[calc(140px+env(safe-area-inset-bottom))]'))}
+        className={clsx('flex-1 focus:outline-none', !fullscreen && !chatTab && 'pb-[calc(var(--chrome-bottom)+1.5rem)]')}
       >
-        <Outlet />
+        <BannerSlotProvider setSlot={setSlot}>
+          <Outlet />
+        </BannerSlotProvider>
       </main>
-      {!fullscreen && !chatTab && <ResumeBar />}
-      {!fullscreen && <TabBar />}
+      {/* Hidden while the on-screen keyboard is open, so a composer or field sits right on top of it. */}
+      {!fullscreen && !chatTab && !keyboard && <ResumeBar />}
+      {!fullscreen && !keyboard && <TabBar />}
     </div>
   );
 }
@@ -122,8 +145,9 @@ function TabBar() {
   const { pathname } = useLocation();
   const { t: tr, tp } = useT();
   const tabs = mainTabs();
+  const ref = useChromeHeight<HTMLElement>('tabbar');
   return (
-    <nav aria-label={tr('nav.main')} className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur border-t border-line pb-safe">
+    <nav ref={ref} aria-label={tr('nav.main')} data-testid="tab-bar" className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur border-t border-line pb-safe">
       <ul className={clsx('mx-auto max-w-2xl grid', tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
         {tabs.map((t) => {
           const isActive = isTabActive(t, pathname);
@@ -132,7 +156,7 @@ function TabBar() {
               <Link
                 to={t.to}
                 aria-current={isActive ? 'page' : undefined}
-                className={clsx('flex flex-col items-center justify-center gap-0.5 min-h-14 text-[11px] font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
+                className={clsx('flex flex-col items-center justify-center gap-0.5 min-h-14 py-1 px-0.5 text-[12px] leading-tight text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
               >
                 <span className={clsx('relative flex items-center justify-center h-7 w-12 rounded-full transition-colors', isActive && 'bg-accent-soft')}>
                   {/* Remounts when the tab becomes active, so the indicator fades in (styles.css → .tab-bounce). */}
@@ -150,30 +174,15 @@ function TabBar() {
   );
 }
 
-/** Persistent "Resume workout" action while a session is active. */
+/** Persistent "Resume workout" action while a session is active (the bar itself loads only when there is one). */
 function ResumeBar() {
   const { db } = useApp();
   const nav = useNavigate();
-  const { t } = useT();
   const active = useLiveQuery(() => db.sessions.where('status').equals('active').filter((s) => !s.deletedAt).first(), [db]);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
   if (!active) return null;
-  const elapsed = ((active.pausedAt ?? now) - active.startedAt - active.pausedTotalMs) / 1000;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-40 px-3 pb-2">
-      <button
-        onClick={() => nav(`/train/session/${active.id}`)}
-        className="mx-auto max-w-2xl w-full flex items-center gap-3 rounded-xl ember-fill px-4 min-h-14 shadow-lg"
-      >
-        <Play className="size-5" aria-hidden />
-        <span className="font-semibold flex-1 text-left truncate">{t('nav.resume', { name: active.name })}</span>
-        <span className="tabular text-sm font-medium">{active.pausedAt ? t('nav.paused') : formatDuration(elapsed)}</span>
-      </button>
-    </div>
+    <Suspense fallback={null}>
+      <ResumeBarView active={active} onOpen={() => nav(`/train/session/${active.id}`)} />
+    </Suspense>
   );
 }

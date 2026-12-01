@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import clsx from 'clsx';
 import { Activity, Apple, CalendarClock, Check, ChevronRight, Flame, Play, Plus, Timer } from 'lucide-react';
 import { useApp } from '@/state/app';
-import { Badge, Button, Card, ConfirmDialog, Page, ProgressBar, SectionTitle, Spinner } from '@/components/ui';
+import { ACTION_LINK, Badge, Button, Card, ConfirmDialog, Page, ProgressBar, SectionTitle, Spinner, cx } from '@/components/ui';
 import { TopActions } from '@/app/TopActions';
 import { addDays, formatDate, formatMinutes, startOfWeek, todayISO, weekday, weekdayShort } from '@/lib/dates';
 import { t as translate, useT } from '@/i18n';
@@ -171,8 +171,9 @@ export default function TodayPage() {
             </Card>
           ) : (
             <Card className="p-4 text-sm text-muted">
-              {t('today.nothingPlanned')}{' '}
-              <Link className="text-accent" to="/train/program">
+              <p>{t('today.nothingPlanned')}</p>
+              {/* A separate 44 px action below the explanation (it used to be a bare inline link). */}
+              <Link className={cx(ACTION_LINK, 'text-accent mt-1')} to="/train/program">
                 {t('today.reviewProgram')}
               </Link>
             </Card>
@@ -215,6 +216,21 @@ export default function TodayPage() {
         </Card>
       )}
 
+      {/* Order on a phone: today's workout, quick actions, nutrition, then the week. */}
+      <SectionTitle>{t('today.quickActions')}</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        <QuickLink to="/nutrition" icon={<Apple className="size-5" />} label={nutritionOn ? t('today.nutrition') : t('today.protein')} />
+        <QuickLink to="/train/activity/new" icon={<Plus className="size-5" />} label={t('today.logActivity')} />
+        <QuickLink to="/train/intervals" icon={<Timer className="size-5" />} label={t('today.intervalTimer')} />
+        {/* Opens the bodyweight editor once (Progress consumes ?record=bodyweight with REPLACE; nothing is saved until Save). */}
+        <QuickLink to="/progress?record=bodyweight" icon={<Activity className="size-5" />} label={t('today.logBodyweight')} />
+      </div>
+
+      {/* Nutrition isn't a tab: with it on, today's protein/macros card; either way a quick action into /nutrition. */}
+      <div className="mt-3">
+        <NutritionTodayCard />
+      </div>
+
       <SectionTitle>{t('today.thisWeek')}</SectionTitle>
       <Card className="p-4" tint="streak">
         <div className="grid grid-cols-7 gap-1" role="list" aria-label={t('today.weekDays')}>
@@ -251,17 +267,6 @@ export default function TodayPage() {
           </div>
         )}
       </Card>
-
-      {/* Nutrition isn't a tab: with it on, today's protein/macros card; either way a quick action into /nutrition. */}
-      <NutritionTodayCard />
-
-      <SectionTitle>{t('today.quickActions')}</SectionTitle>
-      <div className="grid grid-cols-2 gap-2">
-        <QuickLink to="/nutrition" icon={<Apple className="size-5" />} label={nutritionOn ? t('today.nutrition') : t('today.protein')} />
-        <QuickLink to="/train/activity/new" icon={<Plus className="size-5" />} label={t('today.logActivity')} />
-        <QuickLink to="/train/intervals" icon={<Timer className="size-5" />} label={t('today.intervalTimer')} />
-        <QuickLink to="/progress" icon={<Activity className="size-5" />} label={t('today.logBodyweight')} />
-      </div>
 
       <ConfirmDialog
         open={!!missedAction}

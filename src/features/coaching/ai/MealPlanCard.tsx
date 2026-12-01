@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Salad, Undo2 } from 'lucide-react';
-import { Badge, Button, Notice, Segmented } from '@/components/ui';
+import { Badge, Button, Notice, Segmented, Sheet } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { trackAiAction } from '@/analytics/analytics';
@@ -40,6 +40,7 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
   const overlaps = !!existing && s.days.some((d) => (existing.days.find((x) => x.date === d.date)?.items.length ?? 0) > 0);
   const [mode, setMode] = useState<MealPlanApplyMode>('replace');
   const [busy, setBusy] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const noTargets = prefs.proteinTarget == null;
   const d = (x: string) => formatDate(x, { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -107,7 +108,20 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
                   {st.proteinTarget != null && (ok ? ' ✓' : st.state === 'short' ? ` · ${t('aiCard.mealPlan.proteinGap', { grams: st.proteinGap ?? 0 })}` : '')}
                 </span>
               </div>
-              <ul className="text-xs text-muted">
+            </li>
+          );
+        })}
+      </ul>
+      {/* Compact preview here (each day's totals); the meals themselves are in the review sheet. */}
+      <Button size="sm" variant="ghost" className="mt-1 -ml-2" aria-haspopup="dialog" onClick={() => setReviewOpen(true)}>
+        {t('aiCard.mealPlan.review')}
+      </Button>
+      <Sheet open={reviewOpen} onClose={() => setReviewOpen(false)} title={t('aiCard.mealPlan.dateRange', { fromDate: d(s.weekStart), toDate: d(s.weekEnd) })}>
+        <ul className="space-y-3" aria-label={t('aiCard.mealPlan.days')} data-testid="ai-mealplan-review">
+          {preview.days.map((day) => (
+            <li key={day.date} className="text-sm">
+              <span className="font-semibold">{d(day.date)}</span>
+              <ul className="text-muted">
                 {day.items.map((it) => (
                   <li key={it.id}>
                     {mealLabel(it.slot, language)}: {RECIPES_BY_ID.has(it.recipeId) ? recipeDisplayName(it.recipeId, language) : t('aiCard.mealPlan.recipeFallback')}
@@ -117,9 +131,9 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
                 ))}
               </ul>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      </Sheet>
       {s.warnings.map((w, i) => (
         <p key={i} className="text-xs text-warn mt-1">
           {w}

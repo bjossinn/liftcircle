@@ -134,7 +134,7 @@ function WorkoutSummary({ id }: { id: string }) {
                     {aiEntry && (
                       <button
                         type="button"
-                        className="ml-auto inline-flex items-center gap-1 min-h-8 px-2 rounded-lg text-accent font-medium hover:bg-surface-2"
+                        className="ml-auto inline-flex items-center gap-1 min-h-11 min-w-11 px-2 rounded-lg text-accent font-medium hover:bg-surface-2"
                         aria-label={t('summary.explainTarget', { exercise: ex ? exerciseDisplayName(ex) : t('summary.thisExercise') })}
                         onClick={() =>
                           void openCoachWith(db, nav, { intent: 'explain', sessionId: session.id, focusId: se.id, shownTarget: `${target.text} (${target.label})`, userId: auth.userId })

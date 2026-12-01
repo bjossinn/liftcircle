@@ -8,7 +8,7 @@ import { Badge, Card, ErrorState, Notice, Page, SectionTitle, Spinner } from '@/
 import { TopActions } from '@/app/TopActions';
 import { STATUS_LABELS, STATUS_TONE, dateText } from '@/domain/coaching/display';
 import { CoachPhoto, CoachingAccessNotice, GuestCoachingIntro, useCoachingAccess, useLoad, type Loaded } from './directory/common';
-import { CoachSwitcher, useHumanCoaching } from './coachChannels';
+import { ChannelTitle, useHumanCoaching } from './coachChannels';
 import { useT, type MessageKey } from '@/i18n';
 
 const linkBtn = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-[15px] transition-colors';
@@ -17,17 +17,14 @@ const secondaryLink = `${linkBtn} bg-surface-2 text-ink hover:bg-surface-3 borde
 
 /**
  * /coaching — human coaching (My coach, past coaching, the coach workspace, applications, admin). Part of the Coach tab:
- * the switcher at the top goes back to the training assistant (/coach), the tab's main screen.
+ * the title's channel sheet goes back to the training assistant (/coach), the tab's main screen.
  */
 export default function CoachingHubPage() {
   const { access } = useCoachingAccess();
   const human = useHumanCoaching();
   const { t } = useT();
   return (
-    <Page title={t('ai.channels.human')} actions={<TopActions />}>
-      <div className="mb-3">
-        <CoachSwitcher current="human" unread={human.unread} onRetry={human.uncertain ? human.retry : undefined} />
-      </div>
+    <Page title={<ChannelTitle current="human" label={t('ai.channels.human')} unread={human.unread} onRetry={human.uncertain ? human.retry : undefined} />} actions={<TopActions />}>
       {access === 'guest' ? <GuestCoachingIntro /> : access !== 'ok' ? <CoachingAccessNotice access={access} /> : <HubContent />}
     </Page>
   );

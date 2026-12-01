@@ -43,7 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ show, dismissCoach }}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
+      <div aria-live="polite" className="fixed inset-x-0 bottom-[calc(var(--chrome-bottom)+0.75rem)] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
         {plain.map((t) => (
           <div
             key={t.id}
@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         ))}
       </div>
       {/* Coach cheers: above the rest timer and clear of the right-hand set "Done" column. */}
-      <div aria-live="polite" data-coach-region className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 pointer-events-none">
+      <div aria-live="polite" data-coach-region className="fixed inset-x-0 bottom-[calc(var(--chrome-bottom)+0.75rem)] z-50 pointer-events-none">
         <div className="mx-auto max-w-2xl pl-3 pr-[5.5rem]">
           {coach.map((t) => (
             <div

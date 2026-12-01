@@ -247,7 +247,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl min-h-dvh flex flex-col">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-3 pb-2">
+      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2" data-testid="onboarding-header">
         <div className="flex items-center gap-2 min-h-11">
           <IconButton label={idx === 0 ? t('onboarding.close') : t('onboarding.back')} onClick={back} iconSize="lg">
             {idx === 0 ? <X /> : <ChevronLeft />}
@@ -288,6 +288,7 @@ export default function OnboardingPage() {
             byId={byId}
             today={formatDate(today)}
             setDraft={setDraft}
+            onEditAnswers={() => goTo(QUESTION_STEPS[0])}
             onVersion={(v) => setDraft((d) => ({ ...d, version: v, versionKey: JSON.stringify(d.a) }))}
             onShuffle={() => {
               const prev = { variant: draft.variant, version: draft.version, versionKey: draft.versionKey, regen: draft.regen };
@@ -326,14 +327,10 @@ export default function OnboardingPage() {
       <footer className="fixed bottom-0 inset-x-0 z-20 bg-surface/95 backdrop-blur border-t border-line pb-safe">
         <div className="mx-auto max-w-2xl px-4 py-3 flex gap-2">
           {isResult ? (
-            <>
-              <Button variant="ghost" onClick={() => goTo(QUESTION_STEPS[0])}>
-                {t('onboarding.editAnswers')}
-              </Button>
-              <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={() => void accept({ start: true })}>
-                {t('onboarding.acceptStart')}
-              </Button>
-            </>
+            // Full-width Accept & start, then Save plan / start later below it (two long labels never share a row).
+            <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={() => void accept({ start: true })}>
+              {t('onboarding.acceptStart')}
+            </Button>
           ) : isManual ? (
             <Button variant="primary" size="lg" className="flex-1" loading={saving} onClick={createManual}>
               {t('onboarding.createOwn')}

@@ -105,7 +105,14 @@ async function render(node: ReactElement, path = '/') {
   await act(async () => root!.render(createElement(ToastProvider, null, createElement(MemoryRouter, { initialEntries: [path] }, node))));
 }
 const hrefs = (scope: ParentNode = el!) => [...scope.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-const switcher = () => el!.querySelector('nav[aria-label="Coach channels"]');
+/** The channel selector: the title is a 44 px button that opens the channels sheet (opened here when it's present). */
+const channelTitle = () => el!.querySelector<HTMLButtonElement>('[data-testid="channel-title"]');
+const switcher = () => {
+  const title = channelTitle();
+  if (!title) return null;
+  if (!el!.querySelector('nav[aria-label="Coach channels"]')) act(() => title.click());
+  return el!.querySelector('nav[aria-label="Coach channels"]');
+};
 
 const rel = (over: Partial<CoachingRelationship> = {}): CoachingRelationship =>
   ({ id: 'r1', status: 'ended', viewerIsCoach: false, unread: 0, requestedAt: '2026-01-01', coach: { displayName: 'Coach Kim', photoUrl: null, suspended: false }, ...over }) as unknown as CoachingRelationship;
@@ -270,6 +277,8 @@ describe('Coach tab', () => {
     h.rels = [rel({ status: 'active', unread: 3 })];
     await render(createElement(CoachTabPage), '/coach');
     await waitFor(() => expect(norm(switcher()?.querySelector('a[href="/coaching"]')?.textContent)).toBe('Coaching3'));
+    // The title carries an unread dot (and the count for screen readers) while the sheet is closed.
+    expect(norm(channelTitle()!.textContent)).toBe('Coach3 unread');
   });
 
   it('coaches, applicants and admins get the switcher too', async () => {
@@ -315,7 +324,7 @@ describe('Coach tab', () => {
   });
 
   /* ---------------------------------------------------- PR #22 review follow-ups (roadmap item 7) */
-  const retryBtn = () => el!.querySelector<HTMLButtonElement>('button[aria-label="Retry loading coaching"]');
+  const retryBtn = () => (switcher() ? [...el!.querySelectorAll<HTMLButtonElement>('button')].find((b) => norm(b.textContent) === 'Retry loading coaching') ?? null : null);
   const remount = async (path = '/coach', page = CoachTabPage) => {
     await act(async () => root!.unmount());
     el!.remove();
