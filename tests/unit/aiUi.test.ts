@@ -386,6 +386,61 @@ describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
     expect((api.send.mock.calls[0][0] as { mode: string }).mode).toBe('checkin_review');
   });
 
+  // Review fix (PR #43): suggested questions fill the composer, so they never replace an unsent draft.
+  const openPlus = async () => {
+    fireEvent.click(within(composer()).getByRole('button', { name: 'Suggested questions' }));
+    return waitFor(() => {
+      const d = [...document.querySelectorAll('dialog[open]')].find((x) => x.textContent?.includes('Check-in review'));
+      if (!d) throw new Error('no suggestions sheet');
+      return d as HTMLElement;
+    });
+  };
+  it('with an unsent typed draft, "+" offers only the check-in review; the draft survives a reload', async () => {
+    const db = h.db as LiftDb;
+    await kvSet(AI_DRAFT_KEY, 'My own half-written question', db);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByDisplayValue('My own half-written question');
+    const sheet = await openPlus();
+    expect(within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim()).map((b) => b.textContent!.trim())).toEqual(['Check-in review']);
+    expect(await kvGet(AI_DRAFT_KEY, db)).toBe('My own half-written question');
+    cleanup();
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    expect(await screen.findByDisplayValue('My own half-written question')).toBeTruthy();
+  });
+
+  it('a contextual (workout-prepared) draft keeps its text and provenance: no suggestion can replace it', async () => {
+    const db = h.db as LiftDb;
+    const { AI_DRAFT_GENERATED_KEY } = await import('@/features/coaching/ai/workoutContext');
+    const text = 'Explain this: why is my next target 62.5 kg × 8?';
+    const prov = { draft: text, generated: [[0, text.length]], sources: [text], userId: 'user-1' };
+    await kvSet(AI_DRAFT_KEY, text, db);
+    await kvSet(AI_DRAFT_GENERATED_KEY, prov, db);
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    await screen.findByDisplayValue(text);
+    const sheet = await openPlus();
+    expect(within(sheet).queryByText('Should I deload this week?')).toBeNull();
+    expect(within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim()).length).toBe(1);
+    expect(await kvGet(AI_DRAFT_KEY, db)).toBe(text);
+    expect(await kvGet(AI_DRAFT_GENERATED_KEY, db)).toEqual(prov);
+    cleanup();
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    expect(await screen.findByDisplayValue(text)).toBeTruthy();
+    expect(await kvGet(AI_DRAFT_GENERATED_KEY, db)).toEqual(prov);
+  });
+
+  it('with an empty composer a suggestion fills it, and focus goes to the composer after the sheet has closed', async () => {
+    renderAt('/coaching/ai', createElement(AiChatPage));
+    const box = (await screen.findByLabelText('Message the training assistant')) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.disabled).toBe(false));
+    const sheet = await openPlus();
+    const first = within(sheet).getAllByRole('button').filter((b) => b.textContent?.trim())[1];
+    const q = first.textContent!.trim();
+    fireEvent.click(first);
+    await waitFor(() => expect(box.value).toBe(q));
+    expect(sheet.hasAttribute('open')).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
   it('ready to chat: header, conversation, composer only: no routine usage/advice hint under the composer', async () => {
     api.history.mockResolvedValue([
       { id: 'u1', role: 'user', content: 'Hi', createdAt: '2026-10-28T09:00:00Z' },

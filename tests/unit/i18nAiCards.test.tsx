@@ -305,7 +305,7 @@ describe('Icelandic AI cards: MealPlanCard', () => {
     // Balancing may scale servings (decimal comma) and the side; the side reads "{{food}}: {{amount}}".
     const esc = recipeDisplayName(lunch.id, 'is').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // Compact card: the meals themselves are in the review sheet.
-    click(button(t('aiCard.mealPlan.review'), c));
+    click(button('Skoða máltíðir', c));
     const review = await waitFor(() => {
       const r = document.querySelector('[data-testid="ai-mealplan-review"]');
       if (!r) throw new Error('no review sheet');
@@ -356,7 +356,7 @@ describe('Icelandic AI cards: RecipeCards', () => {
     );
     expect(norm(card.querySelector('a')!.textContent)).toBe('Opna');
     // Compact row: Save and Add to plan… are in the card's More options sheet.
-    click(c.querySelector(`button[aria-label="${t('aiCard.recipe.moreOptions')}"]`)!);
+    click(c.querySelector('button[aria-label="Fleiri valkostir"]')!);
     expect(button('Vista', c)).toBeTruthy();
 
     click(button('Bæta við matseðil…', c));

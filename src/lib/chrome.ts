@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 
 /**
  * One owner for the phone chrome around a screen (mobile UX review, item 1).
@@ -29,23 +29,26 @@ function setVar(name: string, px: number) {
   document.documentElement.style.setProperty(name, `${Math.round(px)}px`);
 }
 
-/** Measure a fixed bottom bar into `--chrome-<part>` while it's mounted (0 when it unmounts). */
-export function useChromeHeight<T extends HTMLElement>(part: ChromePart): RefObject<T | null> {
-  const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const name = `--chrome-${part}`;
-    if (!el) return;
-    const measure = () => setVar(name, el.getBoundingClientRect().height);
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
-    return () => {
-      ro?.disconnect();
-      setVar(name, 0);
-    };
-  }, [part]);
-  return ref;
+/**
+ * Measure a fixed bottom bar into `--chrome-<part>` while it's mounted (0 when it unmounts). A callback ref, so it works
+ * for bars that appear after a loading state too.
+ */
+export function useChromeHeight<T extends HTMLElement>(part: ChromePart): (el: T | null) => (() => void) | undefined {
+  return useCallback(
+    (el: T | null) => {
+      if (!el) return undefined;
+      const name = `--chrome-${part}`;
+      const measure = () => setVar(name, el.getBoundingClientRect().height);
+      measure();
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+      ro?.observe(el);
+      return () => {
+        ro?.disconnect();
+        setVar(name, 0);
+      };
+    },
+    [part],
+  );
 }
 
 /* ------------------------------------------------------------- keyboard */
@@ -118,13 +121,51 @@ export function useTextEntryFocused(within?: RefObject<HTMLElement | null>): boo
 const coarsePointer = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
 /**
- * Whether the on-screen keyboard is (about to be) open: a measured keyboard inset, or a text field focused on a touch
- * device (the keyboard is opening; some browsers resize the layout viewport instead of reporting an inset).
+ * How much the keyboard takes away, for detection only (not positioning): the visual-viewport inset, or how far the
+ * layout viewport shrank below its height without a focused field (browsers that resize the page for the keyboard).
+ */
+let baselineHeight = 0;
+function useKeyboardSignal(): number {
+  const inset = useKeyboardInset(true);
+  const [shrink, setShrink] = useState(0);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const update = () => {
+      const h = window.innerHeight;
+      // The full height is learnt while no field is focused (a rotation then resets it); while typing it only grows.
+      baselineHeight = isTextEntry(document.activeElement) ? Math.max(baselineHeight, h) : h;
+      setShrink(Math.max(0, baselineHeight - h));
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return Math.max(inset, shrink);
+}
+
+/**
+ * Keyboard state for a focused text field. On a touch device a focused field counts as "keyboard up" right away (it is
+ * opening, and some browsers never report it), but once the keyboard has been seen during this focus, its closing is
+ * believed: dismissing the keyboard without leaving the field (Android back, iOS "Done") brings the chrome back.
+ */
+function useKeyboardFor(within?: RefObject<HTMLElement | null>): boolean {
+  const signal = useKeyboardSignal();
+  const focused = useTextEntryFocused(within);
+  const seen = useRef<{ el: Element | null; seen: boolean }>({ el: null, seen: false });
+  const el = typeof document !== 'undefined' && focused ? document.activeElement : null;
+  if (el !== seen.current.el) seen.current = { el, seen: false };
+  const up = signal > KEYBOARD_MIN_PX;
+  if (up && el) seen.current.seen = true;
+  if (!focused) return within ? false : up;
+  return up || (coarsePointer() && !seen.current.seen);
+}
+
+/**
+ * Whether the on-screen keyboard is (about to be) open: a measured keyboard, or a text field focused on a touch device
+ * whose keyboard hasn't been seen closing yet.
  */
 export function useKeyboardOpen(): boolean {
-  const inset = useKeyboardInset(true);
-  const focused = useTextEntryFocused();
-  return inset > KEYBOARD_MIN_PX || (focused && coarsePointer());
+  return useKeyboardFor();
 }
 
 /** Publish `--keyboard-inset` on <html> (Shell mounts this once). */
@@ -134,11 +175,9 @@ export function useKeyboardInsetVar(): void {
 }
 
 /**
- * Whether the user is typing into a field inside `within` with the on-screen keyboard up (a touch device, or a measured
- * keyboard). The workout dock hides meanwhile, and comes back when the field loses focus.
+ * Whether the user is typing into a field inside `within` with the on-screen keyboard up. The workout dock hides
+ * meanwhile, and comes back when the field loses focus or the keyboard is dismissed.
  */
 export function useEditingWithin(within: RefObject<HTMLElement | null>): boolean {
-  const inset = useKeyboardInset(true);
-  const focused = useTextEntryFocused(within);
-  return focused && (coarsePointer() || inset > KEYBOARD_MIN_PX);
+  return useKeyboardFor(within);
 }

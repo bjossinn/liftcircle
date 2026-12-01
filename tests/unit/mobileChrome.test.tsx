@@ -132,3 +132,49 @@ describe('tab bar', () => {
     expect(mainTabs().map((t) => t.label)).toEqual(['Í dag', 'Æfingar', 'Þjálfari', 'Framfarir', 'Fréttaveita']);
   });
 });
+
+describe('review fixes (PR #43)', () => {
+  it('toast timers are cleared when the provider unmounts, and a late show() schedules nothing', async () => {
+    const { ToastProvider, useToast } = await import('@/components/toast');
+    vi.useFakeTimers();
+    try {
+      let show: ((m: string) => void) | null = null;
+      function Grab() {
+        show = useToast().show;
+        return null;
+      }
+      render(createElement(ToastProvider, null, createElement(Grab)));
+      act(() => show!('Saved'));
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      act(() => root!.unmount());
+      root = null;
+      expect(vi.getTimerCount()).toBe(0);
+      show!('Too late'); // e.g. a write that settles after the screen has gone
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a screen that explains being offline itself (the Coach chat) hides Shell’s offline strip while it’s mounted', async () => {
+    const { BannerSlotProvider, useBannerSlot, useOwnOfflineNotice } = await import('@/app/bannerSlot');
+    let shown: boolean | null = null;
+    function Chat({ offline }: { offline: boolean }) {
+      useOwnOfflineNotice(offline);
+      return null;
+    }
+    function Host({ mountChat, offline }: { mountChat: boolean; offline: boolean }) {
+      const s = useBannerSlot();
+      shown = s.offlineShown;
+      return createElement(BannerSlotProvider, { setSlot: s.setSlot, setOfflineShown: s.setOfflineShown }, mountChat ? createElement(Chat, { offline }) : null);
+    }
+    render(createElement(Host, { mountChat: true, offline: true }));
+    expect(shown).toBe(true);
+    act(() => root!.render(createElement(MemoryRouter, null, createElement(Host, { mountChat: true, offline: false }))));
+    expect(shown).toBe(false);
+    act(() => root!.render(createElement(MemoryRouter, null, createElement(Host, { mountChat: true, offline: true }))));
+    expect(shown).toBe(true);
+    act(() => root!.render(createElement(MemoryRouter, null, createElement(Host, { mountChat: false, offline: true }))));
+    expect(shown).toBe(false);
+  });
+});

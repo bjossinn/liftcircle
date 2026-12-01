@@ -78,10 +78,10 @@ export function Shell() {
   const ownTop = ownsTopInset(pathname);
   useKeyboardInsetVar();
   const keyboard = useKeyboardOpen();
-  const { slot, setSlot } = useBannerSlot();
+  const { slot, setSlot, offlineShown, setOfflineShown } = useBannerSlot();
   const bannerNodes = (
     <>
-      {!online && (
+      {!online && !offlineShown && (
         <div role="status" className="flex items-center justify-center gap-2 bg-surface-2 text-muted text-xs py-1.5">
           <WifiOff className="size-4" aria-hidden />
           {health.storage === 'unavailable' || health.storage === 'quota' ? t('nav.offline') : t('nav.offlineSaved')}
@@ -123,7 +123,7 @@ export function Shell() {
         tabIndex={-1}
         className={clsx('flex-1 focus:outline-none', !fullscreen && !chatTab && 'pb-[calc(var(--chrome-bottom)+1.5rem)]')}
       >
-        <BannerSlotProvider setSlot={setSlot}>
+        <BannerSlotProvider setSlot={setSlot} setOfflineShown={setOfflineShown}>
           <Outlet />
         </BannerSlotProvider>
       </main>

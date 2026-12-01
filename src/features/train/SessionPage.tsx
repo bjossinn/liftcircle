@@ -221,11 +221,24 @@ export default function SessionPage() {
     };
   }, [registry]);
 
-  if (session === undefined || history === undefined) return <Spinner label={t('workout.opening')} />;
+  if (session === undefined || history === undefined)
+    return (
+      <LoggerFallback>
+        <Spinner label={t('workout.opening')} />
+      </LoggerFallback>
+    );
   if (session === null || session.deletedAt)
-    return <EmptyState title={t('workout.notFound')} body={t('workout.notFoundBody')} action={<Button onClick={() => nav('/train')}>{t('workout.goToTrain')}</Button>} />;
+    return (
+      <LoggerFallback>
+        <EmptyState title={t('workout.notFound')} body={t('workout.notFoundBody')} action={<Button onClick={() => nav('/train')}>{t('workout.goToTrain')}</Button>} />
+      </LoggerFallback>
+    );
   if (session.status === 'completed') {
-    return <EmptyState title={t('workout.finished')} action={<Button onClick={() => nav(`/train/history/${session.id}`, { replace: true })}>{t('workout.view')}</Button>} />;
+    return (
+      <LoggerFallback>
+        <EmptyState title={t('workout.finished')} action={<Button onClick={() => nav(`/train/history/${session.id}`, { replace: true })}>{t('workout.view')}</Button>} />
+      </LoggerFallback>
+    );
   }
 
   const paused = !!session.pausedAt;
@@ -610,6 +623,19 @@ export default function SessionPage() {
   );
 }
 
+/**
+ * The logger owns the top safe-area inset (src/lib/chrome.ts), so its loading / not-found / finished states apply it
+ * themselves and keep Shell's banners (offline, update, sync…) in view.
+ */
+function LoggerFallback({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-dvh pt-safe" data-testid="logger-fallback">
+      <ShellBannerSlot />
+      <div className="mx-auto max-w-2xl px-3">{children}</div>
+    </div>
+  );
+}
+
 /* ================================================================ Exercise */
 type FieldErrors = Partial<Record<SetField, string>>;
 
@@ -702,7 +728,7 @@ function ExerciseBlock(props: {
           <h2 id={`ex-${se.id}`} className="text-[17px] font-semibold leading-tight mt-0.5">
             {ex ? (
               // A ≥ 44 px target for the name (the illustration thumbnail and ⋮ stay separate controls).
-              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-11 hover:underline" data-testid="logger-exercise-name">
+              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-11 min-w-11 hover:underline" data-testid="logger-exercise-name">
                 {exerciseDisplayName(ex)}
               </Link>
             ) : (

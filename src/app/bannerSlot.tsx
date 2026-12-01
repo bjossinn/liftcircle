@@ -7,15 +7,33 @@ import { createPortal } from 'react-dom';
  * their sticky header, so a banner never sits in the notch and the inset is still applied only once. Elsewhere Shell
  * renders the banners at the top of the page as before.
  */
-const SlotCtx = createContext<{ setSlot: (el: HTMLElement | null) => void }>({ setSlot: () => undefined });
+interface SlotApi {
+  setSlot: (el: HTMLElement | null) => void;
+  setOfflineShown: (shown: boolean) => void;
+}
+const SlotCtx = createContext<SlotApi>({ setSlot: () => undefined, setOfflineShown: () => undefined });
 
 export function useBannerSlot() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  return { slot, setSlot };
+  const [offlineShown, setOfflineShown] = useState(false);
+  return { slot, setSlot, offlineShown, setOfflineShown };
 }
 
-export function BannerSlotProvider({ setSlot, children }: { setSlot: (el: HTMLElement | null) => void; children: ReactNode }) {
-  return <SlotCtx.Provider value={{ setSlot }}>{children}</SlotCtx.Provider>;
+export function BannerSlotProvider({ setSlot, setOfflineShown, children }: SlotApi & { children?: ReactNode }) {
+  return <SlotCtx.Provider value={{ setSlot, setOfflineShown }}>{children}</SlotCtx.Provider>;
+}
+
+/**
+ * A screen that explains being offline itself (the Coach chat's status line says why sending is unavailable): while it's
+ * mounted, Shell leaves out its own offline strip, so the notice appears once.
+ */
+export function useOwnOfflineNotice(active = true) {
+  const { setOfflineShown } = useContext(SlotCtx);
+  useEffect(() => {
+    if (!active) return;
+    setOfflineShown(true);
+    return () => setOfflineShown(false);
+  }, [active, setOfflineShown]);
 }
 
 /** The page's place for Shell's banners (under its own sticky header). */

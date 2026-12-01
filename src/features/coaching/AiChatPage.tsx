@@ -58,7 +58,7 @@ import type { LiftDb } from '@/db/db';
 import type { ActivityLog, CoachStyle, Exercise, ID, ISODate, Program, WeightUnit, WorkoutSession } from '@/domain/types';
 import { AiGuest, AiUnavailable, availabilityCopy, BackButton, ShareButton, ShareWithCoachDialog } from './ai/parts';
 import { ChannelTitle } from './coachChannels';
-import { ShellBannerSlot } from '@/app/bannerSlot';
+import { ShellBannerSlot, useOwnOfflineNotice } from '@/app/bannerSlot';
 import { useKeyboardOpen } from '@/lib/chrome';
 import { useT, type MessageKey } from '@/i18n';
 
@@ -752,7 +752,20 @@ function Chat({
   );
   const uLine = usageLine(usage);
   const keyboardOpen = useKeyboardOpen();
+  // The status area below says why sending is unavailable offline, so Shell's generic offline strip steps aside.
+  useOwnOfflineNotice(offline);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  // A chosen suggestion focuses the composer only once the modal sheet has closed (the page is inert while it's open).
+  const focusAfterSheet = useRef(false);
+  useEffect(() => {
+    if (suggestionsOpen || !focusAfterSheet.current) return;
+    focusAfterSheet.current = false;
+    const timer = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [suggestionsOpen]);
+  // Suggested questions fill the composer, so they're only offered while it's empty: an unsent draft (typed or prepared
+  // from a workout) is never replaced. The check-in review sends on its own and leaves the draft alone.
+  const draftEmpty = draft.trim() === '';
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const detailsMsg = detailsFor ? (conversation.find((m) => m.id === detailsFor && m.role === 'assistant') as AiChatMessage | undefined) : undefined;
   const limitShown = limitReached || sendError?.kind === 'rate_limited';
@@ -977,18 +990,20 @@ function Chat({
               start(checkinReviewText(), 'checkin_review');
             }}
           />
-          {suggestedQuestions().map((q) => (
-            <ListRow
-              key={q}
-              left={<Lightbulb className="size-5 text-muted" aria-hidden />}
-              title={<span className="whitespace-normal">{q}</span>}
-              onClick={() => {
-                setSuggestionsOpen(false);
-                updateDraft(q);
-                inputRef.current?.focus();
-              }}
-            />
-          ))}
+          {draftEmpty &&
+            suggestedQuestions().map((q) => (
+              <ListRow
+                key={q}
+                left={<Lightbulb className="size-5 text-muted" aria-hidden />}
+                title={<span className="whitespace-normal">{q}</span>}
+                onClick={() => {
+                  if (draftRef.current.trim() !== '') return; // never overwrite an unsent draft
+                  focusAfterSheet.current = true;
+                  setSuggestionsOpen(false);
+                  updateDraft(q);
+                }}
+              />
+            ))}
         </div>
       </Sheet>
 

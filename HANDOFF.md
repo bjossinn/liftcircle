@@ -41,9 +41,18 @@ sharing, persistence or action-application logic changed; no migration, no backe
   aliases/badges/facts under "Exercise details" (the load note stays visible); onboarding preview opens only the first
   lifting session, Edit answers moved into the summary, footer is full-width Accept & start then Save plan; numeric
   fields say Done; the Resume bar uses `workoutDisplayName` (lazy `ResumeBarView`, so the startup bundle is unchanged).
-- **New i18n keys** (English added; Icelandic currently holds the English text until translated): `ai.chat.messageDetails`,
-  `aiCard.recipe.moreOptions`, `aiCard.mealPlan.review`, `ai.usage.technical`, `workout.restTimerOptions`,
-  `progress.sections`, `exercise.detail.details`.
+- **New i18n keys** (Icelandic from ChatGPT): `ai.chat.messageDetails` (Nánar), `aiCard.recipe.moreOptions` (Fleiri
+  valkostir), `aiCard.mealPlan.review` (Skoða máltíðir), `ai.usage.technical` (Tæknilegar upplýsingar),
+  `workout.restTimerOptions` (Stillingar hvíldartíma), `progress.sections` (Yfirlit), `exercise.detail.details` (Nánar um
+  æfinguna).
+- **Review fixes (same version)**: the chat's "+" sheet offers suggested questions only while the composer is empty, so a
+  typed or workout-prepared draft (and its provenance) is never replaced; focus moves to the composer after the sheet
+  closes. Toast timers are cleared when the provider unmounts and a late `show()` is ignored (the CI "window is not
+  defined" error). Onboarding renders the banner slot; the logger's loading/not-found/finished states keep the inset
+  and the slot. The keyboard counts as closed once it was seen and went away, even if the field keeps focus (tabs, Resume
+  and Finish come back). The onboarding footer is measured into the bottom chrome (toasts clear it). The chat hides
+  Shell's offline strip while it shows its own offline line (`useOwnOfflineNotice`). The logger exercise name is
+  ≥ 44 × 44 px for short names.
 - Tests: `tests/e2e/mobile-layout.spec.ts` (safe-area contract, banners under owning headers, logger header/dock, rest
   row hit areas and Restart sheet, dock hidden while editing, tab bar 4/5 tabs at 360 px in Icelandic, tab bar hidden
   with the keyboard, ?record=bodyweight REPLACE, Today order, library 44 px choices, exercise detail);

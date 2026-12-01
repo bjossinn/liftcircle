@@ -7,6 +7,13 @@ import { completeOnboarding, startEmptyWithBench } from './helpers';
  * and a five-tab Icelandic layout), and Today's "Log bodyweight" intent (?record=bodyweight, consumed with REPLACE).
  */
 
+/** Resize as a keyboard would (the page is resized for it) and let the app observe it before going on. */
+async function keyboardResize(page: Page, height: number) {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height });
+  await page.waitForFunction((h) => window.innerHeight === h, height);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 /**
@@ -250,4 +257,68 @@ test('the tab bar hides while a text field has the keyboard up and comes back af
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--chrome-tabbar'))).toBe('0px');
   await search.blur();
   await expect(tabs).toBeVisible();
+});
+
+/* ------------------------------------------------------------------ review fixes (PR #43) */
+
+test('keyboard dismissed without leaving the field: the dock and the tab bar come back', async ({ page }) => {
+  const full = page.viewportSize()!;
+  await startEmptyWithBench(page);
+  const dock = page.getByTestId('workout-dock');
+  const load = page.getByLabel('Set 1 load in kg');
+  await load.focus();
+  await expect(dock).toHaveAttribute('data-hidden', 'true');
+  // The keyboard opens (the page is resized for it), then is dismissed while the field keeps focus.
+  await keyboardResize(page, full.height - 320);
+  await expect(dock).toHaveAttribute('data-hidden', 'true');
+  await keyboardResize(page, full.height);
+  await expect(dock).not.toHaveAttribute('data-hidden', /.*/);
+  expect(await load.evaluate((e) => e === document.activeElement)).toBe(true);
+
+  await page.goto('/train/exercises');
+  const tabs = page.getByRole('navigation', { name: 'Main' });
+  const search = page.getByRole('searchbox');
+  await search.focus();
+  await expect(tabs).toHaveCount(0);
+  await keyboardResize(page, full.height - 320);
+  await expect(tabs).toHaveCount(0);
+  await keyboardResize(page, full.height);
+  await expect(tabs).toBeVisible();
+  expect(await search.evaluate((e) => e === document.activeElement)).toBe(true);
+});
+
+test('onboarding keeps Shell’s banners under its header, and its footer is part of the measured bottom chrome', async ({ page, context }) => {
+  await page.goto('/onboarding');
+  await expect(page.getByTestId('shell-banner-slot')).toHaveCount(1);
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const notice = page.getByTestId('shell-banner-slot').getByRole('status').filter({ hasText: /offline/i }).first();
+  await expect(notice).toBeVisible();
+  const headerBottom = await page.getByTestId('onboarding-header').evaluate((h) => h.getBoundingClientRect().bottom);
+  expect((await notice.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom - 1);
+  await context.setOffline(false);
+  const footer = page.getByTestId('onboarding-footer');
+  const dockVar = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-dock')));
+  expect(Math.abs(dockVar - (await footer.boundingBox())!.height)).toBeLessThanOrEqual(1);
+});
+
+test('the logger’s not-found state keeps the inset and the banner slot', async ({ page }) => {
+  await page.goto('/train/session/does-not-exist');
+  const fallback = page.getByTestId('logger-fallback');
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveClass(/pt-safe/);
+  await expect(fallback.getByTestId('shell-banner-slot')).toHaveCount(1);
+  await expect(page.getByTestId('shell-top-inset')).toHaveCount(0);
+});
+
+test('a short exercise name is still a real 44 × 44 px target', async ({ page }) => {
+  await page.goto('/train');
+  await page.getByRole('button', { name: 'Empty workout' }).click();
+  await page.waitForURL(/\/train\/session\//);
+  await page.getByRole('button', { name: 'Add exercise' }).first().click();
+  await page.getByRole('dialog').getByRole('searchbox').fill('dip');
+  await page.getByRole('dialog').getByText('Dip', { exact: true }).first().click();
+  const name = page.getByTestId('logger-exercise-name').first();
+  await expect(name).toHaveText('Dip');
+  await expectTarget(name, 'Dip');
 });
