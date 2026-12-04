@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Activity, BookOpen, CalendarDays, ChevronRight, ClipboardList, History, Layers, Play, Plus, Repeat, Timer } from 'lucide-react';
 import { useApp } from '@/state/app';
 import { alive } from '@/db/repo';
-import { Button, Card, ListRow, Page, SectionTitle, Sheet, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ListRow, Page, SectionTitle, Sheet, Spinner } from '@/components/ui';
 import { exercisesDone } from '@/domain/stats';
 import { TopActions } from '@/app/TopActions';
 import { useActiveProgram, useAllSessions, useStarters } from './hooks';
@@ -14,6 +14,11 @@ import { displaySessionName, SessionMarkTile, workoutDisplayName } from '@/featu
 import { nextPlannedSession } from '@/domain/program/schedule';
 import { formatDate, formatMinutes, todayISO, weekdayShort } from '@/lib/dates';
 import { useT } from '@/i18n';
+
+/** Quiet secondary actions: flat raised fill, no border, same 44 px height. */
+const QUIET = 'bg-surface-2 hover:bg-surface-3 border-0 text-ink';
+/** Inset accent bar on the left edge of a row (the known next session). */
+const NEXT_MARKER = 'relative bg-accent-soft/40 before:absolute before:left-0 before:inset-y-2 before:w-1 before:rounded-r-full before:bg-ember';
 
 export default function TrainPage() {
   const { db, account } = useApp();
@@ -47,23 +52,24 @@ export default function TrainPage() {
           </Button>
         </Card>
       ) : (
-        <Card className="p-4 space-y-2">
+        // Start is the one dominant action; Empty / Repeat / Activity / Timer are quiet flat utilities below it.
+        <Card variant="grouped" className="p-4 space-y-3" data-testid="train-start">
           {next && (
             <Button variant="primary" size="lg" block icon={<Play className="size-5" />} onClick={() => void startTemplate(next.template, { program: program!, plannedDate: next.date })}>
               {tr(next.date === today ? 'train.startToday' : 'train.startNext', { name: displaySessionName(next.template) })}
             </Button>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button icon={<Plus className="size-4" />} onClick={() => void empty()}>
+          <div className="grid grid-cols-2 gap-2" data-testid="train-secondary">
+            <Button variant="ghost" className={QUIET} icon={<Plus className="size-4" />} onClick={() => void empty()}>
               {tr('train.empty')}
             </Button>
-            <Button icon={<Repeat className="size-4" />} onClick={() => setRepeatOpen(true)} disabled={recent.length === 0}>
+            <Button variant="ghost" className={QUIET} icon={<Repeat className="size-4" />} onClick={() => setRepeatOpen(true)} disabled={recent.length === 0}>
               {tr('train.repeat')}
             </Button>
-            <Button icon={<Activity className="size-4" />} onClick={() => nav('/train/activity/new')}>
+            <Button variant="ghost" className={QUIET} icon={<Activity className="size-4" />} onClick={() => nav('/train/activity/new')}>
               {tr('today.logActivity')}
             </Button>
-            <Button icon={<Timer className="size-4" />} onClick={() => nav('/train/intervals')}>
+            <Button variant="ghost" className={QUIET} icon={<Timer className="size-4" />} onClick={() => nav('/train/intervals')}>
               {tr('today.intervalTimer')}
             </Button>
           </div>
@@ -79,8 +85,20 @@ export default function TrainPage() {
           {version.templates.map((t) => (
             <ListRow
               key={t.id}
+              // The known next session gets an inset accent marker (and says so in words, not only colour).
+              className={next?.template.id === t.id ? NEXT_MARKER : undefined}
               left={<SessionMarkTile template={t} />}
-              title={displaySessionName(t)}
+              title={
+                next?.template.id === t.id ? (
+                  // Label above, name below: a long (Icelandic) name wraps instead of being cut off.
+                  <span className="flex flex-col items-start gap-0.5 whitespace-normal break-words" data-testid="train-next-session">
+                    <Badge tone="accent">{tr('today.nextSession')}</Badge>
+                    <span>{displaySessionName(t)}</span>
+                  </span>
+                ) : (
+                  displaySessionName(t)
+                )
+              }
               subtitle={tr('train.templateMeta', { days: daysFor(t.id).join(', ') || tr('train.unscheduled'), minutes: t.estimatedMinutes, count: t.exercises.length })}
               right={
                 <Button size="sm" disabled={!!active} onClick={() => void startTemplate(t, { program })} aria-label={tr('train.startNamed', { name: displaySessionName(t) })}>

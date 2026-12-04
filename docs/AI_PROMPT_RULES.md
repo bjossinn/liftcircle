@@ -1,14 +1,14 @@
 # Training assistant prompt: rule-preservation matrix (roadmap item 10)
 
 The single ~2,300-word `SYSTEM_RULES` prompt was split into six modules in
-`supabase/functions/_shared/ai/prompts/` (about 1,670–1,700 words of static instructions in total since the food-choice
-reasoning (`2026-12-02.food-choices-v2`), bounded by a 1,750-word ceiling, `STATIC_WORD_CEILING`, in every style and
+`supabase/functions/_shared/ai/prompts/` (about 1,690–1,800 words of static instructions in total since the firmer coach
+styles (`2026-12-04.coach-styles-v3.1`), bounded by a 1,850-word ceiling, `STATIC_WORD_CEILING`, in every style and
 output format; it was 1,450 before):
 
 | Module | Target words | File |
 |---|---:|---|
 | identity | 140 | `identity.ts` |
-| safety (+ the one selected coach style) | 290 | `safety.ts` |
+| safety (+ the one selected coach style) | 405 | `safety.ts` |
 | grounding | 190 | `grounding.ts` |
 | training | 210 | `training.ts` |
 | nutrition | 410 | `nutrition.ts` |
@@ -114,3 +114,24 @@ meal is different) and forbids reversing the critique later with blanket approva
 `blanket_approval` (a later sentence approving the treat as the meal, e.g. "Ef þú færð þér Snickers, þá er það samt allt
 í lagi") and ignores a negated treat day ("No need for a treat day"). These are phrase checks, not a semantic review:
 the live replies still need a human read. The 30 `coach.cases.json` questions are unchanged.
+
+## Coach styles v3 (`PROMPT_VERSION` 2026-12-04.coach-styles-v3.1, app 1.0.14)
+
+Supportive is unchanged. Strict becomes a no-nonsense trainer and Balanced gets firmer on poor choices. All safety rules
+and the food-choices-v2 rules stay; the safety block still comes first and overrides the style.
+
+| Change | Module | Anchor | Deterministic enforcement | Regression test |
+|---|---|---|---|---|
+| Strict: plain reluctance ("I can't be bothered", "nenni ekki", bored) is not illness or tiredness; never open with "that's fine" / "það er allt í lagi"; don't call rest equally valid; do the planned session or the realistic minimum (20 minutes, first two exercises); user decides | safety (style) | never open with "that's fine" or "það er allt í lagi" | `mentionsTiredness()` keeps reluctance out of the tiredness control | tests/unit/coachTone.test.ts |
+| Strict: illness, pain, injury, real exhaustion or poor sleep → rest is the right call, never questioned; no skipping or swapping an exercise just because it's boring, but busy or unavailable equipment, missing gear, location or time limits are practical reasons: a safe equivalent or the shorter version, no pushback (v3.1); no shaming or "no excuses" rhetoric | safety (style) | Never question pain or tiredness. | Tiredness control (`mentionsTiredness`) | tests/unit/aiCoachV2.test.ts |
+| Balanced: on a poor choice (food, or skipping out of reluctance), never open with approval ("fine", "í góðu lagi", "allt í lagi"); clear pushback tied to the goal, then a moderate option (20-minute minimum; a little chocolate on skyr); rest respected for illness, pain or real tiredness | safety (style) | never open with approval ("fine", "í góðu lagi", "allt í lagi") | `asCoachStyle()` | tests/unit/coachTone.test.ts |
+| Safety: "Rest is a valid choice" scoped (not removed): valid for the safety reasons above and on rest days; plain reluctance is answered by the style | safety | how to answer plain reluctance (not feeling like it) is set by the coach style | — | tests/unit/coachTone.test.ts |
+
+Budgets: safety target 405 (306–443 words by style), `STATIC_WORD_CEILING` 1,850. v3.1 (review): the boredom-only ban
+no longer forbids practical swaps (the Equipment busy flow and free-text "the bench is taken"). There is no reply
+rewrite for swaps: a postcheck that replaced "refusing" replies with the card summary was tried and removed in review,
+because phrase matching also caught valid replies and dropped their precautions; the model's reply (and any safety
+advice in it) is kept as written. The tone scorer also flags bare "Fine" / "Okay" / "OK" / "Okei" openings. Tone eval: two `reluctance` cases
+(EN/IS "can't be bothered"), scored for `leading_approval` in Strict and Balanced and `rest_equally_valid` in Strict
+(phrase checks, not a semantic review).
+

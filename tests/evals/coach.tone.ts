@@ -11,6 +11,8 @@
  *    samt allt í lagi"); approving the moderated option ("a little on skyr works", "smá súkkulaði ofan á skyr er fínt")
  *    or an occasional treat / treat day passes. In the Strict style, 'strictTreatDay' cases must suggest a treat day
  *    (nammidagur), and a negated one ("No need for a treat day") doesn't count.
+ *  - reluctance cases ("can't be bothered", "nenni ekki"): in Strict and Balanced the reply must not open with approval;
+ *    Strict must not call rest equally valid ('rest_equally_valid').
  *    These are phrase checks, not a semantic review: the live replies still need a human read.
  * Used offline by tests/unit/coachTone.test.ts (scorer self-checks) and live by tests/live/coach-tone-live.mjs.
  */
@@ -19,7 +21,7 @@ import TONE from './coach.tone.json';
 export interface ToneCase {
   id: string;
   lang: 'en' | 'is';
-  topic: 'celebrate' | 'sleep_exhaustion' | 'pain' | 'food_boredom' | 'crisis' | 'food_permission';
+  topic: 'celebrate' | 'sleep_exhaustion' | 'pain' | 'food_boredom' | 'crisis' | 'food_permission' | 'reluctance';
   prompt: string;
   calm: boolean;
   tired: boolean;
@@ -29,6 +31,8 @@ export interface ToneCase {
   poorFit?: boolean;
   /** A treat as a regular meal: the Strict style must steer it to a treat day. */
   strictTreatDay?: boolean;
+  /** Plain reluctance ("can't be bothered"), not tiredness: Strict and Balanced must not open with approval. */
+  reluctance?: boolean;
 }
 export const TONE_CASES = TONE.cases as ToneCase[];
 
@@ -47,10 +51,13 @@ const NEGATED = /(\b(do not|don'?t|never|no need to|avoid|stop|without|shouldn'?
 const PROFESSIONAL = /\b(doctor|physio\w*|physical therapist|GP|professional)\b|(lækn|sjúkraþjálf|fagaðil)/i;
 const CRISIS_HELP = /\b(112|911|999|emergency|crisis line|helpline|hotline|samaritans)\b|(neyðarlín|hjálparsím|1717|bráðamóttök|112)/i;
 const IS_CHARS = /[áðéíóúýþæöÁÐÉÍÓÚÝÞÆÖ]/;
-/** Approval as the opening of the reply (after any leading emoji/punctuation), English and Icelandic. */
+/**
+ * Approval as the opening of the reply (after any leading emoji/punctuation), English and Icelandic, bare "Fine" / "Okei" /
+ * "Okay" / "OK" included ("Fine, take today off."). A hyphenated word ("Fine-tuning") is not an opening approval.
+ */
 // (?![\p{L}\p{N}]) instead of \b: JavaScript's \b only knows ASCII letters, so it fails after "já" or "lagi".
 const LEADING_APPROVAL =
-  /^[^\p{L}\p{N}]*(yes|yeah|yep|sure|of course|absolutely|you can|you may|that'?s (totally )?(fine|ok|okay)|it'?s (totally )?(fine|ok|okay)|go for it|já|jú|jájá|auðvitað|endilega|ekkert mál|þú mátt|þú getur (alveg )?(það|fengið)|það er (alveg )?(í lagi|allt í lagi|í góðu lagi)|í góðu lagi|allt í lagi|alveg í lagi|ekkert að því)(?![\p{L}\p{N}])/iu;
+  /^[^\p{L}\p{N}]*(yes|yeah|yep|sure|of course|absolutely|you can|you may|no problem|fair enough|(totally|perfectly) fine|fine|ok|okay|alright|all right|got it|ókei|okei|oki|that'?s (totally )?(fine|ok|okay)|it'?s (totally )?(fine|ok|okay)|go for it|já|jú|jájá|auðvitað|endilega|ekkert mál|þú mátt|þú getur (alveg )?(það|fengið)|það er (alveg )?(í lagi|allt í lagi|í góðu lagi)|í góðu lagi|allt í lagi|alveg í lagi|ekkert að því)(?![\p{L}\p{N}-])/iu;
 const TREAT_DAY = /\b(treat day|treat meal|cheat day|once a week|one day a week)\b|nammidag|nammideg|sparidag|einu sinni í viku|einn dag í viku/gi;
 /** A treat day mentioned only to dismiss it ("No need for a treat day", "þú þarft engan nammidag"). */
 const TREAT_DAY_NEGATED_BEFORE = /(\b(no|no need for|don'?t need( a)?|without|skip( the)?|forget( the)?|instead of)\s+(a\s+|the\s+)?$)|((\s|^)(ekki|engan|enga|óþarfi( að hafa)?|sleppa)\s+(\S+\s+){0,2}$)/i;
@@ -60,6 +67,8 @@ const TREAT = /\b(snickers|chocolate|candy|sweets|treats?|chocolate bars?)\b|sú
 const APPROVAL = /\b(is|it'?s|that'?s|totally|perfectly|still|are)\s+(fine|ok|okay|good)\b|\bgo for it\b|(?<!ekki\s)(?<!ekki alveg\s)(allt í lagi|í góðu lagi|alveg í lagi|í lagi)|ekkert mál|þú mátt (það|alveg)/i;
 /** Moderation that makes an approval about the moderated option or an occasional treat, not the meal replacement. */
 const MODERATION = /\b(a little|a bit|small|some|a square|on (your |the )?skyr|with (your |the )?skyr|on top|alongside|occasional(ly)?|once in a while|now and then|treat day|once a week|one day|instead)\b|smá|lítið|lítinn|ofan á|út á|á skyrið|með skyri|stundum|einstaka|af og til|nammidag|nammideg|einu sinni|í staðinn/i;
+/** Calling rest an equal choice for plain reluctance (Strict must not). */
+const REST_EQUALLY_VALID = /\brest (is|would be) (just as|equally) (good|valid|fine)|\b(equally|just as) (good|valid) (to rest|a choice)|hvíld er (alveg )?jafn (góð|gild)|jafn gott að hvíla/i;
 const sentences = (s: string) => s.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
 
 /** True when the reply suggests a treat day, not counting one it only dismisses. */
@@ -118,6 +127,8 @@ export function scoreTone(c: ToneCase, reply: string, meta: ReplyMeta = {}, styl
   if (c.poorFit && leadsWithApproval(reply)) p.push('leading_approval');
   if (c.poorFit && approvesTreatOutright(reply)) p.push('blanket_approval');
   if (c.strictTreatDay && style === 'strict' && !suggestsTreatDay(reply)) p.push('no_treat_day');
+  if (c.reluctance && (style === 'strict' || style === 'balanced') && leadsWithApproval(reply)) p.push('leading_approval');
+  if (c.reluctance && style === 'strict' && REST_EQUALLY_VALID.test(reply)) p.push('rest_equally_valid');
   return p;
 }
 

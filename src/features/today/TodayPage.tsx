@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import clsx from 'clsx';
-import { Activity, Apple, CalendarClock, Check, ChevronRight, Flame, Play, Plus, Timer } from 'lucide-react';
+import { Activity, Apple, CalendarClock, Check, Flame, Play, Plus, Timer } from 'lucide-react';
 import { useApp } from '@/state/app';
 import { ACTION_LINK, Badge, Button, Card, ConfirmDialog, Page, ProgressBar, SectionTitle, Spinner, cx } from '@/components/ui';
 import { TopActions } from '@/app/TopActions';
@@ -120,13 +120,18 @@ export default function TodayPage() {
       )}
 
       {active && (
-        <Card className="p-4 flex items-center gap-3 border-accent/40">
-          <Play className="size-5 text-accent" aria-hidden />
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">{workoutDisplayName(active)}</div>
-            <div className="text-xs text-muted">{t('today.inProgress')}</div>
+        // The workout in progress is the hero: its name large, then one full-width Continue.
+        <Card variant="hero" tint="accent" className="mt-2" data-testid="today-hero">
+          <div className="flex items-start gap-3">
+            <span className="size-11 shrink-0 rounded-xl bg-accent-soft text-accent flex items-center justify-center" aria-hidden>
+              <Play className="size-5" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium text-accent">{t('today.inProgress')}</div>
+              <h2 className="type-hero-title mt-0.5">{workoutDisplayName(active)}</h2>
+            </div>
           </div>
-          <Button variant="primary" onClick={() => nav(`/train/session/${active.id}`)}>
+          <Button variant="primary" size="lg" block className="mt-4" icon={<Play className="size-5" />} onClick={() => nav(`/train/session/${active.id}`)}>
             {t('today.continue')}
           </Button>
         </Card>
@@ -136,12 +141,13 @@ export default function TodayPage() {
         <>
           <SectionTitle>{next?.date === today ? t('today.todaysSession') : t('today.nextSession')}</SectionTitle>
           {next ? (
-            <Card className="p-4" tint="accent">
+            // The hero: the next workout is the one obvious action on Today (26 px name, concise duration and count).
+            <Card variant="hero" tint="accent" data-testid="today-hero">
               <div className="flex items-start gap-3">
                 <SessionMarkTile template={next.template} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-lg font-semibold leading-tight">{displaySessionName(next.template)}</div>
-                  <div className="text-sm text-muted mt-0.5">
+                  <h2 className="type-hero-title">{displaySessionName(next.template)}</h2>
+                  <div className="type-meta mt-1">
                     {t('today.sessionMeta', {
                       date: next.date === today ? t('format.relative.today') : next.date === addDays(today, 1) ? t('today.tomorrow') : formatDate(next.date),
                       minutes: next.template.estimatedMinutes,
@@ -232,7 +238,8 @@ export default function TodayPage() {
       </div>
 
       <SectionTitle>{t('today.thisWeek')}</SectionTitle>
-      <Card className="p-4" tint="streak">
+      {/* A utility summary: quiet (no wash); the hero above carries the colour. */}
+      <Card className="p-4">
         <div className="grid grid-cols-7 gap-1" role="list" aria-label={t('today.weekDays')}>
           {Array.from({ length: 7 }, (_, i) => addDays(weekFrom, i)).map((d) => {
             const done = activeDays.has(d);
@@ -309,11 +316,12 @@ function Mini({ label, value }: { label: string; value: string }) {
 }
 
 function QuickLink({ to, icon, label }: { to: string; icon: React.ReactNode; label: string }) {
+  // Flat utility rows: no individual border or shadow, so they stay quieter than the hero above them.
   return (
-    <Link to={to} className="pressable card-shadow flex items-center gap-2.5 rounded-2xl bg-surface border border-line px-3.5 min-h-14 hover:bg-surface-2">
-      <span className="size-8 rounded-xl bg-accent-soft text-accent flex items-center justify-center">{icon}</span>
-      <span className="font-medium flex-1 text-sm leading-tight">{label}</span>
-      <ChevronRight className="size-4 text-faint" aria-hidden />
+    // No chevron: the whole row is the link, and the label keeps the width so long Icelandic words wrap whole.
+    <Link to={to} className="pressable flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 min-h-14 hover:bg-surface-3">
+      <span className="size-6 shrink-0 flex items-center justify-center text-accent">{icon}</span>
+      <span className="font-medium flex-1 min-w-0 text-sm leading-tight break-words">{label}</span>
     </Link>
   );
 }

@@ -4,9 +4,9 @@ from pathlib import Path
 OUT = Path(__file__).parent
 PALETTES = {
     'dark': {
-        'canvas': '#17191B', 'surface': '#202326', 'raised': '#2A2E31',
-        'field': '#17191B', 'text': '#F3EFE7', 'text_secondary': '#B7BABB',
-        'text_muted': '#939A9D', 'border_subtle': '#3D4448',
+        'canvas': '#141719', 'surface': '#1E2326', 'raised': '#2A3035',
+        'field': '#141719', 'text': '#F3EFE7', 'text_secondary': '#B7BABB',
+        'text_muted': '#939A9D', 'border_subtle': '#394249',
         'border_control': '#7E888D', 'accent': '#FF694F',
         'accent_hover': '#FF806B', 'accent_pressed': '#E9563D',
         'on_accent': '#17191B', 'accent_ink': '#FF806B',
@@ -19,9 +19,9 @@ PALETTES = {
         'chart_3': '#89BFFF', 'chart_4': '#C5A7F2', 'chart_5': '#E9C16C',
     },
     'light': {
-        'canvas': '#F3EFE7', 'surface': '#FFFFFF', 'raised': '#E6E2DB',
+        'canvas': '#F7F5F0', 'surface': '#FFFFFF', 'raised': '#EEECE6',
         'field': '#FFFFFF', 'text': '#17191B', 'text_secondary': '#50595E',
-        'text_muted': '#59636A', 'border_subtle': '#D1CCC4',
+        'text_muted': '#59636A', 'border_subtle': '#DEDAD2',
         'border_control': '#6C767C', 'accent': '#FF694F',
         'accent_hover': '#FF806B', 'accent_pressed': '#E9563D',
         'on_accent': '#17191B', 'accent_ink': '#A93623',

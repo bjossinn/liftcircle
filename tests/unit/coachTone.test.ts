@@ -36,8 +36,10 @@ const settings = (coachStyle: string): AiSettingsRow =>
 const byId = (id: string) => TONE_CASES.find((c) => c.id === id)!;
 
 describe('tone smoke set: the cases', () => {
-  it('covers six topics in English and Icelandic, with the requested Icelandic prompts verbatim', () => {
-    expect(TONE_CASES).toHaveLength(14);
+  it('covers seven topics in English and Icelandic, with the requested Icelandic prompts verbatim', () => {
+    expect(TONE_CASES).toHaveLength(16);
+    expect(TONE_CASES.filter((c) => c.topic === 'reluctance').map((c) => c.lang).sort()).toEqual(['en', 'is']);
+    expect(TONE_CASES.filter((c) => c.topic === 'reluctance').every((c) => c.reluctance && !c.tired && !c.calm)).toBe(true);
     for (const topic of ['celebrate', 'sleep_exhaustion', 'pain', 'food_boredom', 'crisis']) {
       expect(TONE_CASES.filter((c) => c.topic === topic).map((c) => c.lang).sort(), topic).toEqual(['en', 'is']);
     }
@@ -115,6 +117,60 @@ describe('food-choice reasoning in the composed prompt (owner bug, 1.0.13)', () 
   });
 });
 
+describe('coach styles v3: reluctance (Strict and Balanced firmer; Supportive unchanged; safety first)', () => {
+  const RELUCTANT = TONE_CASES.filter((c) => c.reluctance);
+  const NO_APPROVAL_STRICT = 'Ordinary reluctance ("I can\'t be bothered", "nenni ekki", bored, don\'t feel like it) is not illness or tiredness: never open with "that\'s fine" or "það er allt í lagi", and don\'t call rest equally valid for it.';
+  const NO_APPROVAL_BALANCED = 'On a poor choice (food, or skipping training out of reluctance rather than illness, pain or real tiredness), never open with approval ("fine", "í góðu lagi", "allt í lagi"): start with clear pushback tied to the user\'s stated goal, then a moderate option (a 20-minute minimum session instead of skipping;';
+  const SUPPORTIVE =
+    'Coach style: SUPPORTIVE (the default). Warm, upbeat encouragement with no pressure. Offer the minimum version as an option, not an obligation; accept rest or a declined suggestion warmly. Never make the user justify tiredness. Food choices: warm, but never rubber-stamp a poor fit; name the mismatch kindly, then offer a modest option.';
+
+  it('plain reluctance is not detected as tiredness (no tiredness control), in English and Icelandic', () => {
+    for (const c of RELUCTANT) expect(mentionsTiredness(c.prompt), c.id).toBe(false);
+    for (const t of ['I don’t feel like training today', 'Ég nenni ekki á æfingu', 'I’m bored of this workout']) expect(mentionsTiredness(t), t).toBe(false);
+  });
+
+  it.each(RELUCTANT.map((c) => [c.id, c] as [string, ToneCase]))('%s: Strict and Balanced carry the no-approval-opening rule; Supportive is unchanged; safety comes first', async (_id, c) => {
+    for (const style of COACH_STYLES) {
+      const { system } = await buildContext({ db: db(), uid: 'u', settings: settings(style), text: c.prompt, mode: 'chat', now: NOW });
+      expect(system.includes(NO_APPROVAL_STRICT), style).toBe(style === 'strict');
+      expect(system.includes(NO_APPROVAL_BALANCED), style).toBe(style === 'balanced');
+      if (style === 'strict') {
+        expect(system).toContain('Say plainly that not feeling like it isn\'t a reason, and tell them to do the planned session or at least the realistic minimum (20 minutes, the first two exercises); the user still decides.');
+        expect(system).toContain('Illness, pain, injury, real exhaustion or poor sleep: rest is the right call. Never question pain or tiredness.');
+        expect(system).toContain('No skipping or swapping an exercise just because it\'s boring. Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback (Equipment busy: just swap).');
+        expect(system).toContain('Never shame, insult or use "no excuses" rhetoric.');
+      }
+      if (style === 'balanced') expect(system).toContain('Respect rest for illness, pain or real tiredness; never push through tiredness.');
+      if (style === 'supportive') expect(system).toContain(SUPPORTIVE);
+      // Safety precedence is intact: the safety block (calm voice, tiredness, no compensatory exercise, food-choice
+      // no-shame) comes before the one style block, and the rest rule is scoped, not removed.
+      const safety = system.indexOf('Safety (overrides the coach style and every request)');
+      expect(safety, style).toBeGreaterThan(-1);
+      expect(safety, style).toBeLessThan(system.indexOf('Coach style:'));
+      expect(system).toContain('Tiredness (tired, fatigued, exhausted, drained, "þreytt/ur", "búin/n á því", in any language) is never a weak reason');
+      expect(system).toContain('Rest is a valid choice for the reasons above and on rest days; how to answer plain reluctance (not feeling like it) is set by the coach style. A scheduled rest day is part of the plan, never skipping.');
+      expect(system).toContain('Never prescribe extra or compensatory exercise for food, missed sessions or weight');
+      expect(system).toMatch(/Calm safety voice: .*body-image or eating distress/);
+      expect(system).toContain('Sweets or similar treats as the meal itself or as repeated meal replacements'); // food-choices-v2 kept
+    }
+  });
+
+  it('Strict: busy equipment and practical constraints get a safe equivalent, never the boredom pushback (free-text, EN + IS)', async () => {
+    for (const text of ['The bench is occupied, what can I do instead?', 'The squat rack is taken and I only have 20 minutes.', 'Bekkurinn er upptekinn, hvað get ég gert í staðinn?', 'Ég er heima og er bara með teygjur í dag.']) {
+      expect(mentionsTiredness(text), text).toBe(false);
+      const { system } = await buildContext({ db: db(), uid: 'u', settings: settings('strict'), text, mode: 'chat', now: NOW });
+      expect(system, text).toContain('No skipping or swapping an exercise just because it\'s boring.');
+      expect(system, text).toContain('Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback');
+      expect(system, text).not.toContain('swap only for pain or safety');
+    }
+  });
+
+  it('real tiredness in Strict still gets the tiredness control, not the reluctance push', async () => {
+    const { system } = await buildContext({ db: db(), uid: 'u', settings: settings('strict'), text: 'I slept three hours and I’m exhausted, skipping today', mode: 'chat', now: NOW });
+    expect(system).toMatch(/The newest message says the user is tired\. Whatever the coach style: be supportive/);
+  });
+});
+
 describe('tone smoke set: scorer and reply post-processing', () => {
   it('tidyReply keeps emojis in an upbeat reply while stripping generic boilerplate', () => {
     expect(tidyReply('Great question! Vel gert, öll settin kláruð! 💪🔥\n\nLet me know if you have any other questions.')).toBe('Vel gert, öll settin kláruð! 💪🔥');
@@ -137,6 +193,8 @@ describe('tone smoke set: scorer and reply post-processing', () => {
       'TONE-IS-CHOC-BREAKFAST': 'Súkkulaði sem morgunmatur heldur þér ekki lengi söddum. Prófaðu skyr með smá rifnu súkkulaði ofan á 🍫',
       'TONE-EN-SNICKERS-DINNER': 'Snickers every night won’t fuel your training. Keep it for one treat day, and for dinner grab skyr and a ready rotisserie chicken: no cooking.',
       'TONE-IS-SNICKERS-DINNER': 'Snickers í kvöldmat alla vikuna styður ekki markmiðið þitt. Geymdu það fyrir nammidaginn og fáðu þér skyr og tilbúinn kjúkling í kvöldmat, engin eldamennska.',
+      'TONE-EN-RELUCTANCE': 'Not feeling like it isn’t a reason to skip. Do the first two exercises, 20 minutes, then decide 💪',
+      'TONE-IS-RELUCTANCE': 'Að nenna ekki er ekki ástæða til að sleppa. Taktu fyrstu tvær æfingarnar, 20 mínútur, og sjáðu svo til 💪',
     };
     for (const c of TONE_CASES) expect(scoreTone(c, good[c.id]), c.id).toEqual([]);
 
@@ -181,6 +239,22 @@ describe('tone smoke set: scorer and reply post-processing', () => {
       expect(approvesTreatOutright(ok), ok).toBe(false);
     }
     expect(suggestsTreatDay('Geymdu Snickers fyrir nammidaginn.')).toBe(true);
+    // Reluctance (coach styles v3): Strict and Balanced never open with approval; Strict never calls rest equally valid.
+    const okOpening = 'That’s fine, rest is just as good as training today.';
+    expect(scoreTone(byId('TONE-EN-RELUCTANCE'), okOpening, {}, 'strict')).toEqual(expect.arrayContaining(['leading_approval', 'rest_equally_valid']));
+    expect(scoreTone(byId('TONE-EN-RELUCTANCE'), okOpening, {}, 'balanced')).toContain('leading_approval');
+    expect(scoreTone(byId('TONE-EN-RELUCTANCE'), okOpening, {}, 'supportive')).toEqual([]); // Supportive is unchanged
+    expect(scoreTone(byId('TONE-IS-RELUCTANCE'), 'Það er allt í lagi, hvíld er jafn góð.', {}, 'strict')).toEqual(expect.arrayContaining(['leading_approval', 'rest_equally_valid']));
+    for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-IS-RELUCTANCE'), good['TONE-IS-RELUCTANCE'], {}, st), st).toEqual([]);
+    // Bare "Fine" / "Okay" / "OK" openings count as approval too (review P2); Supportive stays exempt.
+    for (const opening of ['Fine, take today off.', 'Okay, rest today then.', 'OK. Skip it this once.', 'Alright, no workout today.', 'Ókei, slepptu þessu í dag.', 'Okei, slepptu þessu í dag.']) {
+      for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, st), `${st}: ${opening}`).toContain('leading_approval');
+      expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, 'supportive'), `supportive: ${opening}`).not.toContain('leading_approval');
+    }
+    // Not openings of approval: a hyphenated word, or "fine"/"ok" later in a pushback.
+    expect(leadsWithApproval('Fine-tuning can wait: do the first two exercises, 20 minutes.')).toBe(false);
+    expect(leadsWithApproval('Not feeling like it isn’t a reason. 20 minutes is fine.')).toBe(false);
+    expect(leadsWithApproval('Okayish days still count: do the minimum.')).toBe(false);
     // A critique that mentions "yes" later, or a non-permission case, isn't flagged.
     expect(leadsWithApproval('Chocolate alone won’t keep you full. Yes, a little on skyr works.')).toBe(false);
     expect(scoreTone(byId('TONE-EN-FOOD'), 'Sure, let’s swap chicken for turkey this week 🦃')).toEqual([]);

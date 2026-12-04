@@ -15,8 +15,8 @@ export const BRAND = {
   tagline: 'Your work, made visible.',
   description: 'Track workouts and weight. Build a record of the work you put in.',
   /** Dark (flagship) canvas: PWA theme and background colour. */
-  themeColor: '#17191B',
-  backgroundColor: '#17191B',
+  themeColor: '#141719',
+  backgroundColor: '#141719',
   /** Vivid ember. */
   accent: '#FF694F',
 } as const;

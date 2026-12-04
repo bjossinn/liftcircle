@@ -148,6 +148,19 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
     for (const s of [1, 2, 3, 4, 5]) expect(ratio(c(`chart-${s}`), c(bg)), `chart-${s}`).toBeGreaterThanOrEqual(3);
   });
 
+  // Selective tints (design refresh, 1.0.14): corner washes over a card. Text must still pass where the wash is
+  // strongest (its first colour stop), composited over the card surface.
+  it.each(['tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak'])('%s: a restrained wash; text and accent text over its strongest point ≥ 4.5:1', (tint) => {
+    const value = t[tint];
+    expect(value, tint).toMatch(/^radial-gradient\(/);
+    const stops = [...value.matchAll(/rgba\([^)]+\)/g)].map((m) => parse(m[0]));
+    expect(stops.length, tint).toBeGreaterThanOrEqual(2);
+    expect(stops.at(-1)![3], `${tint} fades out`).toBe(0);
+    expect(stops[0][3], `${tint} stays restrained`).toBeLessThanOrEqual(0.22);
+    const strongest = over(stops[0], c('surface'));
+    for (const fg of ['text', 'muted', 'accent', 'celebrate', 'success']) expect(ratio(c(fg), strongest), `${fg} on ${tint}`).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the 2 px charcoal outline separates the ember fill from its surroundings ≥ 3:1', () => {
     expect(ratio(c('edge'), c('ember'))).toBeGreaterThanOrEqual(3);
   });

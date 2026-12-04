@@ -52,7 +52,7 @@ const variants: Record<Variant, string> = {
 };
 const sizes: Record<Size, string> = {
   // Direction B: the `icon` is 16 px on sm/md buttons and 20 px on the large primary CTA (sized here, not by callers).
-  sm: `min-h-9 px-3 text-sm rounded-lg gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0 ${hit.y4}`,
+  sm: `min-h-9 px-3 text-sm rounded-xl gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0 ${hit.y4}`,
   md: 'min-h-11 px-4 text-[15px] rounded-xl gap-2 [&>svg]:size-4 [&>svg]:shrink-0',
   lg: 'min-h-14 px-5 text-base rounded-xl gap-2 [&>svg]:size-5 [&>svg]:shrink-0',
 };
@@ -109,19 +109,38 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
 );
 
 /* ----------------------------------------------------------------- Card */
-/** `tint` adds a calm colour wash (summary cards); a card with onClick presses down slightly. */
-export function Card({ className, children, as: As = 'div', tint, ...rest }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li'; tint?: 'accent' | '2' | 'celebrate' | 'streak' } & Record<string, unknown>) {
+/**
+ * Card variants (design refresh, 1.0.14). Radii: cards 16 px, the hero 24 px, controls 12 px.
+ *  - plain (default): the existing card, unchanged (16 px, 1 px border, the 1 px shadow).
+ *  - grouped: a flat container for lists and grouped rows (no shadow).
+ *  - hero: the one primary thing on a screen (Today's next workout): 24 px radius, 20 px padding, a soft lift in light
+ *    (0 6px 20px rgba(23,25,27,.07)); in dark, surface contrast plus a subtle top edge.
+ *  - achievement: important moments (finished workout, records): hero shape with the gold corner wash.
+ * `tint` adds a selective corner wash (styles.css); a card with onClick presses down slightly.
+ */
+export type CardVariant = 'plain' | 'grouped' | 'hero' | 'achievement';
+const CARD_VARIANTS: Record<CardVariant, string> = {
+  plain: 'rounded-2xl bg-surface border border-line card-shadow',
+  grouped: 'rounded-2xl bg-surface border border-line',
+  hero: 'rounded-3xl bg-surface border border-line hero-shadow p-5',
+  achievement: 'rounded-3xl bg-surface border border-line hero-shadow tint-celebrate p-5',
+};
+export function Card({ className, children, as: As = 'div', tint, variant = 'plain', ...rest }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li'; tint?: 'accent' | '2' | 'celebrate' | 'streak'; variant?: CardVariant } & Record<string, unknown>) {
   return (
-    <As className={clsx('rounded-2xl bg-surface border border-line card-shadow', tint && `tint-${tint}`, typeof rest.onClick === 'function' && 'pressable cursor-pointer', className)} {...rest}>
+    <As className={clsx(CARD_VARIANTS[variant], tint && `tint-${tint}`, typeof rest.onClick === 'function' && 'pressable cursor-pointer', className)} data-card={variant === 'plain' ? undefined : variant} {...rest}>
       {children}
     </As>
   );
 }
 
-export function SectionTitle({ children, action, id }: { children: ReactNode; action?: ReactNode; id?: string }) {
+/**
+ * Section heading. `eyebrow` (default, unchanged): a short uppercase label. `heading`: sentence case, 17 px / 24 px
+ * Inter semibold, for real section titles; long (Icelandic) titles wrap rather than shrink.
+ */
+export function SectionTitle({ children, action, id, variant = 'eyebrow' }: { children: ReactNode; action?: ReactNode; id?: string; variant?: 'eyebrow' | 'heading' }) {
   return (
-    <div className="flex items-center justify-between mt-6 mb-2 px-1">
-      <h2 id={id} className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+    <div className={clsx('flex items-center justify-between gap-3 px-1', variant === 'heading' ? 'mt-7 mb-2.5' : 'mt-6 mb-2')}>
+      <h2 id={id} className={variant === 'heading' ? 'type-section min-w-0 break-words' : 'text-[13px] font-semibold uppercase tracking-wide text-muted'}>
         {children}
       </h2>
       {action}
@@ -534,7 +553,7 @@ export function Page({ title, back, actions, children, className }: { title?: Re
       {(title || actions || back) && (
         <header className="flex items-center gap-2 pt-3 pb-2 min-h-14">
           {back}
-          {title && <h1 className="text-[28px] leading-8 flex-1 min-w-0 truncate">{title}</h1>}
+          {title && <h1 className="text-[28px] leading-8 flex-1 min-w-0 break-words">{title}</h1>}
           {actions && <div className="flex items-center gap-1 ml-auto">{actions}</div>}
         </header>
       )}
