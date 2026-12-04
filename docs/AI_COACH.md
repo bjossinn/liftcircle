@@ -699,6 +699,18 @@ on Strict, "Ma eg borða snickers i kvöldmatinn næstu viku? Eg nenni ekki að 
   on Strict, `no_treat_day` (a negated treat day doesn't count). Phrase checks only, not a semantic review. Bundle
   regenerated: `ai-coach.ts`.
 
+## 4l. Coach styles v3 (Dec 2026, app 1.0.14)
+
+`PROMPT_VERSION` `2026-12-04.coach-styles-v3`. Supportive unchanged. **Strict** is a no-nonsense trainer: plain reluctance
+("I can't be bothered", "nenni ekki", bored) gets no "that's fine" opening and no "rest is equally good"; it says not
+feeling like it isn't a reason and asks for the planned session or the realistic minimum (20 minutes, first two
+exercises). Illness, pain, injury, real exhaustion or poor sleep: rest is the right call, never questioned. No skipping an
+exercise because it's boring (swap only for pain or safety); no shaming, insults, "no excuses" rhetoric or compensatory
+exercise. **Balanced** never opens with approval on a poor choice (food, or skipping out of reluctance): clear pushback
+first, then a moderate option (20-minute minimum session; a little chocolate on skyr). Safety still comes first and
+overrides every style; its "Rest is a valid choice" line is scoped to the safety reasons and rest days, so plain
+reluctance is answered by the style. Safety module target 390 words, ceiling 1,850. Bundle regenerated.
+
 ## 5. Testing status
 
 | What | How | Status |
