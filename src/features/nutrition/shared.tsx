@@ -83,28 +83,35 @@ export function computeFromAccount(account: AccountState, weightKg: number | nul
 /** Progress rows for the day: protein always (when targeted), the rest in full/manual modes. */
 export function MacroProgress({ totals, targets, compact }: { totals: DayTotals; targets: NutritionTargets; compact?: boolean }) {
   const rows = remainingVsTargets(totals, targets).filter((r) => r.key === 'protein' || targets.mode === 'full' || targets.mode === 'manual');
-  const shown = compact ? rows.filter((r) => r.key === 'protein' || r.key === 'kcal') : rows;
+  // Protein leads (the app's main nutrition goal), then calories, then the other macros; display order only.
+  const ordered = [...rows.filter((r) => r.key === 'protein'), ...rows.filter((r) => r.key !== 'protein')];
+  const shown = compact ? ordered.filter((r) => r.key === 'protein' || r.key === 'kcal') : ordered;
   const { t, tp, language } = useT();
   // "at least {{amount}}" with the amount in bold: split the sentence around the amount.
   const [atLeastBefore, atLeastAfter] = t('aiCard.macro.atLeast', { amount: '\u0000' }).split('\u0000');
+  const lead = (key: string) => key === 'protein';
   return (
     <div className="flex flex-col gap-3">
       {shown.map((r) => {
         const missing = totals.missing[r.key];
         return (
-          <div key={r.key}>
-            <div className="flex items-baseline justify-between gap-2 mb-1">
-              <span className={cx('font-medium', r.key === 'protein' && !compact ? 'text-[15px]' : 'text-sm')}>{MACRO_LABEL[r.key]}</span>
-              <span className="text-sm tabular">
+          <div key={r.key} data-testid={`macro-${r.key}`}>
+            {/* Hierarchy: protein leads (a 28 px tabular figure on the compact Today card, 17 px on the full page);
+                calories and the other macros follow at body size. */}
+            <div className={cx('flex justify-between gap-2 mb-1', lead(r.key) ? 'items-end' : 'items-baseline')}>
+              <span className={cx('font-medium', lead(r.key) ? 'text-[15px]' : 'text-[14px]', compact && lead(r.key) && 'text-muted')}>{MACRO_LABEL[r.key]}</span>
+              <span className={cx('tabular', lead(r.key) ? 'text-[15px]' : 'text-[14px]')}>
                 {r.partial && r.eaten > 0 ? atLeastBefore : ''}
-                <span className="font-semibold">{numberText(displayMacro(r.eaten, r.key))}</span>
+                <span className={cx('font-semibold', lead(r.key) && (compact ? 'text-[28px] leading-8' : 'text-[17px]'))} data-testid={`macro-${r.key}-value`}>
+                  {numberText(displayMacro(r.eaten, r.key))}
+                </span>
                 {r.partial && r.eaten > 0 ? atLeastAfter : ''}
                 {r.target != null ? <span className="text-muted"> / {`${numberText(r.target)} ${MACRO_UNIT[r.key]}`}</span> : <span className="text-muted"> {MACRO_UNIT[r.key]}</span>}
               </span>
             </div>
             {r.target != null && <ProgressBar value={r.eaten} max={r.target} label={t('aiCard.macro.progress', { macro: MACRO_LABEL[r.key] })} tone={r.remaining != null && r.remaining < 0 && r.key === 'kcal' ? 'warn' : 'accent'} />}
             {!compact && (r.remaining != null || missing > 0) && (
-              <p className="text-xs text-muted mt-1">
+              <p className="text-[13px] text-muted mt-1">
                 {r.remaining != null &&
                   (r.remaining > 0
                     ? t('aiCard.macro.remaining', { amount: displayMacro(r.remaining, r.key), unit: MACRO_UNIT[r.key] })

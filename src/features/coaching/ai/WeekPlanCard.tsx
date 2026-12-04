@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import { CalendarCheck, Undo2 } from 'lucide-react';
-import { Badge, Button, Notice } from '@/components/ui';
+import { Badge, Button, Notice, Card } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { saveRecord } from '@/db/repo';
 import { trackAiAction } from '@/analytics/analytics';
@@ -68,10 +68,12 @@ export function WeekPlanCard({
   }
 
   return (
-    <section aria-label={t('aiCard.week.title')} className="mt-2 rounded-2xl border border-accent/40 bg-accent-soft px-3.5 py-3">
-      <div className="flex items-center gap-2 mb-1.5">
-        <CalendarCheck className="size-5 text-accent shrink-0" aria-hidden />
-        <h3 className="font-semibold text-[15px] flex-1">{t('aiCard.week.onlyThisWeek')}</h3>
+    <Card as="section" variant="grouped" aria-label={t('aiCard.week.title')} className="mt-2 px-4 py-3.5 msg-in" data-testid="ai-action-card">
+      <div className="flex items-center gap-2.5 mb-2">
+        <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+          <CalendarCheck />
+        </span>
+        <h3 className="font-semibold text-[16px] leading-6 flex-1 min-w-0 break-words">{t('aiCard.week.onlyThisWeek')}</h3>
         {state === 'applied' && <Badge tone="info">{t('ai.proposal.status.accepted')}</Badge>}
       </div>
       <ol className="text-sm space-y-0.5 list-decimal pl-5">
@@ -108,7 +110,7 @@ export function WeekPlanCard({
       </p>
       <div className="mt-2">
         {state === 'available' && (
-          <Button size="sm" variant="primary" loading={busy} disabled={!program || !sessions} onClick={() => void apply()}>
+          <Button variant="primary" loading={busy} disabled={!program || !sessions} onClick={() => void apply()}>
             {t('aiCard.week.apply')}
           </Button>
         )}
@@ -120,6 +122,6 @@ export function WeekPlanCard({
         {state === 'stale' && <Notice tone="warn">{t('aiCard.week.stale')}</Notice>}
         {state === 'expired' && <p className="text-xs text-faint">{t('aiCard.week.expired')}</p>}
       </div>
-    </section>
+    </Card>
   );
 }

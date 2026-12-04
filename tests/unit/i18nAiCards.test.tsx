@@ -209,6 +209,8 @@ describe('Icelandic AI cards: SessionAdjustmentCard', () => {
     expect(norm(section.textContent)).toContain('Eftir breytinguna eru um 25 mín. eftir af æfingunni. Sett sem þú hefur lokið haldast óbreytt.');
     expect(norm(section.textContent)).toContain('Aðeins æfing dagsins breytist. Æfingaáætlunin og næstu æfingar haldast óbreyttar.');
     expect(norm(section.textContent)).toContain('Server warning as sent');
+    expect(section.getAttribute('data-card')).toBe('grouped');
+    expect(button('Nota í æfingu dagsins', c).className).toContain('ember-fill');
   });
 
   it('swap without minutes and applied state: badge, Back to workout and Undo', async () => {
@@ -245,6 +247,12 @@ describe('Icelandic AI cards: WeekPlanCard', () => {
     expect(norm(section.textContent)).toContain('Sleppt í þessari viku: Full body C');
     expect(norm(section.textContent)).toContain('Æfingaáætlunin sjálf breytist ekki. Venjulegir æfingadagar taka aftur við í næstu viku.');
     expect(button('Nota fyrir þessa viku', c)).toBeTruthy();
+    // Design refresh 3: a grouped (flat) card, a neutral icon chip, and the coral primary action at 44 px.
+    expect(section.getAttribute('data-card')).toBe('grouped');
+    expect(section.className).not.toContain('border-accent');
+    const apply = button('Nota fyrir þessa viku', c);
+    expect(apply.className).toContain('ember-fill');
+    expect(apply.className).toContain('min-h-11');
   });
 
   it('coach-managed note, applied (badge + Undo), stale and expired states', () => {

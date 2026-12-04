@@ -122,10 +122,10 @@ export default function ExerciseLibraryPage() {
           <LibraryEmpty tab={tab} searching={searching} onCreate={() => setCreating(true)} onClear={() => update({ q: undefined, muscle: undefined, equipment: undefined, pattern: undefined })} />
         ) : (
           <>
-            <p className="px-1 pb-2 text-xs text-muted">
+            <p className="px-1 pb-2 text-[13px] text-muted tabular">
               {tp('exercise.library.count', results.length)}
             </p>
-            <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
+            <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden" data-card="grouped">
               {results.map((ex) => (
                 <li key={ex.id}>
                   <Link to={`/train/exercises/${encodeURIComponent(ex.id)}`} className={exerciseRowClass}>

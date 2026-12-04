@@ -69,18 +69,20 @@ export function ExerciseRowContent({ ex, favorite, right }: { ex: Exercise; favo
       <ExerciseThumb ex={ex} />
       <span className="min-w-0 flex-1 text-left">
         <span className="flex items-center gap-1.5">
-          <span className="min-w-0 text-[15px] font-medium line-clamp-2 break-words">{exerciseDisplayName(ex)}</span>
-          {favorite && <Star strokeWidth={1.75} className="size-4 shrink-0 fill-current text-accent" aria-label={t('workout.picker.favourite')} />}
-          {ex.custom && <span className="shrink-0 rounded-full bg-surface-3 px-1.5 text-[11px] text-muted">{t('exercise.customBadge')}</span>}
+          <span className="min-w-0 text-[16px] leading-[22px] font-semibold line-clamp-2 break-words" data-testid="exercise-row-name">{exerciseDisplayName(ex)}</span>
+          {/* Accent is kept for actions; a favourite is a gold star. */}
+          {favorite && <Star strokeWidth={1.75} className="size-4 shrink-0 fill-current text-celebrate" aria-label={t('workout.picker.favourite')} />}
+          {ex.custom && <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-[12px] font-medium text-muted">{t('exercise.customBadge')}</span>}
         </span>
-        <span className="block text-xs text-muted truncate mt-0.5">{exerciseSubtitle(ex, language)}</span>
+        {/* Muscle · equipment metadata: 13 px and up to two lines, never cut mid-word. */}
+        <span className="block text-[13px] leading-[18px] text-muted line-clamp-2 break-words mt-0.5" data-testid="exercise-row-meta">{exerciseSubtitle(ex, language)}</span>
       </span>
       {right && <span className="shrink-0 text-muted">{right}</span>}
     </>
   );
 }
 
-export const exerciseRowClass = 'flex items-center gap-3 w-full px-3 py-2.5 min-h-16 hover:bg-surface-2 transition-colors focus-visible:bg-surface-2';
+export const exerciseRowClass = 'flex items-center gap-3 w-full px-3 py-3 min-h-16 hover:bg-surface-2 ease-ui focus-visible:bg-surface-2';
 
 function PickRow({ ex, favorite, onPick }: { ex: Exercise; favorite: boolean; onPick: (ex: Exercise) => void }) {
   return (

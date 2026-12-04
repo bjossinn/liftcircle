@@ -407,9 +407,9 @@ h1,
  * transition to ~0, so none of these need their own reduced-motion branch.
  */
 /* Buttons, rows and tappable cards press down slightly. */
-/* Press feedback: a quick 100 ms settle (80–120 ms), scale only; reduced motion turns the transition off (below). */
+/* Press feedback: a quick 120 ms settle (the shared 120–220 ms range), scale only; reduced motion turns the transition off (below). */
 .pressable {
-  transition: transform 100ms ease-out, background-color 100ms, color 100ms, border-color 100ms;
+  transition: transform 120ms ease-out, background-color 120ms, color 120ms, border-color 120ms;
 }
 .pressable:active:not(:disabled) {
   transform: scale(0.97);
@@ -478,6 +478,24 @@ h1,
 }
 .rest-ready {
   animation: rest-ready 180ms ease-out;
+}
+/* Chat messages and action cards settle in: 180 ms, opacity and a 4 px rise. */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.msg-in {
+  animation: msg-in 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Disclosure chevrons and list rows: a quick, shared 150 ms colour/rotation change (design refresh 3). */
+.ease-ui {
+  transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, opacity 150ms ease-out;
 }
 /* The active tab's indicator fades in (no bounce). */
 @keyframes tab-bounce {

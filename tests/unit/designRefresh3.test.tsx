@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+/**
+ * Design refresh PR 3 (1.0.16): the completed-row RIR field (review P3 on PR 2), exercise rows, the nutrition
+ * protein/calorie hierarchy, onboarding option cards, quieter list rows, and one motion range (120–220 ms) that
+ * reduced motion turns off.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Exercise, LoggedSet } from '@/domain/types';
+import { SetRow } from '@/features/train/SessionPage';
+import { ExerciseRowContent } from '@/components/ExercisePicker';
+import { MacroProgress } from '@/features/nutrition/shared';
+import { OptionCard } from '@/features/onboarding/steps';
+import { ListRow } from '@/components/ui';
+import { LanguageProvider, setLanguage } from '@/i18n';
+import { bundledExercise } from '@/data/catalog';
+import type { DayTotals } from '@/domain/nutrition/log';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const css: string = readFileSync(resolve(__dirname, '../../src/styles.css'), 'utf8');
+
+let root: Root | null = null;
+let el: HTMLDivElement | null = null;
+afterEach(() => {
+  if (root) act(() => root!.unmount());
+  el?.remove();
+  root = null;
+  setLanguage('en');
+});
+function mount(node: React.ReactNode, language: 'en' | 'is' = 'en') {
+  el = document.createElement('div');
+  document.body.append(el);
+  root = createRoot(el);
+  act(() => root!.render(createElement(MemoryRouter, null, createElement(LanguageProvider, { language, children: node }))));
+  return el;
+}
+
+describe('logger: completed rows with RIR (PR 2 review P3)', () => {
+  const ex = bundledExercise('barbell-bench-press') as Exercise;
+  const row = (completed: boolean) =>
+    createElement(SetRow, {
+      set: { id: 's1', type: 'normal', completed, weightKg: 80, reps: 5, rir: 2 } as LoggedSet,
+      sessionId: 'x',
+      label: '1',
+      ex,
+      unit: 'kg',
+      showLoad: true,
+      showRir: true,
+      isNext: !completed,
+      onChange: () => ({ ok: true }) as never,
+      onComplete: () => undefined,
+      onMenu: () => undefined,
+    });
+
+  it('a completed row styles the RIR field like its load and reps (quiet, no field chrome)', () => {
+    const c = mount(row(true));
+    const inputs = [...c.querySelectorAll('input')];
+    expect(inputs.map((i) => i.value)).toEqual(['80', '5', '2']);
+    const rir = c.querySelector('input[aria-label^="Set 1 RIR"], input[aria-label*="RIR"]') ?? inputs[2];
+    for (const i of inputs) {
+      expect(i.className, i.getAttribute('aria-label') ?? '').toContain('text-muted');
+      expect(i.className).toContain('bg-transparent');
+      expect(i.className).toContain('border-transparent');
+    }
+    expect(rir.className).toBe(inputs[0].className);
+  });
+
+  it('a pending row keeps normal fields, RIR included', () => {
+    const c = mount(row(false));
+    for (const i of c.querySelectorAll('input')) {
+      expect(i.className).not.toContain('text-muted');
+      expect(i.className).not.toContain('bg-transparent');
+    }
+  });
+});
+
+describe('exercise rows (library, picker, substitutions)', () => {
+  const ex = bundledExercise('barbell-bench-press') as Exercise;
+  it('16 px names, readable 13 px metadata on up to two lines, and a gold (not accent) favourite star', () => {
+    const c = mount(createElement('div', null, createElement(ExerciseRowContent, { ex, favorite: true })));
+    const name = c.querySelector('[data-testid="exercise-row-name"]')!;
+    expect(name.className).toContain('text-[16px]');
+    expect(name.className).toContain('font-semibold');
+    const meta = c.querySelector('[data-testid="exercise-row-meta"]')!;
+    expect(meta.className).toContain('text-[13px]');
+    expect(meta.className).toContain('line-clamp-2');
+    expect(meta.className).not.toContain('truncate');
+    expect(meta.textContent!.length).toBeGreaterThan(0);
+    const star = c.querySelector('svg[aria-label]')!;
+    expect(star.getAttribute('class')).toContain('text-celebrate');
+    expect(star.getAttribute('class')).not.toContain('text-accent');
+  });
+});
+
+describe('nutrition: protein leads, calories follow', () => {
+  const totals = { kcal: 1450, protein: 92, carbs: 150, fat: 50, entries: 3, missing: { kcal: 0, protein: 0, carbs: 0, fat: 0 } } as unknown as DayTotals;
+  const targets = { mode: 'full', proteinG: 140, calories: 2300, carbsG: 250, fatG: 70 } as never;
+
+  it('compact (Today): protein is a 28 px tabular figure; calories stay at body size', () => {
+    const c = mount(createElement(MacroProgress, { totals, targets, compact: true }));
+    const protein = c.querySelector('[data-testid="macro-protein-value"]')!;
+    const kcal = c.querySelector('[data-testid="macro-kcal-value"]')!;
+    expect(protein.className).toContain('text-[28px]');
+    expect(protein.closest('.tabular')).not.toBeNull();
+    expect(kcal.className).not.toMatch(/text-\[(28|17)px\]/);
+    // Order: protein first.
+    const rows = [...c.querySelectorAll('[data-testid^="macro-"][data-testid$="kcal"], [data-testid="macro-protein"]')];
+    expect(rows[0].getAttribute('data-testid')).toBe('macro-protein');
+  });
+
+  it('full page: protein 17 px; Icelandic labels render', () => {
+    const c = mount(createElement(MacroProgress, { totals, targets }), 'is');
+    expect(c.querySelector('[data-testid="macro-protein-value"]')!.className).toContain('text-[17px]');
+    expect(c.querySelector('[data-testid="macro-protein"]')!.textContent).toMatch(/^Prótein/);
+  });
+});
+
+describe('onboarding option cards', () => {
+  it('16 px titles that wrap, press feedback, and the check settles in when selected', () => {
+    const c = mount(createElement(OptionCard, { selected: true, onClick: () => undefined, title: 'Byggja upp vöðvamassa og styrk fyrir lengra komna', body: 'Skýring' }));
+    const b = c.querySelector('[role="radio"]')!;
+    expect(b.className).toContain('pressable');
+    const title = b.querySelector('[data-option-title]')!;
+    expect(title.className).toContain('text-[16px]');
+    expect(title.className).toContain('break-words');
+    expect(b.querySelector('svg')!.getAttribute('class')).toContain('set-pop');
+  });
+});
+
+describe('quieter secondary rows', () => {
+  it('a list row subtitle is 13 px muted', () => {
+    const c = mount(createElement(ListRow, { title: 'Your data', subtitle: 'Backups and export', onClick: () => undefined }));
+    const sub = [...c.querySelectorAll('div')].find((d) => d.textContent === 'Backups and export')!;
+    expect(sub.className).toContain('text-[13px]');
+    expect(sub.className).toContain('text-muted');
+  });
+});
+
+describe('motion (styles.css)', () => {
+  it('every UI transition and animation is 120–220 ms, except the documented long ones', () => {
+    // Long by design: the rest ring follows the 1 s timer tick; the record reveal matches the 900 ms celebration burst.
+    const allowed = new Set(['1s', '900ms']);
+    const durations = [...css.matchAll(/(?:transition|animation)\s*:[^;]*/g)].flatMap((m) => [...m[0].matchAll(/\b(\d+(?:\.\d+)?m?s)\b/g)].map((x) => x[1]));
+    expect(durations.length).toBeGreaterThan(10);
+    for (const d of durations) {
+      if (allowed.has(d)) continue;
+      const ms = d.endsWith('ms') ? parseFloat(d) : parseFloat(d) * 1000;
+      if (ms < 1) continue; // the reduced-motion override (0.01ms)
+      expect(ms, d).toBeGreaterThanOrEqual(120);
+      expect(ms, d).toBeLessThanOrEqual(220);
+    }
+  });
+  it('the new shared motions exist and reduced motion turns every animation and transition off', () => {
+    expect(css).toMatch(/\.msg-in \{\s*animation: msg-in 180ms/);
+    expect(css).toMatch(/\.ease-ui \{\s*transition: color 150ms/);
+    expect(css).toMatch(/\.pressable \{\s*transition: transform 120ms/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*\*::before,\s*\*::after \{\s*animation-duration: 0\.01ms !important;[\s\S]*?transition-duration: 0\.01ms !important;/);
+  });
+});

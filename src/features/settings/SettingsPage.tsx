@@ -109,19 +109,21 @@ export default function SettingsPage() {
       }
     >
       <nav aria-label={t('settings.title')} hidden={active != null}>
-        <Card className="divide-y divide-line overflow-hidden mt-2">
+        <Card variant="grouped" className="divide-y divide-line overflow-hidden mt-2">
           {SETTINGS_SECTIONS.map((s) => (
             <Link
               key={s.id}
               id={`settings-row-${s.id}`}
               to={`/settings?section=${s.id}`}
               state={{ fromSettingsIndex: true }}
-              className="flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2"
+              className="flex items-center gap-3 px-4 py-3 min-h-16 hover:bg-surface-2 ease-ui focus-visible:outline-2 focus-visible:-outline-offset-2"
             >
-              {s.icon}
+              <span className="size-9 rounded-xl bg-surface-2 text-muted flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+                {s.icon}
+              </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[15px] font-medium">{t(s.title)}</span>
-                <span className="block text-xs text-muted">{t(s.description)}</span>
+                <span className="block text-[16px] leading-[22px] font-medium break-words">{t(s.title)}</span>
+                <span className="block text-[13px] leading-[18px] text-muted break-words">{t(s.description)}</span>
               </span>
               <ChevronRight className="size-4 text-muted" aria-hidden />
             </Link>
@@ -130,7 +132,7 @@ export default function SettingsPage() {
       </nav>
       {SETTINGS_SECTIONS.filter((s) => ids.includes(s.id)).map((s) => (
         <section key={`${db.accountKey}-${s.id}`} aria-labelledby={`settings-group-${s.id}`} hidden={active !== s.id}>
-          <h2 id={`settings-group-${s.id}`} tabIndex={-1} className="font-display text-xl font-bold mt-2 outline-none">
+          <h2 id={`settings-group-${s.id}`} tabIndex={-1} className="font-display text-[24px] leading-7 mt-2 mb-1 break-words outline-none">
             {t(s.title)}
           </h2>
           <Group id={s.id} />
@@ -186,7 +188,7 @@ function AppGroup() {
   return (
     <>
       <SectionTitle id="language-title">{t('settings.languageTitle')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <Card variant="grouped" className="p-4 space-y-3">
         {/* Autonyms stay in their own language in both locales. Changes Settings.language only: units, time zone,
             week start, theme and all saved content are untouched. */}
         <Segmented<Language>
@@ -205,7 +207,7 @@ function AppGroup() {
       </Card>
 
       <SectionTitle id="appearance-title">{t('settings.appearance')}</SectionTitle>
-      <Card className="p-3">
+      <Card variant="grouped" className="p-3">
         <ThemeOptions
           layout="compact"
           labelledBy="appearance-title"
@@ -218,7 +220,7 @@ function AppGroup() {
       </Card>
 
       <SectionTitle>{t('settings.unitsDisplay')}</SectionTitle>
-      <Card className="p-4 space-y-4">
+      <Card variant="grouped" className="p-4 space-y-4">
         <div className="space-y-1.5">
           <span className="text-sm font-medium">{t('settings.weight')}</span>
           <Segmented label={t('settings.weightUnit')} value={s.units.weight} onChange={(v) => set((x) => ({ ...x, units: { ...x.units, weight: v } }))} options={[{ value: 'kg', label: t('settings.kilograms') }, { value: 'lb', label: t('settings.pounds') }]} />
@@ -261,7 +263,7 @@ function TrainingGroup() {
   return (
     <>
       <SectionTitle>{t('settings.workoutRest')}</SectionTitle>
-      <Card className="px-4 py-2 divide-y divide-line">
+      <Card variant="grouped" className="px-4 py-2 divide-y divide-line">
         <div className="grid grid-cols-2 gap-3 py-3">
           <NumberInput label={t('settings.defaultRest')} value={s.rest.defaultSec} decimals={false} min={0} max={900} onChange={(v) => v != null && set((x) => ({ ...x, rest: { ...x.rest, defaultSec: v } }))} />
           <NumberInput label={t('settings.defaultSets')} value={s.workout.defaultSets} decimals={false} min={1} max={10} onChange={(v) => v != null && set((x) => ({ ...x, workout: { ...x.workout, defaultSets: v } }))} />
@@ -291,7 +293,7 @@ function TrainingGroup() {
       </Card>
 
       <SectionTitle>{t('settings.planNutrition')}</SectionTitle>
-      <Card className="divide-y divide-line overflow-hidden">
+      <Card variant="grouped" className="divide-y divide-line overflow-hidden">
         <div className="px-4">
           <Toggle label={t('settings.nutritionFeatures')} description={t('settings.nutritionHint')} checked={s.nutritionEnabled} onChange={(v) => set((x) => ({ ...x, nutritionEnabled: v }))} />
         </div>
@@ -311,7 +313,7 @@ function CoachingGroup() {
   const s = account.settings;
   return (
     <>
-      <Card className="mt-3 overflow-hidden">
+      <Card variant="grouped" className="mt-3 overflow-hidden">
         <Link to="/coaching/ai/settings" className="flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-surface-2">
           <Bot className="size-5 text-muted" aria-hidden />
           <span className="flex-1 text-[15px] font-medium">{t('ai.settings.title')}</span>
@@ -320,7 +322,7 @@ function CoachingGroup() {
       </Card>
       <PushSection />
       <SectionTitle>{t('settings.notifications')}</SectionTitle>
-      <Card className="px-4 py-2 divide-y divide-line">
+      <Card variant="grouped" className="px-4 py-2 divide-y divide-line">
         <Toggle label={t('settings.friendNotifications')} checked={s.notifications.friendRequests} onChange={(v) => set((x) => ({ ...x, notifications: { ...x.notifications, friendRequests: v } }))} />
         <Toggle label={t('settings.likes')} checked={s.notifications.likes} onChange={(v) => set((x) => ({ ...x, notifications: { ...x.notifications, likes: v } }))} />
         <Toggle label={t('settings.comments')} checked={s.notifications.comments} onChange={(v) => set((x) => ({ ...x, notifications: { ...x.notifications, comments: v } }))} />
@@ -341,7 +343,7 @@ function PrivacyGroup() {
   return (
     <>
       <SectionTitle>{t('settings.privacy')}</SectionTitle>
-      <Card className="px-4 py-2 divide-y divide-line">
+      <Card variant="grouped" className="px-4 py-2 divide-y divide-line">
         <Toggle
           label={t('settings.discoverable')}
           description={t('settings.discoverableHint')}
@@ -402,7 +404,7 @@ function AccountGroup() {
   return (
     <>
       <SectionTitle>{t('settings.account')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <Card variant="grouped" className="p-4 space-y-3">
         {db.isDemo ? (
           <>
             <p className="text-sm">{t('settings.demoBody')}</p>
@@ -454,7 +456,7 @@ function AccountGroup() {
       </Card>
 
       <SectionTitle>{t('settings.app')}</SectionTitle>
-      <Card className="divide-y divide-line overflow-hidden">
+      <Card variant="grouped" className="divide-y divide-line overflow-hidden">
         <ListRow left={<Database className="size-5 text-muted" />} title={t('settings.yourData')} subtitle={t('settings.yourDataHint')} right={<ChevronRight className="size-4" />} onClick={() => nav('/settings/data')} />
         <UpdateCheckRow />
         <ListRow left={<Smartphone className="size-5 text-muted" />} title={t('settings.installPhone')} right={<ChevronRight className="size-4" />} onClick={() => nav('/install')} />

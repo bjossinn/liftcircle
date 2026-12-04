@@ -54,7 +54,7 @@ const setLiftingDays = (n: number) => act(() => setDraft!((x) => ({ ...x, a: wit
 describe('split selector', () => {
   it('shows the structures that fit, with the recommendation and tradeoffs', () => {
     mount({ experience: 'new' });
-    expect(splitRadios().map((r) => text(r.querySelector('.font-medium')))).toEqual(['Full-body A/B/C Recommended', 'Upper / Lower / Full body', 'Push / Pull / Legs']);
+    expect(splitRadios().map((r) => text(r.querySelector('[data-option-title]')))).toEqual(['Full-body A/B/C Recommended', 'Upper / Lower / Full body', 'Push / Pull / Legs']);
     expect(checkedSplit()).toMatch(/^Full-body A\/B\/C/);
     expect(text(radioNamed(/^Push \/ Pull \/ Legs/))).toMatch(/once a week/);
   });
@@ -66,7 +66,7 @@ describe('split selector', () => {
     expect(checkedSplit()).toMatch(/^Upper \/ Lower \/ Full body/);
 
     setLiftingDays(2);
-    expect(splitRadios().map((r) => text(r.querySelector('.font-medium')))).toEqual(['Full-body A/B Recommended', 'Upper / Lower']);
+    expect(splitRadios().map((r) => text(r.querySelector('[data-option-title]')))).toEqual(['Full-body A/B Recommended', 'Upper / Lower']);
     expect(checkedSplit()).toMatch(/^Upper \/ Lower/);
     expect(text(host!.querySelector('[role="status"]'))).toMatch(/closest structure: Upper \/ Lower/);
     expect(latest!.a.splitPreference).toBe('ulf'); // intent kept, not overwritten

@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Salad, Undo2 } from 'lucide-react';
-import { Badge, Button, Notice, Segmented, Sheet } from '@/components/ui';
+import { Badge, Button, Notice, Segmented, Sheet, Card } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { trackAiAction } from '@/analytics/analytics';
@@ -82,10 +82,12 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
   }
 
   return (
-    <section aria-label={t('aiCard.mealPlan.title')} className="mt-2 rounded-2xl border border-accent/40 bg-accent-soft px-3.5 py-3">
-      <div className="flex items-center gap-2 mb-1.5">
-        <Salad className="size-5 text-accent shrink-0" aria-hidden />
-        <h3 className="font-semibold text-[15px] flex-1">{t('aiCard.mealPlan.dateRange', { fromDate: d(s.weekStart), toDate: d(s.weekEnd) })}</h3>
+    <Card as="section" variant="grouped" aria-label={t('aiCard.mealPlan.title')} className="mt-2 px-4 py-3.5 msg-in" data-testid="ai-action-card">
+      <div className="flex items-center gap-2.5 mb-2">
+        <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+          <Salad />
+        </span>
+        <h3 className="font-semibold text-[16px] leading-6 flex-1 min-w-0 break-words">{t('aiCard.mealPlan.dateRange', { fromDate: d(s.weekStart), toDate: d(s.weekEnd) })}</h3>
         {applied && <Badge tone="info">{t('aiCard.mealPlan.added')}</Badge>}
       </div>
       {s.summary && <p className="text-sm mb-1.5">{s.summary}</p>}
@@ -167,7 +169,7 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
               />
             )}
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" loading={busy} disabled={existing === undefined} onClick={() => void apply()}>
+              <Button variant="primary" loading={busy} disabled={existing === undefined} onClick={() => void apply()}>
                 {t('aiCard.mealPlan.add')}
               </Button>
               {/* Adds the plan, then opens it to edit. (It used to say "Customize first", which read as a draft, but the
@@ -180,6 +182,6 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
         )}
         {!account.settings.nutritionEnabled && !applied && <Notice tone="info">{t('aiCard.mealPlan.disabled')}</Notice>}
       </div>
-    </section>
+    </Card>
   );
 }
