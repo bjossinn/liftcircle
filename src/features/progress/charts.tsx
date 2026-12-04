@@ -30,7 +30,7 @@ export interface ChartColors {
 function readColors(): ChartColors {
   // Hard Earned dark-theme values, used only where CSS variables can't be read (tests, SSR).
   const fallback: ChartColors = {
-    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], accentSoft: '#392b29', info: '#aee9dd', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#3d4448', surface: '#202326', surface3: '#2d3135',
+    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], accentSoft: '#392b29', info: '#aee9dd', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#394249', surface: '#1e2326', surface3: '#252b2f',
   };
   if (typeof document === 'undefined') return fallback;
   const cs = getComputedStyle(document.documentElement);

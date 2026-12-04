@@ -16,12 +16,12 @@
  */
 :root,
 [data-theme='dark'] {
-  --c-bg: #17191b;
-  --c-surface: #202326;
-  --c-surface-2: #2a2e31;
-  --c-surface-3: #2d3135;
-  --c-field: #17191b;
-  --c-border: #3d4448;
+  --c-bg: #141719;
+  --c-surface: #1e2326;
+  --c-surface-2: #2a3035;
+  --c-surface-3: #252b2f;
+  --c-field: #141719;
+  --c-border: #394249;
   --c-text: #f3efe7;
   --c-muted: #b7babb;
   --c-faint: #939a9d;
@@ -60,22 +60,27 @@
   --c-chart-3: #89bfff;
   --c-chart-4: #c5a7f2;
   --c-chart-5: #e9c16c;
-  /* Restrained depth. The tint-* washes are kept as classes but are plain in this brand. */
+  /*
+   * Restrained depth. Ordinary cards keep the 1 px shadow; the hero card (Today's next workout) separates by surface
+   * contrast plus a subtle top edge in dark. Tints are selective corner washes (top-right) that fade out well before
+   * the text; tests/unit/themeContrast.test.ts checks text over the strongest point of each wash.
+   */
   --c-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --c-tint-accent: none;
-  --c-tint-2: none;
-  --c-tint-celebrate: none;
-  --c-tint-streak: none;
+  --c-hero-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --c-tint-accent: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.16), rgba(255, 105, 79, 0) 62%);
+  --c-tint-2: radial-gradient(85% 75% at 100% 0%, rgba(137, 191, 255, 0.1), rgba(137, 191, 255, 0) 62%);
+  --c-tint-celebrate: radial-gradient(85% 75% at 100% 0%, rgba(233, 193, 108, 0.12), rgba(233, 193, 108, 0) 62%);
+  --c-tint-streak: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.1), rgba(255, 105, 79, 0) 62%);
   --c-backdrop: rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --c-bg: #f3efe7;
+  --c-bg: #f7f5f0;
   --c-surface: #ffffff;
-  --c-surface-2: #e6e2db;
-  --c-surface-3: #ede9e2;
+  --c-surface-2: #eeece6;
+  --c-surface-3: #f3f1ec;
   --c-field: #ffffff;
-  --c-border: #d1ccc4;
+  --c-border: #dedad2;
   --c-text: #17191b;
   --c-muted: #50595e;
   --c-faint: #59636a;
@@ -114,10 +119,11 @@
   --c-chart-4: #78409a;
   --c-chart-5: #79520a;
   --c-card-shadow: 0 1px 2px rgba(23, 25, 27, 0.06);
-  --c-tint-accent: none;
-  --c-tint-2: none;
-  --c-tint-celebrate: none;
-  --c-tint-streak: none;
+  --c-hero-shadow: 0 6px 20px rgba(23, 25, 27, 0.07);
+  --c-tint-accent: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.14), rgba(255, 105, 79, 0) 62%);
+  --c-tint-2: radial-gradient(85% 75% at 100% 0%, rgba(36, 92, 153, 0.07), rgba(36, 92, 153, 0) 62%);
+  --c-tint-celebrate: radial-gradient(85% 75% at 100% 0%, rgba(233, 193, 108, 0.22), rgba(233, 193, 108, 0) 62%);
+  --c-tint-streak: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.08), rgba(255, 105, 79, 0) 62%);
   --c-backdrop: rgba(23, 25, 27, 0.4);
   color-scheme: light;
 }
@@ -266,6 +272,45 @@ h1,
   font-weight: 700;
   letter-spacing: 0;
 }
+/*
+ * Typography roles (design refresh, 1.0.14). Barlow Semi Condensed 700 for major headings only; Inter elsewhere. Long
+ * (Icelandic) names wrap, never shrink.
+ *   completion headline 32/36 · page heading 28/32 (h1 in Page) · Today workout title 26/30 · major stat 28–32 Inter
+ *   semibold tabular · section heading 17/24 Inter semibold · body/chat 16/24 · metadata 13–14 · axes/tab labels ≥ 12.
+ */
+.type-completion {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 36px;
+  overflow-wrap: anywhere;
+}
+.type-hero-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+.type-stat {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 32px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.type-section {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--c-text);
+}
+.type-meta {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--c-muted);
+}
 /* The wordmark: HARD EARNED in capitals, Barlow Semi Condensed 700. */
 .wordmark {
   font-family: var(--font-display);
@@ -310,6 +355,9 @@ h1,
 }
 .card-shadow {
   box-shadow: var(--c-card-shadow);
+}
+.hero-shadow {
+  box-shadow: var(--c-hero-shadow);
 }
 .tint-accent {
   background-image: var(--c-tint-accent);
@@ -359,11 +407,12 @@ h1,
  * transition to ~0, so none of these need their own reduced-motion branch.
  */
 /* Buttons, rows and tappable cards press down slightly. */
+/* Press feedback: a quick 100 ms settle (80–120 ms), scale only; reduced motion turns the transition off (below). */
 .pressable {
-  transition: transform 120ms ease-out, background-color 120ms, color 120ms, border-color 120ms;
+  transition: transform 100ms ease-out, background-color 100ms, color 100ms, border-color 100ms;
 }
 .pressable:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 /* A completed set's ✓ settles in with a short fade and scale; no overshoot. */
 @keyframes set-pop {

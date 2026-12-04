@@ -35,7 +35,7 @@ export const THEME_OPTIONS: readonly { readonly value: ThemeChoice; readonly lab
 export const themeLabel = (t: ThemeChoice) => THEME_OPTIONS.find((o) => o.value === t)?.label ?? translate('settings.themeDark');
 
 /** Status-bar / PWA theme-color per theme. Equal to each theme's --c-bg (checked in themeContrast.test.ts). */
-export const THEME_META_COLOR: Record<ResolvedTheme, string> = { dark: '#17191b', light: '#f3efe7' };
+export const THEME_META_COLOR: Record<ResolvedTheme, string> = { dark: '#141719', light: '#f7f5f0' };
 
 const CHOICE_KEY = 'lc-theme-choice';
 const APPLIED_KEY = 'lc-theme-applied';

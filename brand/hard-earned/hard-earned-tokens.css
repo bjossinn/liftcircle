@@ -1,4 +1,4 @@
-/* Hard Earned UI tokens — 2026-10-31.
+/* Hard Earned UI tokens — 2026-10-31, refreshed 2026-12-04 (canvas, surface, raised, divider).
    Default theme: dark. Apply data-theme="dark" or data-theme="light" to <html>.
    No external imports or JavaScript dependencies. Theme persistence belongs to the app.
    Inter / Barlow Semi Condensed may be self-hosted separately; system fallbacks remain usable.
@@ -46,14 +46,14 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --he-canvas: #17191B;
-  --he-surface: #202326;
-  --he-raised: #2A2E31;
-  --he-field: #17191B;
+  --he-canvas: #141719;
+  --he-surface: #1E2326;
+  --he-raised: #2A3035;
+  --he-field: #141719;
   --he-text: #F3EFE7;
   --he-text-secondary: #B7BABB;
   --he-text-muted: #939A9D;
-  --he-border-subtle: #3D4448;
+  --he-border-subtle: #394249;
   --he-border-control: #7E888D;
   --he-accent: #FF694F;
   --he-accent-hover: #FF806B;
@@ -96,14 +96,14 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --he-canvas: #F3EFE7;
+  --he-canvas: #F7F5F0;
   --he-surface: #FFFFFF;
-  --he-raised: #E6E2DB;
+  --he-raised: #EEECE6;
   --he-field: #FFFFFF;
   --he-text: #17191B;
   --he-text-secondary: #50595E;
   --he-text-muted: #59636A;
-  --he-border-subtle: #D1CCC4;
+  --he-border-subtle: #DEDAD2;
   --he-border-control: #6C767C;
   --he-accent: #FF694F;
   --he-accent-hover: #FF806B;

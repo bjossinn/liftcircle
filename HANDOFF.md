@@ -3,6 +3,38 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 4 Dec 2026: Design refresh PR 1 (tokens, Today, Train) + coach styles v3 — v1.0.14
+
+**Part A, design refresh (visual foundation + Today/Train).** Brand kept: coral/charcoal, Inter + Barlow Semi Condensed,
+glyphs, the tab bar, safe-area/`--chrome-*` offsets, keyboard handling, 44 px targets, 48 px set buttons, 16 px inputs.
+- Tokens (`src/styles.css`, `brand/hard-earned/hard-earned-tokens.css`, `compute-contrast.py` → `contrast-matrix.json`):
+  canvas #F7F5F0 / #141719, surface #FFFFFF / #1E2326, raised #EEECE6 / #2A3035, divider #DEDAD2 / #394249 (field and
+  surface-3 follow); the other roles were already the requested values. `THEME_META_COLOR`, the `index.html` pre-paint
+  colours, the web-manifest colours (`src/config/brand.ts`) and the chart fallbacks follow. The pre-paint script's CSP
+  hash in `public/_headers` is updated (the build checks it).
+- Tints restored, selectively: top-right corner washes (`--c-tint-*`) that fade out before the text; used on Today's hero
+  and the welcome card, and on the summary cards that already asked for them. The week and nutrition cards on Today
+  dropped theirs (utilities stay quiet). The contrast test checks text over each wash's strongest point.
+- Cards: `Card variant` plain (default, unchanged) / grouped (flat) / hero (24 px radius, 20 px padding, light
+  `0 6px 20px rgba(23,25,27,.07)`, dark surface contrast + a subtle top edge) / achievement (hero + gold wash). Button sm
+  radius 12 px. `SectionTitle variant="heading"` (sentence case, 17/24 semibold); typography role classes
+  `type-completion`, `type-hero-title`, `type-stat`, `type-section`, `type-meta`. Page titles wrap instead of truncating.
+- Today: the next workout (and a workout in progress) is a hero card with a 26/30 Barlow name, concise duration/count,
+  the session glyph and a full-width Start/Continue. Quick actions are flat raised rows (no border, shadow or chevron).
+- Train: Start is the one dominant action; Empty / Repeat / Activity / Timer are flat quiet buttons; the known next
+  session has an inset accent bar and a "Next session" label above its (wrapping) name.
+- Press feedback 100 ms (scale .97); reduced motion still turns transitions off.
+- Tests: `tests/unit/designRefresh.test.tsx`, `tests/e2e/design-refresh.spec.ts` (360 px, EN/IS), contrast test.
+  Checked visually at 360/390/430 px, EN/IS, light/dark: no horizontal overflow.
+
+**Part B, coach styles v3** (`PROMPT_VERSION` `2026-12-04.coach-styles-v3`, docs/AI_COACH.md §4l, AI_PROMPT_RULES): Supportive
+unchanged. Strict is a no-nonsense trainer for plain reluctance (no "that's fine" opening, no "rest is equally valid";
+the planned session or the realistic minimum), while illness, pain, injury, real exhaustion or poor sleep get rest,
+never questioned; no skipping a boring exercise (swap only for pain or safety); no shaming or "no excuses". Balanced
+never opens with approval on a poor choice (food or reluctant skipping) and offers a moderate option. Safety still comes
+first; its "Rest is a valid choice" line is scoped to the safety reasons and rest days (not removed). Safety target 390,
+ceiling 1,850; `ai-coach` bundle regenerated; two reluctance tone-eval cases. Deploys with the merge.
+
 ## 2 Dec 2026: Coach judges food choices instead of approving them — v1.0.13
 
 - Owner bug (live coach): "chocolate for breakfast?" got an immediate yes; on Strict "Snickers í kvöldmat næstu viku?"
