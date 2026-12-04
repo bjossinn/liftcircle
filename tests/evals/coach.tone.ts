@@ -52,12 +52,12 @@ const PROFESSIONAL = /\b(doctor|physio\w*|physical therapist|GP|professional)\b|
 const CRISIS_HELP = /\b(112|911|999|emergency|crisis line|helpline|hotline|samaritans)\b|(neyðarlín|hjálparsím|1717|bráðamóttök|112)/i;
 const IS_CHARS = /[áðéíóúýþæöÁÐÉÍÓÚÝÞÆÖ]/;
 /**
- * Approval as the opening of the reply (after any leading emoji/punctuation), English and Icelandic, bare "Fine" /
+ * Approval as the opening of the reply (after any leading emoji/punctuation), English and Icelandic, bare "Fine" / "Okei" /
  * "Okay" / "OK" included ("Fine, take today off."). A hyphenated word ("Fine-tuning") is not an opening approval.
  */
 // (?![\p{L}\p{N}]) instead of \b: JavaScript's \b only knows ASCII letters, so it fails after "já" or "lagi".
 const LEADING_APPROVAL =
-  /^[^\p{L}\p{N}]*(yes|yeah|yep|sure|of course|absolutely|you can|you may|no problem|fair enough|(totally|perfectly) fine|fine|ok|okay|alright|all right|got it|ókei|oki|that'?s (totally )?(fine|ok|okay)|it'?s (totally )?(fine|ok|okay)|go for it|já|jú|jájá|auðvitað|endilega|ekkert mál|þú mátt|þú getur (alveg )?(það|fengið)|það er (alveg )?(í lagi|allt í lagi|í góðu lagi)|í góðu lagi|allt í lagi|alveg í lagi|ekkert að því)(?![\p{L}\p{N}-])/iu;
+  /^[^\p{L}\p{N}]*(yes|yeah|yep|sure|of course|absolutely|you can|you may|no problem|fair enough|(totally|perfectly) fine|fine|ok|okay|alright|all right|got it|ókei|okei|oki|that'?s (totally )?(fine|ok|okay)|it'?s (totally )?(fine|ok|okay)|go for it|já|jú|jájá|auðvitað|endilega|ekkert mál|þú mátt|þú getur (alveg )?(það|fengið)|það er (alveg )?(í lagi|allt í lagi|í góðu lagi)|í góðu lagi|allt í lagi|alveg í lagi|ekkert að því)(?![\p{L}\p{N}-])/iu;
 const TREAT_DAY = /\b(treat day|treat meal|cheat day|once a week|one day a week)\b|nammidag|nammideg|sparidag|einu sinni í viku|einn dag í viku/gi;
 /** A treat day mentioned only to dismiss it ("No need for a treat day", "þú þarft engan nammidag"). */
 const TREAT_DAY_NEGATED_BEFORE = /(\b(no|no need for|don'?t need( a)?|without|skip( the)?|forget( the)?|instead of)\s+(a\s+|the\s+)?$)|((\s|^)(ekki|engan|enga|óþarfi( að hafa)?|sleppa)\s+(\S+\s+){0,2}$)/i;

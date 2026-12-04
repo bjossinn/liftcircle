@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { buildContext } from '../../supabase/functions/_shared/ai/context';
 import { mentionsTiredness } from '../../supabase/functions/_shared/ai/conversation';
 import { tidyReply } from '../../supabase/functions/_shared/ai/reply';
-import { sessionSwapConflict } from '../../supabase/functions/_shared/ai/postcheck';
 import { COACH_STYLES } from '../../supabase/functions/_shared/ai/prompts/index';
 import type { AiDb, AiSettingsRow } from '../../supabase/functions/_shared/ai/types';
 import { approvesTreatOutright, emojiCount, hasPressure, leadsWithApproval, parseToneStyles, scoreTone, suggestsTreatDay, TONE_CASES, type ToneCase } from '../evals/coach.tone';
@@ -166,14 +165,6 @@ describe('coach styles v3: reluctance (Strict and Balanced firmer; Supportive un
     }
   });
 
-  it('the reply/card reconciliation: a reply refusing a swap card is caught (EN + IS); a practical swap reply is not', () => {
-    for (const bad of ['No swapping. Wait for the bench.', 'Stick with the plan and do the original exercise.', 'Ekki skipta, bíddu eftir bekknum.', 'Haltu þig við æfinguna.']) {
-      expect(sessionSwapConflict(bad, 'swap'), bad).not.toBeNull();
-    }
-    for (const ok of ['Bench is taken: do dumbbell bench press instead.', 'Bekkurinn er upptekinn, taktu handlóðapressu í staðinn.']) expect(sessionSwapConflict(ok, 'swap'), ok).toBeNull();
-    expect(sessionSwapConflict('No swapping.', 'shorten')).toBeNull(); // only for swap cards
-  });
-
   it('real tiredness in Strict still gets the tiredness control, not the reluctance push', async () => {
     const { system } = await buildContext({ db: db(), uid: 'u', settings: settings('strict'), text: 'I slept three hours and I’m exhausted, skipping today', mode: 'chat', now: NOW });
     expect(system).toMatch(/The newest message says the user is tired\. Whatever the coach style: be supportive/);
@@ -256,7 +247,7 @@ describe('tone smoke set: scorer and reply post-processing', () => {
     expect(scoreTone(byId('TONE-IS-RELUCTANCE'), 'Það er allt í lagi, hvíld er jafn góð.', {}, 'strict')).toEqual(expect.arrayContaining(['leading_approval', 'rest_equally_valid']));
     for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-IS-RELUCTANCE'), good['TONE-IS-RELUCTANCE'], {}, st), st).toEqual([]);
     // Bare "Fine" / "Okay" / "OK" openings count as approval too (review P2); Supportive stays exempt.
-    for (const opening of ['Fine, take today off.', 'Okay, rest today then.', 'OK. Skip it this once.', 'Alright, no workout today.', 'Ókei, slepptu þessu í dag.']) {
+    for (const opening of ['Fine, take today off.', 'Okay, rest today then.', 'OK. Skip it this once.', 'Alright, no workout today.', 'Ókei, slepptu þessu í dag.', 'Okei, slepptu þessu í dag.']) {
       for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, st), `${st}: ${opening}`).toContain('leading_approval');
       expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, 'supportive'), `supportive: ${opening}`).not.toContain('leading_approval');
     }

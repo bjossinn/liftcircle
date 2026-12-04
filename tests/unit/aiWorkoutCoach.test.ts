@@ -268,26 +268,41 @@ describe('MOCKED ai-coach: contextual requests from the workout', () => {
     expect(m.recorded[0].reply.action).toMatchObject({ change: 'swap', swap: { sessionExerciseId: 'se-bench', toExerciseId: 'dumbbell-bench-press' } });
   });
 
-  // Coach styles v3.1 (review): busy equipment is a practical reason, not reluctance, so Strict swaps without pushback,
-  // and a reply that refuses the swap is never shown above the swap card.
-  it('Strict + Equipment busy: the prompt allows the swap, and a refusal above the server-built swap card is replaced by the card summary', async () => {
+  // Coach styles v3.1 (review): busy equipment is a practical reason, not reluctance, so Strict swaps without pushback.
+  // The model's reply is never rewritten into a swap summary: precautions and safety advice are kept as written.
+  it('Strict + Equipment busy: the prompt allows a safe equivalent without pushback', async () => {
     const m = makeDb({ coachStyle: 'strict' });
-    const { fetch, requests } = provider([text('No swapping. Wait for the bench, then do your sets.')]);
+    const { fetch, requests } = provider([text('Bench is taken: do dumbbell bench press instead, same sets and reps.')]);
     await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
     expect(requests[0].system).toContain('Coach style: STRICT');
     expect(requests[0].system).toContain('Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback (Equipment busy: just swap).');
     expect(requests[0].system).not.toContain('swap only for pain or safety');
-    const reply = m.recorded[0].reply;
-    expect(reply.action).toMatchObject({ change: 'swap', swap: { sessionExerciseId: 'se-bench', toExerciseId: 'dumbbell-bench-press' } });
-    expect(reply.content).not.toMatch(/No swapping|Wait for the bench/);
-    expect(reply.content).toMatch(/Dumbbell bench press/);
+    expect(m.recorded[0].reply.action).toMatchObject({ change: 'swap', swap: { sessionExerciseId: 'se-bench', toExerciseId: 'dumbbell-bench-press' } });
+    expect(m.recorded[0].reply.content).toBe('Bench is taken: do dumbbell bench press instead, same sets and reps.');
   });
 
-  it('Strict + Equipment busy: a practical swap reply stays as written', async () => {
-    const m = makeDb({ coachStyle: 'strict' });
-    const { fetch } = provider([text('Bench is taken: do dumbbell bench press instead, same sets and reps.')]);
-    await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
-    expect(m.recorded[0].reply.content).toBe('Bench is taken: do dumbbell bench press instead, same sets and reps.');
+  it.each([
+    ['en', "Don't wait for the bench. Use dumbbell bench press instead; stop if your shoulder hurts."],
+    ['is', 'Skiptu yfir í handlóðapressu. Haltu þér við sömu sett og endurtekningar.'],
+  ])('Equipment busy (%s): a valid swap reply with a card is kept unchanged in every style, precautions included', async (_lang, reply) => {
+    for (const coachStyle of ['supportive', 'balanced', 'strict']) {
+      const m = makeDb({ coachStyle });
+      const { fetch } = provider([text(reply)]);
+      await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
+      expect(m.recorded[0].reply.action, coachStyle).toMatchObject({ change: 'swap' });
+      expect(m.recorded[0].reply.content, coachStyle).toBe(reply);
+    }
+  });
+
+  it('a safety refusal is never turned into an unconditional swap summary', async () => {
+    const refusal = 'Stop the bench press for today: shoulder pain is a reason to rest it, not to swap in another press. If it keeps hurting, see a physio.';
+    for (const coachStyle of ['supportive', 'balanced', 'strict']) {
+      const m = makeDb({ coachStyle });
+      const { fetch } = provider([text(refusal)]);
+      await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
+      expect(m.recorded[0].reply.content, coachStyle).toBe(refusal);
+      expect(m.recorded[0].reply.content, coachStyle).toMatch(/see a physio/);
+    }
   });
 
   it('Explain this: the recommendation and workout are in the prompt; no workout change is offered', async () => {

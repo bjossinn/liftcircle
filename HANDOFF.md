@@ -31,8 +31,8 @@ glyphs, the tab bar, safe-area/`--chrome-*` offsets, keyboard handling, 44 px ta
 unchanged. Strict is a no-nonsense trainer for plain reluctance (no "that's fine" opening, no "rest is equally valid";
 the planned session or the realistic minimum), while illness, pain, injury, real exhaustion or poor sleep get rest,
 never questioned; no skipping or swapping an exercise just because it's boring, while busy/unavailable equipment, gear,
-location or time limits get a safe equivalent without pushback (a reply refusing a swap card is replaced by the card
-summary, `sessionSwapConflict`); no shaming or "no excuses". Balanced
+location or time limits get a safe equivalent without pushback (prompt only: the reply is never rewritten into a swap
+summary, so precautions and safety advice stay); no shaming or "no excuses". Balanced
 never opens with approval on a poor choice (food or reluctant skipping) and offers a moderate option. Safety still comes
 first; its "Rest is a valid choice" line is scoped to the safety reasons and rest days (not removed). Safety target 405,
 ceiling 1,850; `ai-coach` bundle regenerated; two reluctance tone-eval cases. Deploys with the merge.

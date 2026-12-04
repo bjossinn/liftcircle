@@ -706,8 +706,8 @@ on Strict, "Ma eg borða snickers i kvöldmatinn næstu viku? Eg nenni ekki að 
 feeling like it isn't a reason and asks for the planned session or the realistic minimum (20 minutes, first two
 exercises). Illness, pain, injury, real exhaustion or poor sleep: rest is the right call, never questioned. No skipping an
 exercise just because it's boring, but busy or unavailable equipment, missing gear, location or time limits get a safe
-equivalent or the shorter version without pushback (Equipment busy: just swap; a reply refusing a swap card is replaced
-by the card summary, `sessionSwapConflict`); no shaming, insults, "no excuses" rhetoric or compensatory
+equivalent or the shorter version without pushback (Equipment busy: just swap; the reply is never rewritten into a swap
+summary, so precautions and safety advice stay); no shaming, insults, "no excuses" rhetoric or compensatory
 exercise. **Balanced** never opens with approval on a poor choice (food, or skipping out of reluctance): clear pushback
 first, then a moderate option (20-minute minimum session; a little chocolate on skyr). Safety still comes first and
 overrides every style; its "Rest is a valid choice" line is scoped to the safety reasons and rest days, so plain

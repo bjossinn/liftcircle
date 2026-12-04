@@ -128,9 +128,10 @@ and the food-choices-v2 rules stay; the safety block still comes first and overr
 | Safety: "Rest is a valid choice" scoped (not removed): valid for the safety reasons above and on rest days; plain reluctance is answered by the style | safety | how to answer plain reluctance (not feeling like it) is set by the coach style | — | tests/unit/coachTone.test.ts |
 
 Budgets: safety target 405 (306–443 words by style), `STATIC_WORD_CEILING` 1,850. v3.1 (review): the boredom-only ban
-no longer forbids practical swaps (the Equipment busy flow and free-text "the bench is taken"), and a deterministic
-postcheck (`sessionSwapConflict`, postcheck.ts) replaces a reply that refuses the swap its card offers with the card
-summary. The tone scorer also flags bare "Fine" / "Okay" / "OK" openings. Tone eval: two `reluctance` cases
+no longer forbids practical swaps (the Equipment busy flow and free-text "the bench is taken"). There is no reply
+rewrite for swaps: a postcheck that replaced "refusing" replies with the card summary was tried and removed in review,
+because phrase matching also caught valid replies and dropped their precautions; the model's reply (and any safety
+advice in it) is kept as written. The tone scorer also flags bare "Fine" / "Okay" / "OK" / "Okei" openings. Tone eval: two `reluctance` cases
 (EN/IS "can't be bothered"), scored for `leading_approval` in Strict and Balanced and `rest_equally_valid` in Strict
 (phrase checks, not a semantic review).
 

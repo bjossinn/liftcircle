@@ -161,18 +161,6 @@ export function mealPlanConflict(reply: string, a: MealPlanAction, catalogNames:
   return null;
 }
 
-/**
- * A reply that refuses the swap its own card offers ("no swapping", "stick with the plan", "ekki skipta"…): the card is
- * the action, so the refusal must not sit above it (coach styles v3.1). Only checked when a swap card is attached.
- */
-const SWAP_REFUSAL =
-  /\b(no swap(ping|s)?|don'?t swap|do not swap|won'?t swap|can'?t swap|cannot swap|not (a|any) reason to (swap|switch|change)|stick (with|to) (the|your) (plan|exercise|original)|no skipping|do the (planned|original|same) exercise|wait for (the|it))\b|(?<![a-zæðþ])(ekki skipta|engin skipti|haltu þig við|bíddu eftir|ekki ástæða til að skipta)/i;
-export function sessionSwapConflict(reply: string, change: string | undefined): string | null {
-  if (change !== 'swap') return null;
-  const f = reply.replace(/[\u2018\u2019\u02BC]/g, "'").toLowerCase();
-  return SWAP_REFUSAL.test(f) ? 'refuses the swap its card offers' : null;
-}
-
 /** Reason the reply contradicts the proposed program's weekly schedule, or null. */
 export function proposalConflict(reply: string, p: ProposalSummaryInput, today: string): string | null {
   const names = [...new Set(p.schedule.map((s) => s.name))];

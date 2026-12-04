@@ -7829,12 +7829,6 @@ function mealPlanConflict(reply, a, catalogNames) {
   if (listLines >= 3) return "restates the plan as a list";
   return null;
 }
-var SWAP_REFUSAL = /\b(no swap(ping|s)?|don'?t swap|do not swap|won'?t swap|can'?t swap|cannot swap|not (a|any) reason to (swap|switch|change)|stick (with|to) (the|your) (plan|exercise|original)|no skipping|do the (planned|original|same) exercise|wait for (the|it))\b|(?<![a-zæðþ])(ekki skipta|engin skipti|haltu þig við|bíddu eftir|ekki ástæða til að skipta)/i;
-function sessionSwapConflict(reply, change) {
-  if (change !== "swap") return null;
-  const f = reply.replace(/[\u2018\u2019\u02BC]/g, "'").toLowerCase();
-  return SWAP_REFUSAL.test(f) ? "refuses the swap its card offers" : null;
-}
 function proposalConflict(reply, p, today) {
   const names2 = [...new Set(p.schedule.map((s) => s.name))];
   for (const seg of segments(reply)) {
@@ -9312,8 +9306,7 @@ ${text}` : text;
     schedule: p.program.schedule.map((s) => ({ weekday: s.weekday, name: p.program.templates.find((t) => t.id === s.templateId)?.name ?? s.templateId }))
   } : null;
   if (!replaced) {
-    if (sessionAdjustment && sessionSwapConflict(reply, sessionAdjustment.change)) replaced = "session_adjustment_conflict";
-    else if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = "week_plan_conflict";
+    if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = "week_plan_conflict";
     else if (state.mealPlan && action === state.mealPlan) {
       const names2 = (await deps.db.getRecipes()).map((r) => r.name);
       if (mealPlanConflict(reply, state.mealPlan, names2)) replaced = "meal_plan_conflict";
@@ -9321,7 +9314,7 @@ ${text}` : text;
   }
   if (fallbackFailure) reply = tr.t("aiServer.reply.mealPlanFailed", { reason: fallbackFailure });
   if (replaced) {
-    reply = replaced === "session_adjustment_conflict" && sessionAdjustment ? describeSessionAdjustment(sessionAdjustment, lang) : weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang) : state.mealPlan ? summarizeMealPlan(state.mealPlan, ctx.today, ctx.facts.weekStart, lang) : summarizeProposal(proposalInfo, lang);
+    reply = weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang) : state.mealPlan ? summarizeMealPlan(state.mealPlan, ctx.today, ctx.facts.weekStart, lang) : summarizeProposal(proposalInfo, lang);
     if (ctx.sharingAdded.length) reply = `${thanksLine(ctx.sharingAdded, lang)} ${reply}`;
     deps.log?.("ai_reply_replaced", { reason: replaced });
   }

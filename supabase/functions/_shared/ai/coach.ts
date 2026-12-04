@@ -41,7 +41,7 @@ import { classifyRequest } from './requestSignals.ts';
 // @ts-ignore see above
 import { mealPlanBlocker } from './dataStatus.ts';
 // @ts-ignore see above
-import { looksLikeFullRecipe, mealPlanConflict, proposalConflict, sessionSwapConflict, summarizeMealPlan, summarizeProposal, summarizeRecipes, summarizeWeekPlan, weekPlanConflict } from './postcheck.ts';
+import { looksLikeFullRecipe, mealPlanConflict, proposalConflict, summarizeMealPlan, summarizeProposal, summarizeRecipes, summarizeWeekPlan, weekPlanConflict } from './postcheck.ts';
 
 export interface CoachDeps {
   db: AiDb;
@@ -674,8 +674,7 @@ async function answer(a: Answering): Promise<CoachResult> {
       }
     : null;
   if (!replaced) {
-    if (sessionAdjustment && sessionSwapConflict(reply, sessionAdjustment.change)) replaced = 'session_adjustment_conflict';
-    else if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = 'week_plan_conflict';
+    if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = 'week_plan_conflict';
     else if (state.mealPlan && action === state.mealPlan) {
       const names = (await deps.db.getRecipes()).map((r) => r.name);
       if (mealPlanConflict(reply, state.mealPlan, names)) replaced = 'meal_plan_conflict';
@@ -684,8 +683,7 @@ async function answer(a: Answering): Promise<CoachResult> {
   if (fallbackFailure) reply = tr.t('aiServer.reply.mealPlanFailed', { reason: fallbackFailure });
   if (replaced) {
     reply =
-      replaced === 'session_adjustment_conflict' && sessionAdjustment ? describeSessionAdjustment(sessionAdjustment, lang)
-      : weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang)
+      weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang)
         : state.mealPlan ? summarizeMealPlan(state.mealPlan, ctx.today, ctx.facts.weekStart, lang)
           : summarizeProposal(proposalInfo!, lang);
     // Keep the acknowledgement the prompt asked for when sharing just changed.
