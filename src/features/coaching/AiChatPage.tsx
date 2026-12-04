@@ -19,7 +19,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowDown, ArrowUpRight, ClipboardCheck, CloudOff, Dumbbell, Info, Loader2, MoreVertical, Pause, Play, Plus, RotateCcw, SendHorizontal, Settings2, Sparkles, Square, Trash2, Lightbulb, Pencil, AlertTriangle, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, ChevronRight, ClipboardCheck, CloudOff, Dumbbell, Info, Loader2, MoreVertical, Pause, Play, Plus, RotateCcw, SendHorizontal, Settings2, Sparkles, Square, Trash2, Lightbulb, Pencil, AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, ConfirmDialog, IconButton, ListRow, Notice, Sheet, Spinner, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { aiApi, type AiChatMessage, type SendResult, type StreamPhase } from '@/backend/ai';
@@ -838,7 +838,7 @@ function Chat({
                 // Transient preview of the finished answer: plain text, no links, cards or badges, not announced chunk by
                 // chunk (the status line and the completion notice are).
                 <li className="max-w-[92%]" data-testid="ai-reply-preview">
-                  <div className="rounded-2xl rounded-tl-md bg-surface border border-line px-3.5 py-2.5 text-[15px] whitespace-pre-wrap break-words">
+                  <div className={cx(COACH_BUBBLE, 'whitespace-pre-wrap break-words')}>
                     {previewText(live.preview)}
                   </div>
                 </li>
@@ -853,7 +853,8 @@ function Chat({
       <div
         data-testid="ai-composer-region"
         className={cx(
-          'sticky z-30 bg-bg/95 backdrop-blur border-t border-line px-3 pt-2',
+          // Calm composer: no hard rule above it, just the page colour; the field itself carries the edge.
+          'sticky z-30 bg-bg/95 backdrop-blur px-3 pt-2 shadow-[0_-1px_0_var(--c-border)]',
           embedded ? 'bottom-[max(var(--chrome-tabbar),var(--keyboard-inset))]' : 'bottom-[var(--keyboard-inset)]',
           !embedded && !keyboardOpen ? 'pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-2',
         )}
@@ -967,9 +968,11 @@ function Chat({
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
             }}
             aria-describedby={describedBy}
-            className="flex-1 min-h-11 max-h-40 rounded-xl bg-field border border-line-input px-3 py-2.5 text-[16px] text-ink placeholder:text-faint focus:border-accent resize-none"
+            data-testid="ai-composer"
+            className="flex-1 min-h-11 max-h-40 rounded-[22px] bg-surface border border-line-input px-4 py-2.5 text-[16px] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color,box-shadow] duration-150"
           />
-          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend && 'ember-fill')}>
+          {/* Send is the one coral action (charcoal icon); it stays quiet until there is something to send. */}
+          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend && 'ember-fill')} data-testid="ai-send">
             <SendHorizontal className="size-5" />
           </IconButton>
         </form>
@@ -1123,7 +1126,7 @@ function WelcomeMessage({
     // One short welcome bubble (no avatar/name/badge row and no disclaimer footer: the advice disclosure is in the first-run
     // consent and AI Settings; the header carries the AI identity).
     <article aria-label={t('ai.chat.welcomeLabel')} className="max-w-[92%] mb-4">
-      <div className="rounded-2xl rounded-tl-md bg-surface border border-line px-3.5 py-2.5 text-[15px] space-y-1.5">
+      <div className={cx(COACH_BUBBLE, 'space-y-1.5')}>
         <p className="font-medium">{w.greeting}</p>
         {w.lines.map((l, i) => (
           <p key={i}>{l}</p>
@@ -1141,6 +1144,13 @@ function safeRecord(sessions: WorkoutSession[], byId: Map<ID, Exercise>, unit: W
     return null;
   }
 }
+
+/**
+ * Chat bubbles (design refresh 3): body text 16/24. The coach speaks from a plain card on the left; the person's own
+ * messages are a borderless soft-coral bubble on the right, so the two never read alike in either theme.
+ */
+const COACH_BUBBLE = 'rounded-[20px] rounded-tl-md bg-surface border border-line card-shadow px-4 py-3 text-[16px] leading-6';
+const USER_BUBBLE = 'rounded-[20px] rounded-br-md px-4 py-2.5 text-[16px] leading-6 text-ink';
 
 /** Grounding chips; replies stored before 0.7.0 said "1 recent workouts". */
 export function groundingLabel(g: string): string {
@@ -1179,10 +1189,13 @@ function MessageItem({
   if (m.role === 'user') {
     const reason = pendingErrorText(pending?.error);
     return (
-      <li className="flex justify-end">
+      <li className="flex justify-end msg-in">
         <div className="max-w-[85%] flex flex-col items-end">
           <span className="sr-only">{t('ai.chat.you')}</span>
-          <div className={cx('rounded-2xl rounded-br-md px-3.5 py-2.5 whitespace-pre-wrap break-words text-[15px]', pending?.status === 'failed' ? 'bg-surface-2 border border-danger/40' : 'bg-accent-soft border border-accent/30')}>
+          <div
+            data-testid="ai-user-bubble"
+            className={cx(USER_BUBBLE, 'whitespace-pre-wrap break-words', pending?.status === 'failed' ? 'bg-surface-2 border border-danger/50' : 'bg-accent-soft border border-transparent')}
+          >
             {m.content}
           </div>
           {pending?.status === 'sending' && !sending && (
@@ -1219,10 +1232,10 @@ function MessageItem({
   const lang = detectLang(m.content) ?? 'en';
   const body = extractOpenLinks(humanizeDates(m.content, week.today, week.weekStart, lang), appFeatures());
   return (
-    <li>
+    <li className="msg-in">
       {/* No repeated avatar/name/badge row: the article's label identifies the assistant for screen readers. */}
       <article aria-label={t('ai.chat.messageLabel')} className="max-w-[92%]">
-        <div className="rounded-2xl rounded-tl-md bg-surface border border-line px-3.5 py-2.5 text-[15px]" data-testid="ai-message-body">
+        <div className={COACH_BUBBLE} data-testid="ai-message-body">
           <Markdown text={body.text} />
         </div>
         {body.links.length > 0 && (
@@ -1243,19 +1256,24 @@ function MessageItem({
         {m.proposalId && (
           <Link
             to={`/coaching/ai/proposals?id=${encodeURIComponent(m.proposalId)}`}
-            className="mt-2 flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent-soft px-3.5 py-3 min-h-14 hover:bg-surface-2"
+            data-card="hero"
+            data-testid="ai-proposal-card"
+            className="mt-2 flex items-center gap-3 rounded-3xl bg-surface border border-line hero-shadow tint-accent p-4 min-h-16 pressable hover:border-line-input"
           >
-            <Sparkles className="size-5 text-accent shrink-0 mt-0.5" aria-hidden />
+            <span className="size-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0" aria-hidden>
+              <Sparkles className="size-5" />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-[15px]">
+              <span className="block font-semibold text-[16px] leading-6">
                 {proposal && !proposal.baseProgramId && proposal.target !== 'for_coach_review' ? t('ai.chat.addProgramReview') : t('ai.chat.changeProgramReview')}
               </span>
-              <span className="block text-xs text-muted mt-0.5">
+              <span className="block text-[13px] leading-[18px] text-muted mt-0.5 break-words">
                 {proposal
                   ? `${proposal.program.name}${proposal.changeSummary[0] ? ` · ${proposal.changeSummary[0]}` : ''}`
                   : t('ai.chat.proposalPlaceholder')}
               </span>
             </span>
+            <ChevronRight className="size-5 text-muted shrink-0" aria-hidden />
           </Link>
         )}
         {onDetails && (

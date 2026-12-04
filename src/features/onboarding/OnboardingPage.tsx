@@ -276,7 +276,8 @@ export default function OnboardingPage() {
       <ShellBannerSlot />
 
       <div className="flex-1 px-4 pb-[calc(var(--chrome-bottom)+1rem)]">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight mt-4 mb-4 focus:outline-none">
+        {/* Barlow headings give each step some personality; long (Icelandic) questions wrap, never shrink. */}
+        <h1 ref={headingRef} tabIndex={-1} className="font-display text-[28px] leading-8 mt-4 mb-4 break-words focus:outline-none" data-testid="onboarding-heading">
           {step === 'welcome' ? t('onboarding.welcomeHeading') : stepTitle(step)}
         </h1>
         {hasErrors && (
@@ -284,7 +285,12 @@ export default function OnboardingPage() {
             {tp('onboarding.fixField', Object.keys(errors).length)}
           </Notice>
         )}
-        {Comp && <Comp {...stepProps} />}
+        {/* Each step settles in (180 ms, no layout change); the step components and handlers are the same as before. */}
+        {Comp && (
+          <div key={step} className="msg-in">
+            <Comp {...stepProps} />
+          </div>
+        )}
         {isResult && suggestion && (
           <ResultStep
             d={draft}

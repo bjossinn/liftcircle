@@ -3,6 +3,31 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 4 Dec 2026: Design refresh PR 3 (coach chat, exercises, nutrition, onboarding, settings, motion) — v1.0.16
+
+The last part of the design plan. Reuses PR 1's tokens and Card variants and PR 2's motion conventions. No change to
+behaviour, data logic, handlers, onboarding steps or the ai-coach Edge Function; no new i18n keys.
+- Coach chat (`AiChatPage.tsx`): coach replies sit on a surface bubble (tail top-left), the user's on accent-soft
+  (tail bottom-right; failed sends keep the danger border); both 16/24. New messages fade in (`.msg-in`, 180 ms).
+  The composer is calmer: hairline top instead of a border, a 22 px-radius field, and the send button turns ember only
+  when there is something to send. Action cards (session adjustment, week plan, meal plan) are grouped cards with an
+  accent-soft icon chip and a full-size (44 px) coral primary with the #17191B label; the plan proposal link is a hero card.
+- Exercises: library rows have 16 px semibold names and 13 px muscle/equipment metadata on up to two lines; the favourite
+  star is gold. Detail: a hero card with the glyph tile and a 28/32 Barlow name that wraps, then primary muscles and
+  equipment as a readable list (moved out of "Details"). Accent is kept for actions; the load note is neutral.
+- Nutrition (`MacroProgress`): protein leads — a 28 px tabular figure on the Today card, 17 px on the full page —
+  calories follow at body size; remaining lines 13 px. Display order only.
+- Onboarding: the welcome step is a hero card (brand moment + lead); step headings are 28/32 Barlow; option titles
+  16 px; option cards have press feedback and the check settles in (`.set-pop`); steps cross-fade with `.msg-in`.
+- Settings and Profile: grouped (flat) cards, 64 px index rows with a neutral icon chip, 13 px muted subtitles
+  (`ListRow` too), group headings 24 px Barlow.
+- Motion: one 120–220 ms range (`.pressable` now 120 ms; new `.ease-ui` 150 ms for row hovers and checks), except the
+  documented 1 s rest ring and 900 ms record reveal; the global reduced-motion rule turns all of it off.
+- Fix (PR 2 review P3): the logger's RIR field uses the shared completed-row class, so completed RIR values are quiet too.
+- Tests: `tests/unit/designRefresh3.test.tsx` (incl. a completed row with `showRir: true` and a styles.css duration
+  audit), updated AI card / chat / onboarding unit tests, `tests/e2e/design-refresh-3.spec.ts` (360/390/430 px, EN/IS,
+  light/dark, long Icelandic names, reduced motion).
+
 ## 4 Dec 2026: Design refresh PR 2 (workout logger, summary, Progress) — v1.0.15
 
 Builds on PR 1's tokens, typography roles and Card variants. No change to finishing, drafts, discomfort, the timer,

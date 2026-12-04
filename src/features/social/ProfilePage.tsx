@@ -55,17 +55,18 @@ export function ProfileShortcuts() {
     { to: '/settings', icon: Settings, title: t('profile.settings'), subtitle: t('profile.settingsHelp') },
   ];
   return (
-    <nav aria-label={t('profile.shortcuts')} className="mb-4 rounded-2xl border border-line bg-surface card-shadow overflow-hidden">
+    // Grouped card (flat), quiet neutral icon chips: these are navigation rows, not primary actions.
+    <nav aria-label={t('profile.shortcuts')} className="mb-4 rounded-2xl border border-line bg-surface overflow-hidden" data-card="grouped">
       <ul className="divide-y divide-line">
         {items.map((it) => (
           <li key={it.to}>
-            <Link to={it.to} className="flex items-center gap-3 px-4 min-h-14 py-2 hover:bg-surface-2">
-              <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
+            <Link to={it.to} className="flex items-center gap-3 px-4 min-h-16 py-2.5 hover:bg-surface-2 ease-ui">
+              <span className="size-9 rounded-xl bg-surface-2 text-muted flex items-center justify-center shrink-0">
                 <it.icon className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{it.title}</span>
-                <span className="block text-xs text-muted truncate">{it.subtitle}</span>
+                <span className="block text-[16px] leading-[22px] font-medium">{it.title}</span>
+                <span className="block text-[13px] leading-[18px] text-muted truncate">{it.subtitle}</span>
               </span>
               <ChevronRight className="size-4 text-faint" aria-hidden />
             </Link>

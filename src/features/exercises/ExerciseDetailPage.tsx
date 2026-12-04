@@ -140,15 +140,24 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
             </IconButton>
           )}
           <IconButton label={isFav ? t('exercise.detail.remove_from_favourites') : t('exercise.detail.add_to_favourites')} aria-pressed={isFav} onClick={toggleFav}>
-            <Star className={isFav ? 'size-6 fill-current text-accent' : 'size-6'} />
+            <Star className={isFav ? 'size-6 fill-current text-celebrate' : 'size-6'} />
           </IconButton>
         </>
       }
     >
-      {/* Name first, with the normal 44 px glyph tile; the illustration and cues follow; the rest is under Exercise details. */}
-      <Card className="p-4 flex items-center gap-3">
-        <ExerciseGlyphTile glyph={exerciseGlyphKey(ex)} pattern={ex.pattern} />
-        <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight leading-tight">{name}</h1>
+      {/* Name first (Barlow 28/32, wraps), then what it trains and needs in plain readable text; the illustration and cues
+          follow; the rest is under Exercise details. */}
+      <Card variant="hero" data-testid="exercise-hero">
+        <div className="flex items-start gap-3">
+          <ExerciseGlyphTile glyph={exerciseGlyphKey(ex)} pattern={ex.pattern} />
+          <h1 className="min-w-0 flex-1 font-display text-[28px] leading-8 break-words" data-testid="exercise-name">
+            {name}
+          </h1>
+        </div>
+        <dl className="mt-3 grid grid-cols-1 gap-2 text-[15px] leading-[22px]" data-testid="exercise-meta">
+          <MetaRow label={t('workout.custom.primaryMuscles')} value={ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />
+          {ex.equipment.length > 0 && <MetaRow label={t('workout.custom.equipment')} value={ex.equipment.map((q) => EQUIPMENT_LABELS[q]).join(', ')} />}
+        </dl>
       </Card>
 
       {/* Image + technique cues; renders nothing for custom exercises (the glyph above stays). */}
@@ -158,20 +167,19 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
         <details className="group" data-testid="exercise-details">
           <summary className="flex items-center gap-2 min-h-12 px-4 cursor-pointer select-none font-semibold list-none [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{t('exercise.detail.details')}</span>
-            <ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+            <ChevronDown className="size-5 text-muted ease-ui group-open:rotate-180" aria-hidden />
           </summary>
           <div className="px-4 pb-4">
             {aliases.length > 0 && <p className="text-sm text-muted">{t('exercise.detail.also_called', { names: listText(aliases, language) })}</p>}
             <div className="mt-2 mb-3 flex flex-wrap gap-1.5">
-              <Badge tone="accent">{PATTERN_LABELS[ex.pattern]}</Badge>
+              <Badge>{PATTERN_LABELS[ex.pattern]}</Badge>
               <Badge>{CATEGORY_LABELS[ex.category]}</Badge>
               {isCustom && <Badge tone="info">{t('exercise.customBadge')}</Badge>}
               {ex.mainLift && <Badge>{t('exercise.detail.main_lift')}</Badge>}
             </div>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-              <Fact label={t('workout.custom.primaryMuscles')} value={ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />
+            {/* Primary muscles and equipment are in the hero above; the remaining facts live here. */}
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-[15px] leading-[22px]">
               {ex.secondaryMuscles.length > 0 && <Fact label={t('exercise.detail.secondary_muscles')} value={ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]).join(', ')} />}
-              <Fact label={t('workout.custom.equipment')} value={ex.equipment.map((q) => EQUIPMENT_LABELS[q]).join(', ')} />
               {!isCustom && <Fact label={t('exercise.detail.difficulty')} value={DIFFICULTY_LABELS[ex.difficulty]} />}
               <Fact label={t('workout.custom.tracking')} value={TRACKING_LABELS[ex.tracking]} />
               {ex.load !== 'none' && <Fact label={t('exercise.detail.load')} value={loadLabel} />}
@@ -184,8 +192,8 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
 
       {/* How to log the load stays visible (it changes what you enter). */}
       {note && (
-        <div className="mt-3 flex gap-2.5 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-sm">
-          <Info className="size-4 mt-0.5 shrink-0 text-accent" aria-hidden />
+        <div className="mt-3 flex gap-2.5 rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-[15px] leading-[22px]" data-testid="exercise-load-note">
+          <Info className="size-4 mt-1 shrink-0 text-accent-2" aria-hidden />
           <p>{note}</p>
         </div>
       )}
@@ -213,7 +221,7 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
           <ul className="divide-y divide-line">
             {history.map((h) => (
               <li key={h.sessionId}>
-                <Link to={`/train/history/${encodeURIComponent(h.sessionId)}`} className="flex items-start gap-3 px-4 py-3 min-h-14 hover:bg-surface-2 transition-colors">
+                <Link to={`/train/history/${encodeURIComponent(h.sessionId)}`} className="flex items-start gap-3 px-4 py-3 min-h-14 hover:bg-surface-2 ease-ui">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[15px] font-medium">{formatDate(h.date)}</span>
@@ -247,14 +255,14 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
       {(subs.length > 0 || similar.length > 0) && (
         <>
           <SectionTitle>{subs.length ? t('exercise.detail.substitutions') : t('exercise.detail.similar_exercises')}</SectionTitle>
-          <p className="px-1 -mt-1 mb-2 text-xs text-muted">
+          <p className="px-1 -mt-1 mb-2 text-[13px] text-muted">
             {subs.length
               ? t('exercise.detail.swap_in_one_of_these_if')
               : t('exercise.detail.other_x_movements_from_the_library', { pattern: language === 'en' ? patternLabel.toLowerCase() : patternLabel })}
           </p>
           {hiddenSubs > 0 && fittingSubs.length > 0 && (
             // A separate 44 px action below the explanatory text.
-            <button className={cx(ACTION_LINK, 'text-accent px-1 -mt-1 mb-2 text-sm')} aria-pressed={showAllSubs} onClick={() => setShowAllSubs((v) => !v)}>
+            <button className={cx(ACTION_LINK, 'px-1 -mt-1 mb-2 text-sm')} aria-pressed={showAllSubs} onClick={() => setShowAllSubs((v) => !v)}>
               {showAllSubs ? t('exercise.detail.only_ones_that_fit_your_setup') : t('exercise.detail.show_all_exercises_x_more', { count: hiddenSubs })}
             </button>
           )}
@@ -304,10 +312,20 @@ function Detail({ ex, back }: { ex: Exercise; back: ReactNode }) {
   );
 }
 
+/** Hero metadata row: label above the value, both readable (13 / 15 px). */
+function MetaRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] leading-[18px] text-muted">{label}</dt>
+      <dd className="text-ink font-medium break-words">{value}</dd>
+    </div>
+  );
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
+      <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="mt-0.5 text-ink">{value}</dd>
     </div>
   );

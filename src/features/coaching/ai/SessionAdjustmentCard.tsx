@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowRight, Timer, Repeat, Undo2 } from 'lucide-react';
-import { Badge, Button, Notice } from '@/components/ui';
+import { Badge, Button, Notice, Card } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { trackAiAction } from '@/analytics/analytics';
 import type { LiftDb } from '@/db/db';
@@ -65,10 +65,12 @@ export function SessionAdjustmentCard({ action, db }: { action: SessionAdjustmen
   }
 
   return (
-    <section aria-label={t('aiCard.session.title')} className="mt-2 rounded-2xl border border-accent/40 bg-accent-soft px-3.5 py-3">
-      <div className="flex items-center gap-2 mb-1.5">
-        {swap ? <Repeat className="size-5 text-accent shrink-0" aria-hidden /> : <Timer className="size-5 text-accent shrink-0" aria-hidden />}
-        <h3 className="font-semibold text-[15px] flex-1">{swap ? t('aiCard.session.swap') : action.minutes ? t('aiCard.session.shorterMinutes', { minutes: action.minutes }) : t('aiCard.session.shorten')}</h3>
+    <Card as="section" variant="grouped" aria-label={t('aiCard.session.title')} className="mt-2 px-4 py-3.5 msg-in" data-testid="ai-action-card">
+      <div className="flex items-center gap-2.5 mb-2">
+        <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+          {swap ? <Repeat /> : <Timer />}
+        </span>
+        <h3 className="font-semibold text-[16px] leading-6 flex-1 min-w-0 break-words">{swap ? t('aiCard.session.swap') : action.minutes ? t('aiCard.session.shorterMinutes', { minutes: action.minutes }) : t('aiCard.session.shorten')}</h3>
         {applied && <Badge tone="info">{t('ai.proposal.status.accepted')}</Badge>}
       </div>
       {session && <p className="text-xs text-muted mb-1">{session.name}</p>}
@@ -88,7 +90,7 @@ export function SessionAdjustmentCard({ action, db }: { action: SessionAdjustmen
         {applied ? (
           <>
             {!blocker && (
-              <Button size="sm" variant="primary" icon={<ArrowRight className="size-4" />} onClick={() => nav(`/train/session/${action.sessionId}`)}>
+              <Button variant="primary" icon={<ArrowRight className="size-4" />} onClick={() => nav(`/train/session/${action.sessionId}`)}>
                 {t('aiCard.session.back')}
               </Button>
             )}
@@ -99,11 +101,11 @@ export function SessionAdjustmentCard({ action, db }: { action: SessionAdjustmen
         ) : blocker ? (
           <Notice className="w-full text-xs">{blocker}</Notice>
         ) : (
-          <Button size="sm" variant="primary" loading={busy} disabled={session === undefined || recs === undefined} onClick={() => void apply()}>
+          <Button variant="primary" loading={busy} disabled={session === undefined || recs === undefined} onClick={() => void apply()}>
             {t('aiCard.session.apply')}
           </Button>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

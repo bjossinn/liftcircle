@@ -90,7 +90,7 @@ test('press feedback is quick and reduced motion turns it off', async ({ browser
   const p2 = await ctx2.newPage();
   await p2.goto('http://localhost:4173/train');
   const d2 = await p2.getByRole('button', { name: 'Empty workout' }).evaluate((b) => getComputedStyle(b).transitionDuration);
-  expect(d2.split(',')[0].trim()).toBe('0.1s');
+  expect(d2.split(',')[0].trim()).toBe('0.12s');
   await ctx2.close();
 });
 

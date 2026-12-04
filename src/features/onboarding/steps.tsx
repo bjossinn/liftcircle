@@ -4,7 +4,7 @@
  */
 import { useId, type ReactNode } from 'react';
 import { Check, Info } from 'lucide-react';
-import { Badge, ChipGroup, Field, Notice, Segmented, Select, cx } from '@/components/ui';
+import { Badge, Card, ChipGroup, Field, Notice, Segmented, Select, cx } from '@/components/ui';
 import { EQUIPMENT_LABELS, LIMITATION_LABELS } from '@/data/exerciseMeta';
 import { WEEK_ORDER } from '@/domain/program/generator';
 import { availableDayCount, effectiveLiftingDays, resolveSplit } from '@/domain/program/splits';
@@ -32,16 +32,17 @@ export function OptionCard({ selected, onClick, title, body, role = 'radio' }: {
       aria-checked={selected}
       onClick={onClick}
       className={cx(
-        'w-full text-left rounded-2xl border px-4 py-3 min-h-14 transition-colors flex items-start gap-3',
+        // Press settles (pressable, 100 ms); the selection's colours change in the same short transition.
+        'pressable w-full text-left rounded-2xl border px-4 py-3.5 min-h-14 flex items-start gap-3',
         selected ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-surface-2',
       )}
     >
-      <span className={cx('mt-0.5 size-5 shrink-0 rounded-full border flex items-center justify-center', selected ? 'bg-ember border-edge text-accent-ink' : 'border-line')}>
-        {selected && <Check className="size-4" aria-hidden />}
+      <span className={cx('mt-0.5 size-5 shrink-0 rounded-full border flex items-center justify-center ease-ui', selected ? 'bg-ember border-edge text-accent-ink' : 'border-line-input')}>
+        {selected && <Check className="size-4 set-pop" aria-hidden />}
       </span>
       <span className="min-w-0">
-        <span className="block font-medium">{title}</span>
-        {body && <span className="block text-sm text-muted mt-0.5">{body}</span>}
+        <span className="block text-[16px] leading-6 font-semibold break-words" data-option-title>{title}</span>
+        {body && <span className="block text-[14px] leading-5 text-muted mt-0.5">{body}</span>}
       </span>
     </button>
   );
@@ -131,9 +132,12 @@ export function WelcomeStep({ d, setDraft }: StepProps) {
   const { t } = useT();
   return (
     <div className="flex flex-col gap-4">
-      <BrandMoment />
-      <p className="text-[15px] font-medium">{t('onboarding.welcome.lead')}</p>
-      <p className="text-muted -mt-2">{t('onboarding.welcome.description')}</p>
+      {/* The first impression: a hero card with the brand, the promise and what happens next. */}
+      <Card variant="hero" tint="accent" data-testid="onboarding-welcome-hero">
+        <BrandMoment />
+        <p className="text-[17px] leading-6 font-semibold mt-4">{t('onboarding.welcome.lead')}</p>
+        <p className="text-[15px] leading-[22px] text-muted mt-1">{t('onboarding.welcome.description')}</p>
+      </Card>
       <OptionCard
         selected={d.mode === 'plan'}
         onClick={() => setDraft((x) => ({ ...x, mode: 'plan' }))}

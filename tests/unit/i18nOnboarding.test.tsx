@@ -87,7 +87,7 @@ const button = (label: string) => {
   return b;
 };
 const option = (title: string) => {
-  const b = [...el!.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((x) => x.querySelector('.font-medium')?.textContent === title);
+  const b = [...el!.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((x) => x.querySelector('[data-option-title]')?.textContent === title);
   if (!b) throw new Error(`no option ${title}`);
   return b;
 };

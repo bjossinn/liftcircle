@@ -1159,7 +1159,7 @@ export function SetRow(props: {
         </div>
         {props.showRir && ex?.tracking !== 'duration' && (
           <div role="cell" className="w-14">
-            <DraftNumberField ariaLabel={t('workout.setRirAria', { label: props.label })} value={set.rir ?? null} decimals={false} max={10} draftKey={key('rir')} setId={set.id} error={errors?.rir} onCommit={(v) => props.onChange({ rir: v })} inputClassName="min-h-11 px-1" />
+            <DraftNumberField ariaLabel={t('workout.setRirAria', { label: props.label })} value={set.rir ?? null} decimals={false} max={10} draftKey={key('rir')} setId={set.id} error={errors?.rir} onCommit={(v) => props.onChange({ rir: v })} inputClassName={cls} />
           </div>
         )}
         <div role="cell" className="w-12 flex justify-center">

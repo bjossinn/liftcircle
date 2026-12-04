@@ -568,7 +568,7 @@ export function ListRow({ title, subtitle, left, right, onClick, href, className
       {left && <div className="shrink-0">{left}</div>}
       <div className="min-w-0 flex-1 text-left">
         <div className="text-[15px] font-medium truncate">{title}</div>
-        {subtitle && <div className="text-xs text-muted truncate mt-0.5">{subtitle}</div>}
+        {subtitle && <div className="text-[13px] leading-[18px] text-muted truncate mt-0.5">{subtitle}</div>}
       </div>
       {right && <div className="shrink-0 text-muted">{right}</div>}
     </>

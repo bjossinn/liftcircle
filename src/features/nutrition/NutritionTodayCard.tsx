@@ -23,8 +23,8 @@ export function NutritionTodayCard() {
   return (
     <Card as="section" className="p-4" aria-labelledby="today-nutrition">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 id="today-nutrition" className="flex items-center gap-2 font-semibold">
-          <Utensils className="size-4 text-accent" aria-hidden /> {tr('today.nutrition')}
+        <h2 id="today-nutrition" className="flex items-center gap-2 type-section">
+          <Utensils className="size-4 text-muted" aria-hidden /> {tr('today.nutrition')}
         </h2>
         <Link to="/nutrition" className="inline-flex items-center gap-0.5 text-sm text-muted hover:text-ink min-h-11 min-w-11 px-1">
           {tr('today.nutritionDetails')} <ChevronRight className="size-4" aria-hidden />
@@ -35,7 +35,7 @@ export function NutritionTodayCard() {
       ) : hasTargets ? (
         <MacroProgress totals={totals} targets={t} compact />
       ) : (
-        <p className="text-sm text-muted">
+        <p className="text-[15px] leading-[22px] text-muted">
           {totals.entries
             ? tr(totals.missing.kcal ? 'today.nutritionLoggedMinimum' : 'today.nutritionLogged', { kcal: totals.kcal, protein: displayMacro(totals.protein, 'protein') })
             : tr('today.nutritionEmpty')}
@@ -43,7 +43,7 @@ export function NutritionTodayCard() {
       )}
       <Link
         to={`/nutrition/log?date=${today}`}
-        className="mt-3 inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-surface-2 border border-line text-[15px] hover:bg-surface-3"
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-surface-2 border border-line text-[15px] font-medium hover:bg-surface-3 pressable"
       >
         <Plus className="size-4" aria-hidden /> {tr('today.logFood')}
       </Link>

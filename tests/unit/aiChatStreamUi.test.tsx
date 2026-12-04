@@ -166,6 +166,20 @@ describe('streaming status line and preview', () => {
     expect(el!.querySelector('[data-testid="ai-status-line"]')).toBeNull();
     expect(text()).toContain('Rest today. Sleep comes first.');
     expect(button('Open Settings')).toBeTruthy(); // the link becomes a button only on the final reply
+    // Design refresh 3: the two voices never look alike. The person's bubble is soft coral on the right; the coach's is
+    // a plain card on the left; both 16/24. Send is the one coral control.
+    const mine = el!.querySelector('[data-testid="ai-user-bubble"]')!;
+    const coach = el!.querySelector('[data-testid="ai-message-body"]')!;
+    expect(mine.className).toContain('bg-accent-soft');
+    expect(mine.className).toContain('rounded-br-md');
+    expect(mine.closest('li')!.className).toContain('justify-end');
+    expect(coach.className).toContain('bg-surface');
+    expect(coach.className).toContain('rounded-tl-md');
+    expect(coach.className).not.toContain('accent');
+    for (const b of [mine, coach]) expect(b.className).toContain('text-[16px] leading-6');
+    const composer = el!.querySelector('[data-testid="ai-composer"]')!;
+    expect(composer.className).toContain('rounded-[22px]');
+    expect(composer.className).not.toContain('focus:border-accent');
     expect(norm(el!.querySelector('[data-testid="ai-announce"]')?.textContent)).toBe('Your reply is ready.');
     // Usage is no longer a routine hint under the composer: it's in ⋮ (and AI Settings), refreshed from the server (7), not +1.
     expect(text()).not.toContain('7 of 40');
