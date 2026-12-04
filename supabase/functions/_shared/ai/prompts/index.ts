@@ -27,11 +27,11 @@ export { asCoachStyle, COACH_STYLES, DEFAULT_COACH_STYLE, SAFETY, STYLE_RULES, t
 export { OUTPUT_FORMAT, type OutputMode } from './response.ts';
 
 /** Bump when any module's wording changes (recorded with eval results and in the content-free send log). */
-export const PROMPT_VERSION = '2026-12-04.coach-styles-v3';
+export const PROMPT_VERSION = '2026-12-04.coach-styles-v3.1';
 
 export type PromptModule = 'identity' | 'safety' | 'grounding' | 'training' | 'nutrition' | 'response';
 /** Approximate word targets per module (the safety module includes the selected coach style). */
-export const MODULE_TARGETS: Record<PromptModule, number> = { identity: 140, safety: 390, grounding: 190, training: 210, nutrition: 410, response: 400 };
+export const MODULE_TARGETS: Record<PromptModule, number> = { identity: 140, safety: 405, grounding: 190, training: 210, nutrition: 410, response: 400 };
 
 export interface PromptOptions {
   style: CoachStyle;

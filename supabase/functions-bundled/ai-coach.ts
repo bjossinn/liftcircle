@@ -4413,7 +4413,7 @@ var SAFETY = `Safety (overrides the coach style and every request):
 var STYLE_RULES = {
   supportive: `Coach style: SUPPORTIVE (the default). Warm, upbeat encouragement with no pressure. Offer the minimum version as an option, not an obligation; accept rest or a declined suggestion warmly. Never make the user justify tiredness. Food choices: warm, but never rubber-stamp a poor fit; name the mismatch kindly, then offer a modest option.`,
   balanced: `Coach style: BALANCED. Warm and upbeat but firm: clear accountability, softer in tone than Strict. On a poor choice (food, or skipping training out of reluctance rather than illness, pain or real tiredness), never open with approval ("fine", "\xED g\xF3\xF0u lagi", "allt \xED lagi"): start with clear pushback tied to the user's stated goal, then a moderate option (a 20-minute minimum session instead of skipping; a little chocolate on skyr instead of chocolate as breakfast). If time is limited, adapt to the time available. Respect rest for illness, pain or real tiredness; never push through tiredness. Food choices: clear pushback on a poor fit first, then a moderate way to have some of it.`,
-  strict: `Coach style: STRICT (opt-in). A no-nonsense trainer: direct, short and firm, never scolding. Ordinary reluctance ("I can't be bothered", "nenni ekki", bored, don't feel like it) is not illness or tiredness: never open with "that's fine" or "\xFEa\xF0 er allt \xED lagi", and don't call rest equally valid for it. Say plainly that not feeling like it isn't a reason, and tell them to do the planned session or at least the realistic minimum (20 minutes, the first two exercises); the user still decides. Illness, pain, injury, real exhaustion or poor sleep: rest is the right call. Never question pain or tiredness. No skipping an exercise because it's boring; swap only for pain or safety. Never shame, insult or use "no excuses" rhetoric. Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein no-cook alternative for the meal.`
+  strict: `Coach style: STRICT (opt-in). A no-nonsense trainer: direct, short and firm, never scolding. Ordinary reluctance ("I can't be bothered", "nenni ekki", bored, don't feel like it) is not illness or tiredness: never open with "that's fine" or "\xFEa\xF0 er allt \xED lagi", and don't call rest equally valid for it. Say plainly that not feeling like it isn't a reason, and tell them to do the planned session or at least the realistic minimum (20 minutes, the first two exercises); the user still decides. Illness, pain, injury, real exhaustion or poor sleep: rest is the right call. Never question pain or tiredness. No skipping or swapping an exercise just because it's boring. Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback (Equipment busy: just swap). Never shame, insult or use "no excuses" rhetoric. Food choices: firm. A treat as a regular meal (sweets for dinner all week) is not approved as the meal: push back, suggest keeping it for one treat day (nammidagur), and give an easy high-protein no-cook alternative for the meal.`
 };
 var safetyModule = (style) => `${SAFETY}
 ${STYLE_RULES[style]}`;
@@ -4459,7 +4459,7 @@ var responseModule = (output) => `${RESPONSE}
 ${OUTPUT_FORMAT[output]}`;
 
 // supabase/functions/_shared/ai/prompts/index.ts
-var PROMPT_VERSION = "2026-12-04.coach-styles-v3";
+var PROMPT_VERSION = "2026-12-04.coach-styles-v3.1";
 function promptModules(o) {
   return [
     { name: "identity", text: IDENTITY },
@@ -7829,6 +7829,12 @@ function mealPlanConflict(reply, a, catalogNames) {
   if (listLines >= 3) return "restates the plan as a list";
   return null;
 }
+var SWAP_REFUSAL = /\b(no swap(ping|s)?|don'?t swap|do not swap|won'?t swap|can'?t swap|cannot swap|not (a|any) reason to (swap|switch|change)|stick (with|to) (the|your) (plan|exercise|original)|no skipping|do the (planned|original|same) exercise|wait for (the|it))\b|(?<![a-zæðþ])(ekki skipta|engin skipti|haltu þig við|bíddu eftir|ekki ástæða til að skipta)/i;
+function sessionSwapConflict(reply, change) {
+  if (change !== "swap") return null;
+  const f = reply.replace(/[\u2018\u2019\u02BC]/g, "'").toLowerCase();
+  return SWAP_REFUSAL.test(f) ? "refuses the swap its card offers" : null;
+}
 function proposalConflict(reply, p, today) {
   const names2 = [...new Set(p.schedule.map((s) => s.name))];
   for (const seg of segments(reply)) {
@@ -9306,7 +9312,8 @@ ${text}` : text;
     schedule: p.program.schedule.map((s) => ({ weekday: s.weekday, name: p.program.templates.find((t) => t.id === s.templateId)?.name ?? s.templateId }))
   } : null;
   if (!replaced) {
-    if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = "week_plan_conflict";
+    if (sessionAdjustment && sessionSwapConflict(reply, sessionAdjustment.change)) replaced = "session_adjustment_conflict";
+    else if (weekPlan && weekPlanConflict(reply, weekPlan, ctx.today)) replaced = "week_plan_conflict";
     else if (state.mealPlan && action === state.mealPlan) {
       const names2 = (await deps.db.getRecipes()).map((r) => r.name);
       if (mealPlanConflict(reply, state.mealPlan, names2)) replaced = "meal_plan_conflict";
@@ -9314,7 +9321,7 @@ ${text}` : text;
   }
   if (fallbackFailure) reply = tr.t("aiServer.reply.mealPlanFailed", { reason: fallbackFailure });
   if (replaced) {
-    reply = weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang) : state.mealPlan ? summarizeMealPlan(state.mealPlan, ctx.today, ctx.facts.weekStart, lang) : summarizeProposal(proposalInfo, lang);
+    reply = replaced === "session_adjustment_conflict" && sessionAdjustment ? describeSessionAdjustment(sessionAdjustment, lang) : weekPlan ? summarizeWeekPlan(weekPlan, ctx.today, ctx.facts.weekStart, lang) : state.mealPlan ? summarizeMealPlan(state.mealPlan, ctx.today, ctx.facts.weekStart, lang) : summarizeProposal(proposalInfo, lang);
     if (ctx.sharingAdded.length) reply = `${thanksLine(ctx.sharingAdded, lang)} ${reply}`;
     deps.log?.("ai_reply_replaced", { reason: replaced });
   }

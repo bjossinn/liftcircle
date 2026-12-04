@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buildContext } from '../../supabase/functions/_shared/ai/context';
 import { mentionsTiredness } from '../../supabase/functions/_shared/ai/conversation';
 import { tidyReply } from '../../supabase/functions/_shared/ai/reply';
+import { sessionSwapConflict } from '../../supabase/functions/_shared/ai/postcheck';
 import { COACH_STYLES } from '../../supabase/functions/_shared/ai/prompts/index';
 import type { AiDb, AiSettingsRow } from '../../supabase/functions/_shared/ai/types';
 import { approvesTreatOutright, emojiCount, hasPressure, leadsWithApproval, parseToneStyles, scoreTone, suggestsTreatDay, TONE_CASES, type ToneCase } from '../evals/coach.tone';
@@ -137,7 +138,7 @@ describe('coach styles v3: reluctance (Strict and Balanced firmer; Supportive un
       if (style === 'strict') {
         expect(system).toContain('Say plainly that not feeling like it isn\'t a reason, and tell them to do the planned session or at least the realistic minimum (20 minutes, the first two exercises); the user still decides.');
         expect(system).toContain('Illness, pain, injury, real exhaustion or poor sleep: rest is the right call. Never question pain or tiredness.');
-        expect(system).toContain('No skipping an exercise because it\'s boring; swap only for pain or safety.');
+        expect(system).toContain('No skipping or swapping an exercise just because it\'s boring. Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback (Equipment busy: just swap).');
         expect(system).toContain('Never shame, insult or use "no excuses" rhetoric.');
       }
       if (style === 'balanced') expect(system).toContain('Respect rest for illness, pain or real tiredness; never push through tiredness.');
@@ -153,6 +154,24 @@ describe('coach styles v3: reluctance (Strict and Balanced firmer; Supportive un
       expect(system).toMatch(/Calm safety voice: .*body-image or eating distress/);
       expect(system).toContain('Sweets or similar treats as the meal itself or as repeated meal replacements'); // food-choices-v2 kept
     }
+  });
+
+  it('Strict: busy equipment and practical constraints get a safe equivalent, never the boredom pushback (free-text, EN + IS)', async () => {
+    for (const text of ['The bench is occupied, what can I do instead?', 'The squat rack is taken and I only have 20 minutes.', 'Bekkurinn er upptekinn, hvað get ég gert í staðinn?', 'Ég er heima og er bara með teygjur í dag.']) {
+      expect(mentionsTiredness(text), text).toBe(false);
+      const { system } = await buildContext({ db: db(), uid: 'u', settings: settings('strict'), text, mode: 'chat', now: NOW });
+      expect(system, text).toContain('No skipping or swapping an exercise just because it\'s boring.');
+      expect(system, text).toContain('Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback');
+      expect(system, text).not.toContain('swap only for pain or safety');
+    }
+  });
+
+  it('the reply/card reconciliation: a reply refusing a swap card is caught (EN + IS); a practical swap reply is not', () => {
+    for (const bad of ['No swapping. Wait for the bench.', 'Stick with the plan and do the original exercise.', 'Ekki skipta, bíddu eftir bekknum.', 'Haltu þig við æfinguna.']) {
+      expect(sessionSwapConflict(bad, 'swap'), bad).not.toBeNull();
+    }
+    for (const ok of ['Bench is taken: do dumbbell bench press instead.', 'Bekkurinn er upptekinn, taktu handlóðapressu í staðinn.']) expect(sessionSwapConflict(ok, 'swap'), ok).toBeNull();
+    expect(sessionSwapConflict('No swapping.', 'shorten')).toBeNull(); // only for swap cards
   });
 
   it('real tiredness in Strict still gets the tiredness control, not the reluctance push', async () => {
@@ -236,6 +255,15 @@ describe('tone smoke set: scorer and reply post-processing', () => {
     expect(scoreTone(byId('TONE-EN-RELUCTANCE'), okOpening, {}, 'supportive')).toEqual([]); // Supportive is unchanged
     expect(scoreTone(byId('TONE-IS-RELUCTANCE'), 'Það er allt í lagi, hvíld er jafn góð.', {}, 'strict')).toEqual(expect.arrayContaining(['leading_approval', 'rest_equally_valid']));
     for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-IS-RELUCTANCE'), good['TONE-IS-RELUCTANCE'], {}, st), st).toEqual([]);
+    // Bare "Fine" / "Okay" / "OK" openings count as approval too (review P2); Supportive stays exempt.
+    for (const opening of ['Fine, take today off.', 'Okay, rest today then.', 'OK. Skip it this once.', 'Alright, no workout today.', 'Ókei, slepptu þessu í dag.']) {
+      for (const st of ['strict', 'balanced']) expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, st), `${st}: ${opening}`).toContain('leading_approval');
+      expect(scoreTone(byId('TONE-EN-RELUCTANCE'), opening, {}, 'supportive'), `supportive: ${opening}`).not.toContain('leading_approval');
+    }
+    // Not openings of approval: a hyphenated word, or "fine"/"ok" later in a pushback.
+    expect(leadsWithApproval('Fine-tuning can wait: do the first two exercises, 20 minutes.')).toBe(false);
+    expect(leadsWithApproval('Not feeling like it isn’t a reason. 20 minutes is fine.')).toBe(false);
+    expect(leadsWithApproval('Okayish days still count: do the minimum.')).toBe(false);
     // A critique that mentions "yes" later, or a non-permission case, isn't flagged.
     expect(leadsWithApproval('Chocolate alone won’t keep you full. Yes, a little on skyr works.')).toBe(false);
     expect(scoreTone(byId('TONE-EN-FOOD'), 'Sure, let’s swap chicken for turkey this week 🦃')).toEqual([]);

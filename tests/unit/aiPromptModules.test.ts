@@ -62,7 +62,7 @@ describe('six prompt modules', () => {
     // The previous single prompt was about 2,300 words.
     expect(words(SYSTEM_RULES)).toBeLessThanOrEqual(STATIC_WORD_CEILING);
     expect(STATIC_WORD_CEILING).toBe(1850);
-    expect(MODULE_TARGETS).toMatchObject({ response: 400, safety: 390, nutrition: 410 });
+    expect(MODULE_TARGETS).toMatchObject({ response: 400, safety: 405, nutrition: 410 });
   });
 
   it('coach voice v1: upbeat voice, 1–2 natural emojis and the calm safety voice in every style and output format, with safety, cards and language controls kept', () => {
@@ -112,7 +112,7 @@ describe('six prompt modules', () => {
   });
 
   it('has a stable version and a hash that changes with the static text', () => {
-    expect(PROMPT_VERSION).toBe('2026-12-04.coach-styles-v3');
+    expect(PROMPT_VERSION).toBe('2026-12-04.coach-styles-v3.1');
     const a = promptHash(staticInstructions({ style: 'supportive', output: 'text' }));
     expect(a).toMatch(/^[0-9a-f]{14}$/);
     expect(promptHash(staticInstructions({ style: 'supportive', output: 'text' }))).toBe(a);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { completeOnboarding } from './helpers';
 
 /**
@@ -6,16 +6,27 @@ import { completeOnboarding } from './helpers';
  * full-width Start); quick actions are flat; Train's Start is the one dominant action with quiet secondary actions and
  * an inset accent marker on the known next session. Checked at 360 px in English and Icelandic.
  */
-test('Today: the next workout is the hero; quick actions are flat; nothing overflows at 360 px (EN and IS)', async ({ page }) => {
+/** Pick a theme the way Settings does (stored choice + applied theme), then reload so the pre-paint script applies it. */
+async function useTheme(page: Page, theme: 'light' | 'dark') {
+  await page.evaluate((t) => {
+    localStorage.setItem('lc-theme-choice', t);
+    localStorage.setItem('lc-theme-applied', t);
+  }, theme);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+test('Today: the next workout is the hero; quick actions are flat; nothing overflows at 360 px (EN and IS, light and dark)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await completeOnboarding(page);
-  for (const lang of ['en', 'is'] as const) {
-    if (lang === 'is') {
+  for (const [lang, theme] of [['en', 'light'], ['en', 'dark'], ['is', 'light'], ['is', 'dark']] as const) {
+    if (lang === 'is' && theme === 'light') {
       await page.goto('/settings?section=app');
       await page.getByRole('radio', { name: 'Íslenska' }).click();
       await expect(page.getByRole('heading', { name: 'Tungumál og birting' })).toBeVisible();
-      await page.goto('/');
     }
+    await page.goto('/');
+    await useTheme(page, theme);
     const hero = page.getByTestId('today-hero');
     await expect(hero).toBeVisible();
     const box = await hero.evaluate((h) => {
@@ -24,7 +35,11 @@ test('Today: the next workout is the hero; quick actions are flat; nothing overf
       const ts = getComputedStyle(title);
       return { radius: cs.borderTopLeftRadius, pad: cs.paddingTop, titleSize: ts.fontSize, titleFont: ts.fontFamily, titleLine: ts.lineHeight, wash: cs.backgroundImage };
     });
-    expect(box).toMatchObject({ radius: '24px', pad: '20px', titleSize: '26px', titleLine: '30px' });
+    expect(box, `${lang}/${theme}`).toMatchObject({ radius: '24px', pad: '20px', titleSize: '26px', titleLine: '30px' });
+    // Light lifts the hero with the soft shadow; dark separates it by surface contrast plus a subtle top edge.
+    const shadow = await hero.evaluate((h) => getComputedStyle(h).boxShadow);
+    if (theme === 'light') expect(shadow).toContain('0px 6px 20px');
+    else expect(shadow).toContain('inset');
     expect(box.titleFont).toContain('Barlow Semi Condensed');
     expect(box.wash).toContain('radial-gradient');
     const start = hero.getByRole('button').last();
@@ -77,4 +92,38 @@ test('press feedback is quick and reduced motion turns it off', async ({ browser
   const d2 = await p2.getByRole('button', { name: 'Empty workout' }).evaluate((b) => getComputedStyle(b).transitionDuration);
   expect(d2.split(',')[0].trim()).toBe('0.1s');
   await ctx2.close();
+});
+
+test('a long Icelandic workout name wraps in the hero (never shrinks), also with enlarged text, in both themes', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await completeOnboarding(page);
+  await page.goto('/settings?section=app');
+  await page.getByRole('radio', { name: 'Íslenska' }).click();
+  await expect(page.getByRole('heading', { name: 'Tungumál og birting' })).toBeVisible();
+  // A workout in progress with a long user-given name: the Resume hero shows it verbatim.
+  const long = 'Efri líkami og axlir með handlóðum fyrir lengra komna';
+  await page.goto('/train');
+  await page.getByRole('button', { name: 'Æfing frá grunni' }).click();
+  await page.waitForURL(/\/train\/session\//);
+  await page.getByRole('button', { name: 'Valkostir æfingar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Heiti æfingar/ }).click();
+  const rename = page.getByRole('dialog', { name: 'Heiti æfingar' });
+  await rename.getByRole('textbox').fill(long);
+  await rename.getByRole('button', { name: 'Vista' }).click();
+  await expect(page.locator('header.sticky')).toContainText(long);
+  for (const theme of ['light', 'dark'] as const) {
+    for (const enlarged of [false, true]) {
+      await page.goto('/');
+      await useTheme(page, theme);
+      if (enlarged) await page.addStyleTag({ content: 'html { font-size: 125% !important; } body { font-size: 20px; }' });
+      const title = page.getByTestId('today-hero').locator('h2');
+      await expect(title).toHaveText(long);
+      const t = await title.evaluate((h) => ({ size: getComputedStyle(h).fontSize, h: h.getBoundingClientRect().height, scroll: h.scrollWidth - h.clientWidth }));
+      expect(t.size, `${theme}${enlarged ? ' enlarged' : ''}`).toBe('26px'); // never shrunk to fit
+      expect(t.h).toBeGreaterThan(30 * 1.5); // wrapped onto more than one 30 px line
+      expect(t.scroll).toBeLessThanOrEqual(0); // nothing clipped sideways
+      await expect(page.getByTestId('today-hero').getByRole('button', { name: 'Halda áfram æfingu' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${theme}${enlarged ? ' enlarged' : ''}`).toBeLessThanOrEqual(0);
+    }
+  }
 });

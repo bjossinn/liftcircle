@@ -27,12 +27,14 @@ glyphs, the tab bar, safe-area/`--chrome-*` offsets, keyboard handling, 44 px ta
 - Tests: `tests/unit/designRefresh.test.tsx`, `tests/e2e/design-refresh.spec.ts` (360 px, EN/IS), contrast test.
   Checked visually at 360/390/430 px, EN/IS, light/dark: no horizontal overflow.
 
-**Part B, coach styles v3** (`PROMPT_VERSION` `2026-12-04.coach-styles-v3`, docs/AI_COACH.md §4l, AI_PROMPT_RULES): Supportive
+**Part B, coach styles v3** (`PROMPT_VERSION` `2026-12-04.coach-styles-v3.1`, docs/AI_COACH.md §4l, AI_PROMPT_RULES): Supportive
 unchanged. Strict is a no-nonsense trainer for plain reluctance (no "that's fine" opening, no "rest is equally valid";
 the planned session or the realistic minimum), while illness, pain, injury, real exhaustion or poor sleep get rest,
-never questioned; no skipping a boring exercise (swap only for pain or safety); no shaming or "no excuses". Balanced
+never questioned; no skipping or swapping an exercise just because it's boring, while busy/unavailable equipment, gear,
+location or time limits get a safe equivalent without pushback (a reply refusing a swap card is replaced by the card
+summary, `sessionSwapConflict`); no shaming or "no excuses". Balanced
 never opens with approval on a poor choice (food or reluctant skipping) and offers a moderate option. Safety still comes
-first; its "Rest is a valid choice" line is scoped to the safety reasons and rest days (not removed). Safety target 390,
+first; its "Rest is a valid choice" line is scoped to the safety reasons and rest days (not removed). Safety target 405,
 ceiling 1,850; `ai-coach` bundle regenerated; two reluctance tone-eval cases. Deploys with the merge.
 
 ## 2 Dec 2026: Coach judges food choices instead of approving them — v1.0.13

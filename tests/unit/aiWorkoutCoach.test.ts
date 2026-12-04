@@ -268,6 +268,28 @@ describe('MOCKED ai-coach: contextual requests from the workout', () => {
     expect(m.recorded[0].reply.action).toMatchObject({ change: 'swap', swap: { sessionExerciseId: 'se-bench', toExerciseId: 'dumbbell-bench-press' } });
   });
 
+  // Coach styles v3.1 (review): busy equipment is a practical reason, not reluctance, so Strict swaps without pushback,
+  // and a reply that refuses the swap is never shown above the swap card.
+  it('Strict + Equipment busy: the prompt allows the swap, and a refusal above the server-built swap card is replaced by the card summary', async () => {
+    const m = makeDb({ coachStyle: 'strict' });
+    const { fetch, requests } = provider([text('No swapping. Wait for the bench, then do your sets.')]);
+    await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
+    expect(requests[0].system).toContain('Coach style: STRICT');
+    expect(requests[0].system).toContain('Busy or unavailable equipment, missing gear, location or time limits are practical reasons, not reluctance: offer a safe equivalent or the shorter version without pushback (Equipment busy: just swap).');
+    expect(requests[0].system).not.toContain('swap only for pain or safety');
+    const reply = m.recorded[0].reply;
+    expect(reply.action).toMatchObject({ change: 'swap', swap: { sessionExerciseId: 'se-bench', toExerciseId: 'dumbbell-bench-press' } });
+    expect(reply.content).not.toMatch(/No swapping|Wait for the bench/);
+    expect(reply.content).toMatch(/Dumbbell bench press/);
+  });
+
+  it('Strict + Equipment busy: a practical swap reply stays as written', async () => {
+    const m = makeDb({ coachStyle: 'strict' });
+    const { fetch } = provider([text('Bench is taken: do dumbbell bench press instead, same sets and reps.')]);
+    await handleAiCoach(deps(m.db, fetch), U, sendW('Equipment busy', live({ intent: 'swap', focusId: 'se-bench', minutesLeft: undefined })));
+    expect(m.recorded[0].reply.content).toBe('Bench is taken: do dumbbell bench press instead, same sets and reps.');
+  });
+
   it('Explain this: the recommendation and workout are in the prompt; no workout change is offered', async () => {
     const m = makeDb();
     const { fetch, requests } = provider([text('You hit 10 reps at 2 RIR, so the app adds weight.')]);
