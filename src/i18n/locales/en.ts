@@ -5096,6 +5096,7 @@ export const CLIENT_EN = {
   "progress.bodyweightRepsSummary": "Bodyweight and assisted reps: {{count}}.",
   "progress.bodyweightTrend": "Best set went from {{firstBest}} to {{lastBest}} reps; total reps from {{firstTotal}} to {{lastTotal}} across {{count}} sessions.",
   "progress.calculationHelpTitle": "How we calculate this",
+  "progress.changeInPeriod": "{{change}} in this period",
   "progress.chest": "Chest",
   "progress.chooseExercise": "Choose an exercise…",
   "progress.completedOfPlanned": "{{completed}} of {{planned}}",

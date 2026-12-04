@@ -187,6 +187,8 @@ export interface RecordHit {
   kind: RecordKind;
   value: number;
   label: string;
+  /** The record value alone, formatted for display ("100 kg × 5", "12 reps", "1:30 min"): the Summary spotlight promotes it. */
+  display: string;
 }
 const RECORD_KIND_KEYS: Record<RecordKind, MessageKey> = {
   heaviest: 'summary.record.heaviest',
@@ -316,11 +318,12 @@ export function detectRecords(s: WorkoutSession, history: WorkoutSession[], byId
         exerciseId: ex.id,
         kind: 'heaviest',
         value: cur.heaviest,
+        display: reps ? `${load} × ${reps}` : load,
         label: reps ? t('summary.recordLine.heaviestReps', { exercise, load, reps }, lang) : t('summary.recordLine.heaviest', { exercise, load }, lang),
       });
     }
     if (cur.e1rm != null && prev.e1rm != null && cur.e1rm > prev.e1rm + 1e-9) {
-      hits.push({ exerciseId: ex.id, kind: 'e1rm', value: cur.e1rm, label: t('summary.recordLine.e1rm', { exercise, load: e1rmText(cur.e1rm, unit, lang) }, lang) });
+      hits.push({ exerciseId: ex.id, kind: 'e1rm', value: cur.e1rm, display: e1rmText(cur.e1rm, unit, lang), label: t('summary.recordLine.e1rm', { exercise, load: e1rmText(cur.e1rm, unit, lang) }, lang) });
     }
     // Most reps at a weight used before (heavier new weights are already covered by "heaviest").
     let bestRepsHit: { k: number; reps: number } | null = null;
@@ -333,20 +336,22 @@ export function detectRecords(s: WorkoutSession, history: WorkoutSession[], byId
         exerciseId: ex.id,
         kind: 'reps_at_weight',
         value: bestRepsHit.reps,
+        display: tp('summary.record.repsAtLoad', bestRepsHit.reps, { reps: bestRepsHit.reps, load: weight(bestRepsHit.k, cur.entered.get(bestRepsHit.k)) }, lang),
         label: tp('summary.recordLine.repsAtWeight', bestRepsHit.reps, { exercise, reps: bestRepsHit.reps, load: weight(bestRepsHit.k, cur.entered.get(bestRepsHit.k)) }, lang),
       });
     }
     if (cur.mostReps != null && prev.mostReps != null && cur.mostReps > prev.mostReps && ex.tracking !== 'assisted') {
-      hits.push({ exerciseId: ex.id, kind: 'most_reps', value: cur.mostReps, label: tp('summary.recordLine.mostReps', cur.mostReps, { exercise, reps: cur.mostReps }, lang) });
+      hits.push({ exerciseId: ex.id, kind: 'most_reps', value: cur.mostReps, display: tp('progression.reps', cur.mostReps, undefined, lang), label: tp('summary.recordLine.mostReps', cur.mostReps, { exercise, reps: cur.mostReps }, lang) });
     }
     if (cur.longest != null && prev.longest != null && cur.longest > prev.longest) {
-      hits.push({ exerciseId: ex.id, kind: 'longest_duration', value: cur.longest, label: t('summary.recordLine.longest', { exercise, duration: fmtSec(cur.longest, lang) }, lang) });
+      hits.push({ exerciseId: ex.id, kind: 'longest_duration', value: cur.longest, display: fmtSec(cur.longest, lang), label: t('summary.recordLine.longest', { exercise, duration: fmtSec(cur.longest, lang) }, lang) });
     }
     if (cur.leastAssist != null && prev.leastAssist != null && cur.leastAssist < prev.leastAssist - 1e-9) {
       hits.push({
         exerciseId: ex.id,
         kind: 'least_assistance',
         value: cur.leastAssist,
+        display: cur.leastAssist === 0 ? t('summary.record.noAssistance', undefined, lang) : t('summary.record.assistance', { load: weight(cur.leastAssist, cur.leastAssistSet?.entered) }, lang),
         label:
           cur.leastAssist === 0
             ? t('summary.recordLine.noAssistance', { exercise }, lang)

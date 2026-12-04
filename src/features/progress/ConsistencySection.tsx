@@ -5,7 +5,7 @@ import { weeklyTotals } from '@/domain/stats';
 import { adherence } from '@/domain/program/schedule';
 import { startOfWeek } from '@/lib/dates';
 import { round } from '@/domain/units';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
 import type { ProgressData } from './shared';
 import { useT } from '@/i18n';
 
@@ -78,15 +78,15 @@ export function ConsistencySection({ d }: { d: ProgressData }) {
       </div>
 
       <div>
-        <Legend items={[{ label: t('progress.workouts'), color: c.accent }, { label: t('progress.otherActivities'), color: c.info }]} />
         <ChartFigure
           title={t('progress.sessionsPerWeek')}
+          legend={<Legend items={[{ label: t('progress.workouts'), color: c.accent }, { label: t('progress.otherActivities'), color: c.info }]} />}
           summary={summary}
           table={{ headers: [t('progress.week'), t('progress.workouts'), t('progress.activitiesLabel')], rows: weeks.map((w) => [weekLabel(w.week), w.workouts, w.activities]) }}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={weeks} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
-              <CartesianGrid vertical={false} stroke={c.line} />
+              <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps(c)} width={48} />
               <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} />} />

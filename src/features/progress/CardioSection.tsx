@@ -9,7 +9,7 @@ import { fromMeters, round } from '@/domain/units';
 import type { ActivityType, DistanceUnit } from '@/domain/types';
 import { formatDate, formatMinutes } from '@/lib/dates';
 import { ActivityIcon } from '@/features/activities/icons';
-import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, num, seriesLine, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, seriesLine, shortDate, useChartColors, weekLabel } from './charts';
 import { fmtInt, type ProgressData } from './shared';
 import { t as tr, useT, type Language } from '@/i18n';
 import { hasDistance, paceEligible, paceTypes as paceTypesOf, validChoice } from './visibility';
@@ -105,7 +105,7 @@ export function CardioSection({ d }: { d: ProgressData }) {
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 8, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid vertical={false} stroke={c.line} />
+              <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis {...axisProps(c)} width={48} tickFormatter={(v: number) => num(v)} />
               <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => (metric === 'minutes' ? t('format.minutes', { count: v }) : `${num(v)} ${du}`)} />} />
@@ -135,7 +135,7 @@ export function CardioSection({ d }: { d: ProgressData }) {
             >
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={paceData} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-                  <CartesianGrid vertical={false} stroke={c.line} />
+                  <CartesianGrid vertical={false} {...gridProps(c)} />
                   <XAxis dataKey="date" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
                   <YAxis {...axisProps(c)} domain={['auto', 'auto']} width={52} tickFormatter={(v: number) => (isSpeed ? num(v) : formatPaceSec(v))} />
                   <Tooltip

@@ -161,6 +161,14 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
     for (const fg of ['text', 'muted', 'accent', 'celebrate', 'success']) expect(ratio(c(fg), strongest), `${fg} on ${tint}`).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Logger next-set row (design refresh 2, 1.0.15): accent-soft at 60 % over the card or page. The set label, values
+  // (muted on completed rows too), warm-up/drop labels and the accent ✓ outline must still read.
+  it.each(['bg', 'surface'])('next-set row wash over %s: text, muted, warn, info and accent ≥ 4.5:1', (bg) => {
+    const soft = c('accent-soft');
+    const wash = over([soft[0], soft[1], soft[2], 0.6], c(bg));
+    for (const fg of ['text', 'muted', 'warn', 'info', 'accent']) expect(ratio(c(fg), wash), fg).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the 2 px charcoal outline separates the ember fill from its surroundings ≥ 3:1', () => {
     expect(ratio(c('edge'), c('ember'))).toBeGreaterThanOrEqual(3);
   });

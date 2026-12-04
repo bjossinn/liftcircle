@@ -25,12 +25,14 @@ export interface ChartColors {
   line: string;
   surface: string;
   surface3: string;
+  /** Comparison series (a second line or stack beside the main one): the chart secondary blue, --c-accent-2. */
+  compare: string;
 }
 
 function readColors(): ChartColors {
   // Hard Earned dark-theme values, used only where CSS variables can't be read (tests, SSR).
   const fallback: ChartColors = {
-    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], accentSoft: '#392b29', info: '#aee9dd', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#394249', surface: '#1e2326', surface3: '#252b2f',
+    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], accentSoft: '#392b29', info: '#aee9dd', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#394249', surface: '#1e2326', surface3: '#252b2f', compare: '#89bfff',
   };
   if (typeof document === 'undefined') return fallback;
   const cs = getComputedStyle(document.documentElement);
@@ -40,8 +42,8 @@ function readColors(): ChartColors {
     accent: series[0],
     series,
     accentSoft: v('--c-accent-soft', fallback.accentSoft),
-    // "info" is the second data series in the charts (not the information status colour).
-    info: series[1],
+    // "info" is the comparison series in the charts (not the information status colour): the secondary blue.
+    info: v('--c-accent-2', fallback.compare),
     warn: v('--c-warn', fallback.warn),
     danger: v('--c-danger', fallback.danger),
     text: v('--c-text', fallback.text),
@@ -50,6 +52,7 @@ function readColors(): ChartColors {
     line: v('--c-border', fallback.line),
     surface: v('--c-surface', fallback.surface),
     surface3: v('--c-surface-3', fallback.surface3),
+    compare: v('--c-accent-2', fallback.compare),
   };
 }
 
@@ -64,37 +67,56 @@ export function useChartColors(): ChartColors {
   return c;
 }
 
+/** Axes: 12 px muted labels, no axis or tick lines (the grid carries the scale). */
 export const axisProps = (c: ChartColors) => ({
   stroke: c.line,
-  tick: { fill: c.muted, fontSize: 11 },
+  tick: { fill: c.muted, fontSize: 12 },
   tickLine: false,
   axisLine: false,
 });
+/** Light grid: thin, dashed, half-strength lines so the data leads. */
+export const gridProps = (c: ChartColors) => ({ stroke: c.line, strokeOpacity: 0.55, strokeDasharray: '2 4' });
 
 export const shortDate = (d: ISODate) => formatDate(d, { day: 'numeric', month: 'short' });
 export const weekLabel = (d: ISODate) => t('progress.weekOf', { date: formatDate(d, { day: 'numeric', month: 'short' }) });
 /** Locale number for axis ticks, table cells and tooltips (62.5 → "62,5" in Icelandic). */
 export const num = (v: number, maxDecimals = 2) => numberText(v, maxDecimals);
 
-/** Accessible chart figure: visible summary caption + optional data table. */
-export function ChartFigure({ title, summary, table, children, height = 200 }: {
+/**
+ * Accessible chart figure with one anatomy for every Progress chart: heading → the relevant value and its change →
+ * legend → the plot → a plain-language explanation → the data table (collapsed).
+ */
+export function ChartFigure({ title, summary, table, children, height = 200, stat, legend }: {
   title: string;
   summary: string;
   table?: { headers: string[]; rows: (string | number)[][] };
   /** The plot; omitted when there is no series with actual values (the summary and table still render). */
   children?: ReactNode;
   height?: number;
+  /** The latest value in the selected range and, with two or more points, its change across the range. */
+  stat?: { value: string; change?: string | null };
+  /** Series key (shown with the plot only). */
+  legend?: ReactNode;
 }) {
   const { t } = useT();
   return (
-    <figure className="m-0">
-      <figcaption className="text-sm font-medium px-1 mb-1">{title}</figcaption>
-      {children != null && (
-        <div role="img" aria-label={`${title}. ${summary}`} style={{ height }} className="w-full">
-          {children}
-        </div>
+    <figure className="m-0" data-testid="chart-figure">
+      <figcaption className="text-[15px] leading-[22px] font-semibold px-1 break-words">{title}</figcaption>
+      {stat && (
+        <p className="px-1 mt-0.5 flex flex-wrap items-baseline gap-x-2" data-testid="chart-stat">
+          <span className="text-[22px] leading-7 font-semibold tabular">{stat.value}</span>
+          {stat.change && <span className="text-[13px] text-muted">{t('progress.changeInPeriod', { change: stat.change })}</span>}
+        </p>
       )}
-      <p className="text-xs text-muted px-1 mt-1">{summary}</p>
+      {children != null && (
+        <>
+          {legend && <div className="mt-2">{legend}</div>}
+          <div role="img" aria-label={`${title}. ${summary}`} style={{ height }} className="w-full mt-1">
+            {children}
+          </div>
+        </>
+      )}
+      <p className="text-[13px] leading-[18px] text-muted px-1 mt-1.5">{summary}</p>
       {table && table.rows.length > 0 && (
         <details className="mt-1 px-1">
           <summary className="text-xs text-accent cursor-pointer min-h-11 inline-flex items-center">{t('progress.showDataTable')}</summary>
@@ -185,13 +207,40 @@ export function Marker({ shape, cx, cy, r = 4, fill, stroke }: { shape: MarkerSh
   }
 }
 
-/** Recharts line props for series i: colour, line style and its marker shape as the dot. */
-export function seriesLine(i: number, c: ChartColors) {
+/** Series colour: the main series is chart-1; series 1 is a comparison and uses the secondary blue; others chart-n. */
+export const seriesColor = (i: number, c: ChartColors) => (i === 1 ? c.compare : c.series[i]);
+
+/**
+ * Recharts line props for series i: colour, line style and its marker shape as the dot. With `lastIndex` (the index of
+ * the latest point that has a value), that point gets a larger marker in a ring so "where you are now" is clear.
+ */
+export function seriesLine(i: number, c: ChartColors, lastIndex?: number) {
   const s = SERIES[i];
-  const color = c.series[i];
-  const dot = (p: { cx?: number; cy?: number; index?: number }) =>
-    p.cx == null || p.cy == null ? <g key={p.index} /> : <Marker key={p.index} shape={s.shape} cx={p.cx} cy={p.cy} fill={color} stroke={c.surface} />;
+  const color = seriesColor(i, c);
+  const dot = (p: { cx?: number; cy?: number; index?: number }) => {
+    if (p.cx == null || p.cy == null) return <g key={p.index} />;
+    if (p.index === lastIndex)
+      return (
+        <g key={p.index} data-latest="true">
+          <circle cx={p.cx} cy={p.cy} r={8} fill={c.surface} stroke={color} strokeWidth={2} />
+          <Marker shape={s.shape} cx={p.cx} cy={p.cy} r={4} fill={color} />
+        </g>
+      );
+    return <Marker key={p.index} shape={s.shape} cx={p.cx} cy={p.cy} fill={color} stroke={c.surface} />;
+  };
   return { stroke: color, strokeDasharray: s.dash, dot, activeDot: { r: 6, fill: color, stroke: c.surface } };
+}
+
+/** Index of the last row whose `key` has a value (the latest point), or undefined. */
+export function lastIndexOf<T>(rows: T[], key: keyof T): number | undefined {
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i][key] != null) return i;
+  return undefined;
+}
+
+/** A signed change ("+2,5 kg", "−1 rep"); null when there is no change to report. Uses a real minus sign. */
+export function signed(delta: number, fmt: (abs: number) => string): string | null {
+  if (!Number.isFinite(delta) || Math.abs(delta) < 1e-9) return null;
+  return `${delta > 0 ? '+' : '\u2212'}${fmt(Math.abs(delta))}`;
 }
 
 /** Small inline legend; identity never relies on colour alone (names, line styles and marker shapes are shown). */

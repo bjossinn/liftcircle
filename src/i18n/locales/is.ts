@@ -5098,6 +5098,7 @@ export const CLIENT_IS: { readonly [K in keyof typeof CLIENT_EN]: string } = {
   "progress.bodyweightRepsSummary": "Endurtekningar með eiginþyngd og aðstoð: {{count}}.",
   "progress.bodyweightTrend": "Flestar endurtekningar í einu setti fóru úr {{firstBest}} í {{lastBest}} og heildarendurtekningar úr {{firstTotal}} í {{lastTotal}}. Æfingar á tímabilinu: {{count}}.",
   "progress.calculationHelpTitle": "Svona reiknum við þetta",
+  "progress.changeInPeriod": "{{change}} á tímabilinu",
   "progress.chest": "Brjóstmál",
   "progress.chooseExercise": "Veldu æfingu…",
   "progress.completedOfPlanned": "{{completed}} af {{planned}}",
