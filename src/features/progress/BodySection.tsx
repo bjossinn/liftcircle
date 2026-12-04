@@ -5,7 +5,7 @@ import { Button, Card, IconButton, Select } from '@/components/ui';
 import { rollingAverage } from '@/domain/stats';
 import type { Measurement, MeasurementKind } from '@/domain/types';
 import { formatDate } from '@/lib/dates';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, num, seriesLine, shortDate, useChartColors } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, lastIndexOf, num, seriesColor, seriesLine, signed, shortDate, useChartColors } from './charts';
 import { useT } from '@/i18n';
 import type { ProgressData } from './shared';
 import { KIND_ORDER, MEASUREMENT_KINDS, MeasurementEditor, kindLabel, shownValue, unitFor } from './MeasurementEditor';
@@ -45,6 +45,12 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
         ? t('progress.oneMeasurement', { value: latest!.value, unit: u.unit })
         : '';
 
+  // Headline: the latest value (the 7-day average for bodyweight) and its change across the range, in the shown unit.
+  const statKey = isBw ? 'avg' : 'value';
+  const firstV = firstPt?.[statKey];
+  const lastV = latest?.[statKey];
+  const stat = lastV != null ? { value: `${num(lastV)} ${u.unit}`, change: chartData.length > 1 && firstV != null ? signed(lastV - firstV, (v) => `${num(v)} ${u.unit}`) : null } : undefined;
+
   return (
     <Card className="p-4 flex flex-col gap-3">
       <div className="flex gap-2 items-end">
@@ -60,20 +66,32 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
 
       {chartData.length > 0 ? (
         <div>
-          {isBw && <Legend items={[{ label: t('progress.entries'), color: c.series[1], series: 1 }, { label: t('progress.average7Days'), color: c.series[0], series: 0 }]} />}
           <ChartFigure
             title={`${kindLabel(kind)} (${u.unit})`}
             summary={summary}
+            stat={stat}
+            legend={isBw ? <Legend items={[{ label: t('progress.entries'), color: seriesColor(1, c), series: 1 }, { label: t('progress.average7Days'), color: c.series[0], series: 0 }]} /> : undefined}
             table={{ headers: [t('progress.date'), t('progress.valueUnit', { unit: u.unit }), ...(isBw ? [t('progress.average7DaysShort')] : [])], rows: chartData.map((p) => [formatDate(p.date), p.value, ...(isBw ? [p.avg ?? '–'] : [])]) }}
           >
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                <CartesianGrid vertical={false} stroke={c.line} />
+                <CartesianGrid vertical={false} {...gridProps(c)} />
                 <XAxis dataKey="date" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis {...axisProps(c)} domain={['auto', 'auto']} width={52} tickFormatter={(v: number) => num(v)} />
                 <Tooltip cursor={{ stroke: c.line }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => `${num(v)} ${u.unit}`} />} />
-                <Line dataKey="value" name={t('progress.entry')} strokeWidth={2} isAnimationActive={chartAnimation()} {...seriesLine(isBw ? 1 : 0, c)} stroke={isBw ? 'transparent' : c.series[0]} />
-                {isBw && <Line type="monotone" dataKey="avg" name={t('progress.average7Days')} strokeWidth={2} isAnimationActive={chartAnimation()} {...seriesLine(0, c)} dot={false} />}
+                <Line dataKey="value" name={t('progress.entry')} strokeWidth={2} isAnimationActive={chartAnimation()} {...seriesLine(isBw ? 1 : 0, c, isBw ? undefined : lastIndexOf(chartData, 'value'))} stroke={isBw ? 'transparent' : c.series[0]} />
+                {isBw && (
+                  <Line
+                    type="monotone"
+                    dataKey="avg"
+                    name={t('progress.average7Days')}
+                    strokeWidth={2}
+                    isAnimationActive={chartAnimation()}
+                    {...seriesLine(0, c, lastIndexOf(chartData, 'avg'))}
+                    // Only the latest average is marked; the entries carry the individual points.
+                    dot={(p: { cx?: number; cy?: number; index?: number }) => (p.index === lastIndexOf(chartData, 'avg') ? seriesLine(0, c, p.index).dot(p) : <g key={p.index} />)}
+                  />
+                )}
               </ComposedChart>
             </ResponsiveContainer>
           </ChartFigure>

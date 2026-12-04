@@ -428,6 +428,57 @@ h1,
 .set-pop {
   animation: set-pop 160ms cubic-bezier(0.2, 0, 0, 1);
 }
+/* Workout summary hero (just finished): a 200 ms settle, opacity and 6 px rise only. CSS only, so nothing waits on it. */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-enter {
+  animation: hero-enter 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* A real PR's value is revealed once with the burst: it fades up in record gold behind a soft gold wash that clears
+   over the burst's 900 ms. The value is gold at rest; only the reveal moves. */
+@keyframes record-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+    background-color: var(--c-celebrate-soft);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+    background-color: var(--c-celebrate-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.record-reveal {
+  border-radius: 8px;
+  animation: record-reveal 900ms ease-out;
+}
+/* Logger rows: the background tint changes with the ✓ (set-pop, 160 ms) so the row and its check settle together. */
+.set-row {
+  transition: background-color 160ms ease-out, opacity 160ms ease-out;
+}
+/* Rest end: the timer switches to its Ready state once, a single 180 ms fade; never a blink or loop. */
+@keyframes rest-ready {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.rest-ready {
+  animation: rest-ready 180ms ease-out;
+}
 /* The active tab's indicator fades in (no bounce). */
 @keyframes tab-bounce {
   from {

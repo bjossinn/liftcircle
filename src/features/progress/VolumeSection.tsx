@@ -5,7 +5,7 @@ import { Card, Notice, Segmented, Stat } from '@/components/ui';
 import { volumeConventions, weeklyVolume, weeklyWorkingSets } from '@/domain/stats';
 import { fromKg, round } from '@/domain/units';
 import type { MuscleGroup } from '@/domain/types';
-import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
 import { fmtInt, muscleName, type ProgressData } from './shared';
 import { useT, type MessageKey } from '@/i18n';
 import { loadBuckets, validChoice } from './visibility';
@@ -85,7 +85,7 @@ export function VolumeSection({ d }: { d: ProgressData }) {
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={muscleAvg} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 0 }} barCategoryGap={4}>
-              <CartesianGrid horizontal={false} stroke={c.line} />
+              <CartesianGrid horizontal={false} {...gridProps(c)} />
               <XAxis type="number" {...axisProps(c)} allowDecimals tickFormatter={(v: number) => num(v)} />
               <YAxis type="category" dataKey="muscle" {...axisProps(c)} width={84} />
               <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} valueFmt={(v) => t('progress.setsPerWeekText', { count: v })} />} />
@@ -103,7 +103,7 @@ export function VolumeSection({ d }: { d: ProgressData }) {
           <ChartFigure title={t('progress.volumeChartTitle', { type: t(b.long), unit })} summary={volSummary} table={{ headers: [t('progress.week'), t('progress.volumeUnit', { unit })], rows: volData.map((x) => [weekLabel(x.week), fmtInt(x.value)]) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={volData} margin={{ top: 8, right: 4, bottom: 0, left: -8 }}>
-                <CartesianGrid vertical={false} stroke={c.line} />
+                <CartesianGrid vertical={false} {...gridProps(c)} />
                 <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis {...axisProps(c)} width={56} tickFormatter={(v: number) => (v >= 1000 ? `${num(round(v / 1000, 1))}k` : num(v))} />
                 <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => `${fmtInt(v)} ${unit}`} />} />

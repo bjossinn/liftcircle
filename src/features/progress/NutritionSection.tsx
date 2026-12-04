@@ -5,7 +5,7 @@ import { Card, Stat } from '@/components/ui';
 import { proteinDays, weekStarts } from '@/domain/stats';
 import { formatDate, startOfWeek } from '@/lib/dates';
 import { round } from '@/domain/units';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
 import { inRange, type ProgressData } from './shared';
 import { proteinView } from './visibility';
 import { useT } from '@/i18n';
@@ -55,7 +55,7 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
         <ChartFigure title={t('progress.loggedProtein')} summary={summary} table={{ headers: [t('progress.date'), t('progress.loggedProtein')], rows: points.map((p) => [formatDate(p.date), `${num(p.value)} g`]) }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
-              <CartesianGrid vertical={false} stroke={c.line} />
+              <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="date" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps(c)} width={48} tickFormatter={(v: number) => num(v)} />
               <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => `${num(v)} g`} />} />
@@ -87,15 +87,15 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
         <Stat label={t('progress.noData')} value={tp('progress.dayCount', noData)} />
       </div>
       <div>
-        <Legend items={[{ label: t('progress.targetMet'), color: c.accent }, { label: t('progress.proteinBelow'), color: c.faint }]} />
         <ChartFigure
           title={t('progress.proteinDaysWeek')}
+          legend={<Legend items={[{ label: t('progress.targetMet'), color: c.accent }, { label: t('progress.proteinBelow'), color: c.faint }]} />}
           summary={summary}
           table={{ headers: [t('progress.week'), t('progress.targetMet'), t('progress.proteinBelow'), t('progress.noData')], rows: weeks.map((w) => [weekLabel(w.week), w.met, w.notMet, w.noData]) }}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={weeks} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
-              <CartesianGrid vertical={false} stroke={c.line} />
+              <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} domain={[0, 7]} {...axisProps(c)} width={48} />
               <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => tp('progress.dayCount', round(v, 0))} />} />

@@ -6,7 +6,7 @@ import { Card, ListRow, Select } from '@/components/ui';
 import { RECORD_KIND_LABELS, e1rmEligible, exerciseSeries, exercisesWithHistory, personalRecords } from '@/domain/stats';
 import { fromKg, round } from '@/domain/units';
 import { formatDate, formatDuration } from '@/lib/dates';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, num, seriesLine, shortDate, useChartColors } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, lastIndexOf, num, seriesColor, seriesLine, shortDate, signed, useChartColors } from './charts';
 import { loadText, useT } from '@/i18n';
 import { conventionNote, exerciseLabel, type ProgressData } from './shared';
 import { validChoice } from './visibility';
@@ -34,6 +34,15 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
   let summary = '';
   let table: { headers: string[]; rows: (string | number)[][] } = { headers: [], rows: [] };
   let legend: { label: string; color: string; dashed?: boolean; series?: number }[] = [];
+  // The headline value for the chart: the latest point in the range and its change since the first.
+  let stat: { value: string; change?: string | null } | undefined;
+  const statFrom = <K extends 'top' | 'maxReps' | 'assist' | 'longest'>(key: K, fmt: (v: number) => string) => {
+    const pts = data.filter((x) => x[key] != null);
+    if (!pts.length) return undefined;
+    const a = pts[0][key] as number;
+    const b = pts.at(-1)![key] as number;
+    return { value: fmt(b), change: pts.length > 1 ? signed(b - a, fmt) : null };
+  };
   const data = series.map((p) => ({
     date: p.date,
     top: w(p.topWeightKg),
@@ -48,7 +57,7 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
   const lineProps = { type: 'monotone' as const, strokeWidth: 2, isAnimationActive: chartAnimation(), connectNulls: true };
   const common = (
     <>
-      <CartesianGrid vertical={false} stroke={c.line} />
+      <CartesianGrid vertical={false} {...gridProps(c)} />
       <XAxis dataKey="date" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
     </>
   );
@@ -58,7 +67,8 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
     // Only series with actual values: no load chart without recorded load, no e1RM line without an estimate.
     const eligible = ex ? e1rmEligible(ex) && data.some((x) => x.e1rm != null) : false;
     legend = [{ label: t(tracking === 'bodyweight_plus' ? 'progress.topAddedLoad' : 'progress.topSetWeight'), color: c.series[0], series: 0 }];
-    if (eligible) legend.push({ label: t('progress.estimated1rm'), color: c.series[1], series: 1 });
+    if (eligible) legend.push({ label: t('progress.estimated1rm'), color: seriesColor(1, c), series: 1 });
+    stat = statFrom('top', (v) => loadText(v, unit));
     summary = tops.length
       ? t('progress.loadedTrend', { first: tops[0].top!, unit, firstDate: formatDate(tops[0].date), last: tops.at(-1)!.top!, lastDate: formatDate(tops.at(-1)!.date), count: series.length }) +
         (eligible ? ` ${t('progress.estimated1rmHelp')}` : '')
@@ -68,16 +78,17 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
       rows: series.map((p, i) => [formatDate(p.date), data[i].top ?? '–', ...(eligible ? [data[i].e1rm ?? '–'] : []), p.workingSets, p.totalReps]),
     };
     chart = !tops.length ? null : (
-      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -4 }}>
         {common}
-        <YAxis {...axisProps(c)} domain={['auto', 'auto']} width={52} unit={` ${unit}`} tickFormatter={(v: number) => num(v)} />
+        <YAxis {...axisProps(c)} domain={['auto', 'auto']} width={64} unit={` ${unit}`} tickFormatter={(v: number) => num(v)} />
         <Tooltip cursor={{ stroke: c.line }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => loadText(v, unit)} />} />
-        <Line dataKey="top" name={legend[0].label} {...lineProps} {...seriesLine(0, c)} />
+        <Line dataKey="top" name={legend[0].label} {...lineProps} {...seriesLine(0, c, lastIndexOf(data, 'top'))} />
         {eligible && <Line dataKey="e1rm" name={t('progress.estimated1rm')} {...lineProps} {...seriesLine(1, c)} />}
       </LineChart>
     );
   } else if (tracking === 'reps') {
-    legend = [{ label: t('progress.bestRepsSet'), color: c.series[0], series: 0 }, { label: t('progress.totalReps'), color: c.series[1], series: 1 }];
+    legend = [{ label: t('progress.bestRepsSet'), color: c.series[0], series: 0 }, { label: t('progress.totalReps'), color: seriesColor(1, c), series: 1 }];
+    stat = statFrom('maxReps', (v) => tp('progress.repCount', v));
     summary = first && last ? t('progress.bodyweightTrend', { firstBest: first.maxReps ?? 0, lastBest: last.maxReps ?? 0, firstTotal: first.reps, lastTotal: last.reps, count: series.length }) : '';
     table = { headers: [t('progress.date'), t('progress.bestSet'), t('progress.totalReps'), t('progress.workingSets')], rows: series.map((p) => [formatDate(p.date), p.maxReps, p.totalReps, p.workingSets]) };
     chart = (
@@ -85,25 +96,27 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
         {common}
         <YAxis {...axisProps(c)} allowDecimals={false} width={48} />
         <Tooltip cursor={{ stroke: c.line }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => tp('progress.repCount', v)} />} />
-        <Line dataKey="maxReps" name={t('progress.bestRepsSet')} {...lineProps} {...seriesLine(0, c)} />
+        <Line dataKey="maxReps" name={t('progress.bestRepsSet')} {...lineProps} {...seriesLine(0, c, lastIndexOf(data, 'maxReps'))} />
         <Line dataKey="reps" name={t('progress.totalReps')} {...lineProps} {...seriesLine(1, c)} />
       </LineChart>
     );
   } else if (tracking === 'assisted') {
     legend = [{ label: t('progress.leastAssistance'), color: c.series[0], series: 0 }];
+    stat = statFrom('assist', (v) => loadText(v, unit));
     const pts = data.filter((x) => x.assist != null);
     summary = pts.length ? t('progress.assistanceTrend', { first: pts[0].assist!, unit, last: pts.at(-1)!.assist! }) : t('progress.assistanceEmpty');
     table = { headers: [t('progress.date'), t('progress.leastAssistanceUnit', { unit }), t('progress.bestRepsSet'), t('progress.workingSets')], rows: series.map((p, i) => [formatDate(p.date), data[i].assist ?? '–', p.maxReps, p.workingSets]) };
     chart = !pts.length ? null : (
-      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -4 }}>
         {common}
-        <YAxis {...axisProps(c)} domain={[0, 'auto']} width={52} unit={` ${unit}`} tickFormatter={(v: number) => num(v)} />
+        <YAxis {...axisProps(c)} domain={[0, 'auto']} width={64} unit={` ${unit}`} tickFormatter={(v: number) => num(v)} />
         <Tooltip cursor={{ stroke: c.line }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => loadText(v, unit)} />} />
-        <Line dataKey="assist" name={t('progress.leastAssistance')} {...lineProps} {...seriesLine(0, c)} />
+        <Line dataKey="assist" name={t('progress.leastAssistance')} {...lineProps} {...seriesLine(0, c, lastIndexOf(data, 'assist'))} />
       </LineChart>
     );
   } else {
     legend = [{ label: t('progress.longestSet'), color: c.series[0], series: 0 }];
+    stat = statFrom('longest', (v) => formatDuration(v));
     const pts = data.filter((x) => x.longest != null);
     summary = pts.length ? t('progress.timedTrend', { firstDuration: formatDuration(pts[0].longest!), lastDuration: formatDuration(pts.at(-1)!.longest!), count: pts.length }) : t('progress.timedEmpty');
     table = { headers: [t('progress.date'), t('progress.longestSet'), t('progress.workingSets')], rows: series.map((p) => [formatDate(p.date), p.longestSec ? formatDuration(p.longestSec) : '–', p.workingSets]) };
@@ -112,7 +125,7 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
         {common}
         <YAxis {...axisProps(c)} tickFormatter={(v: number) => formatDuration(v)} width={52} />
         <Tooltip cursor={{ stroke: c.line }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => formatDuration(v)} />} />
-        <Line dataKey="longest" name={t('progress.longestSet')} {...lineProps} {...seriesLine(0, c)} />
+        <Line dataKey="longest" name={t('progress.longestSet')} {...lineProps} {...seriesLine(0, c, lastIndexOf(data, 'longest'))} />
       </LineChart>
     );
   }
@@ -134,8 +147,13 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
         <PeriodEmpty onShowAll={d.onShowAll} />
       ) : (
         <div>
-          {chart && legend.length > 1 && <Legend items={legend} />}
-          <ChartFigure title={t('progress.exerciseProgressTitle', { exercise: exerciseLabel(id, d.byId) })} summary={summary} table={table}>
+          <ChartFigure
+            title={t('progress.exerciseProgressTitle', { exercise: exerciseLabel(id, d.byId) })}
+            summary={summary}
+            table={table}
+            stat={stat}
+            legend={legend.length > 1 ? <Legend items={legend} /> : undefined}
+          >
             {chart && <ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer>}
           </ChartFigure>
           {series.length === 1 && <p className="text-xs text-muted px-1 mt-1">{t('progress.oneSession')}</p>}

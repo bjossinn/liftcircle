@@ -728,7 +728,7 @@ function ExerciseBlock(props: {
               </Badge>
             )}
           </div>
-          <h2 id={`ex-${se.id}`} className="text-[17px] font-semibold leading-tight mt-0.5">
+          <h2 id={`ex-${se.id}`} className="text-[18px] font-semibold leading-6 mt-0.5 break-words">
             {ex ? (
               // A ≥ 44 px target for the name (the illustration thumbnail and ⋮ stay separate controls).
               <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-11 min-w-11 hover:underline" data-testid="logger-exercise-name">
@@ -984,12 +984,15 @@ function ProgressionCard(props: {
   const btn = (active: boolean) => clsx('min-h-11 px-3 rounded-xl text-xs font-medium border', active ? 'bg-accent-soft text-ink border-accent font-semibold' : 'bg-surface border-line-input text-ink hover:bg-surface-2');
 
   return (
-    <div className={clsx('mx-4 mt-2 rounded-xl px-3 py-2 text-xs', warn ? 'bg-warn-soft' : 'bg-surface-2')} aria-label={t('progression.suggestion')} role="group">
+    <div className={clsx('mx-4 mt-2 rounded-xl px-3 py-2 text-[13px] leading-[18px]', warn ? 'bg-warn-soft' : 'bg-surface-2')} aria-label={t('progression.suggestion')} role="group">
       <div className="flex gap-2 items-start">
-        <Info className="size-4 shrink-0 mt-px" aria-hidden />
+        <Info className="size-4 shrink-0 mt-[3px]" aria-hidden />
         <div className="flex-1 min-w-0">
-          <span className="font-semibold">{actionLabel(sg.action, language)}</span>
-          {target && <span className="tabular"> → {target}</span>}
+          {/* The engine's next target, readable at a glance (15 px); the reasons and controls below stay smaller. */}
+          <p className="text-[15px] leading-[22px] break-words" data-testid="logger-next-target">
+            <span className="font-semibold">{actionLabel(sg.action, language)}</span>
+            {target && <span className="tabular"> → {target}</span>}
+          </p>
           {askEffort && <p className="mt-0.5">{t('progression.confirmEffort', { rir: props.targetRir ?? 2 })}</p>}
           {(why || inlineReason) && <p className={clsx('mt-0.5', !inlineReason && 'text-muted')}>{suggestionReasonText(sg, language)}</p>}
           <div className="flex flex-wrap gap-x-4">
@@ -1070,16 +1073,28 @@ export function SetRow(props: {
   const timed = ex?.tracking === 'duration' || ex?.tracking === 'distance_time';
   const loadPh = prev?.weightKg != null ? formatNumber(displayWeight(prev.weightKg, unit, prev.entered), language) : '';
   const key = (f: string) => draftKey(props.sessionId, set.id, f);
-  const cls = clsx('min-h-11 px-1', set.completed && 'bg-transparent border-transparent');
+  // Completed rows go quieter (no field chrome, muted values that still read clearly); the ✓ carries the state.
+  const cls = clsx('min-h-11 px-1', set.completed && 'bg-transparent border-transparent text-muted');
+  // The next set to do is marked across the whole row: a narrow ember rail and a soft accent wash.
+  const next = !set.completed && !!props.isNext;
   const errText = errors ? Object.values(errors).filter(Boolean)[0] : undefined;
   return (
     <div data-set-pending={!set.completed && set.type !== 'warmup' ? 'true' : undefined}>
-      <div role="row" className={clsx('flex items-center gap-1.5 px-1 py-1 min-h-14 rounded-xl', set.completed && 'bg-success-soft')}>
+      <div
+        role="row"
+        data-next={next ? 'true' : undefined}
+        data-done={set.completed ? 'true' : undefined}
+        className={clsx(
+          // .set-row: the tint changes over 160 ms, together with the ✓'s .set-pop. Nothing collapses or scrolls.
+          'set-row relative flex items-center gap-1.5 px-1 py-1 min-h-14 rounded-xl',
+          next && 'bg-accent-soft/60 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-ember',
+        )}
+      >
         <button
           role="cell"
           onClick={props.onMenu}
           aria-label={set.type === 'warmup' ? t('workout.warmupOptionsAria', { label: props.label }) : t('workout.setOptionsAria', { label: props.label })}
-          className={clsx('w-11 min-h-11 rounded-lg text-sm font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : 'text-muted')}
+          className={clsx('w-11 min-h-11 rounded-lg text-sm font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : next ? 'text-ink' : 'text-muted')}
         >
           {props.label}
         </button>
@@ -1153,8 +1168,8 @@ export function SetRow(props: {
             aria-pressed={set.completed}
             aria-label={set.completed ? t('workout.setDoneAria', { label: props.label }) : t('workout.completeSetAria', { label: props.label })}
             className={clsx(
-              'size-12 rounded-xl flex items-center justify-center border transition-colors duration-[120ms]',
-              set.completed ? 'bg-success text-bg border-success' : props.isNext ? 'border-accent bg-surface-2 text-accent' : 'border-line bg-surface-2 text-muted hover:text-ink',
+              'size-12 rounded-xl flex items-center justify-center border transition-colors duration-[160ms]',
+              set.completed ? 'bg-success text-bg border-success' : next ? 'border-accent bg-surface text-accent' : 'border-line bg-surface-2 text-muted hover:text-ink',
             )}
           >
             {/* Remounts on completion so the ✓ settles in (styles.css → .set-pop). */}
@@ -1338,7 +1353,10 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
           aria-label={t('workout.restTimerOptions')}
           className="flex-1 min-w-0 min-h-11 text-left rounded-xl px-1 hover:bg-surface-2"
         >
-          <span className="block text-2xl font-bold tabular leading-none">{over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}</span>
+          {/* Rest end: one switch to Ready (remounts once → a single 180 ms fade, .rest-ready); no blinking. */}
+          <span key={over ? 'ready' : 'resting'} className={clsx('block text-2xl font-bold tabular leading-none', over && 'text-success rest-ready')} data-testid={over ? 'rest-ready' : undefined}>
+            {over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}
+          </span>
           <span className="block text-xs text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
         </button>
         <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />

@@ -270,16 +270,24 @@ export default function ProgressPage() {
       </div>
 
       {obs.length > 0 && (
-        <Card as="section" aria-labelledby="obs-title" className="p-4 mt-3">
-          <h2 id="obs-title" className="text-sm font-semibold mb-2">{t('progress.thisWeek')}</h2>
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {obs.map((o) => (
-              <li key={o} className="flex gap-2">
-                <span className="mt-2 size-1.5 rounded-full bg-ember shrink-0" aria-hidden />
-                <span>{o}</span>
-              </li>
-            ))}
-          </ul>
+        // The first deterministic observation leads (larger, on the hero card); any others follow as a short list.
+        <Card as="section" variant="hero" tint="2" aria-labelledby="obs-title" className="mt-3" data-testid="progress-observations">
+          <h2 id="obs-title" className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+            {t('progress.thisWeek')}
+          </h2>
+          <p className="text-[18px] leading-[26px] font-semibold mt-1.5 break-words" data-testid="progress-lead-observation">
+            {obs[0]}
+          </p>
+          {obs.length > 1 && (
+            <ul className="flex flex-col gap-1.5 text-[15px] leading-[22px] mt-3 pt-3 border-t border-line">
+              {obs.slice(1).map((o) => (
+                <li key={o} className="flex gap-2">
+                  <span className="mt-2.5 size-1.5 rounded-full bg-accent-2 shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{o}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
 

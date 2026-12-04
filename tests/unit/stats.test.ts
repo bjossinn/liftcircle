@@ -151,6 +151,14 @@ describe('records', () => {
     const la = hits.find((h) => h.kind === 'least_assistance')!;
     expect(la.exerciseId).toBe(APU.id);
     expect(la.value).toBe(25);
+    // The value alone, for the Summary's record spotlight (design refresh 2).
+    const disp = (k: string) => hits.find((h) => h.kind === k)!.display;
+    expect(disp('heaviest')).toMatch(/^82\.5 kg( × \d+)?$/);
+    expect(disp('reps_at_weight')).toBe('10 reps at 70 kg');
+    expect(disp('most_reps')).toBe('22 reps');
+    expect(disp('longest_duration')).toBe('1:15 min');
+    expect(disp('least_assistance')).toBe('25 kg assistance');
+    expect(disp('e1rm')).toMatch(/^\d+(\.\d)? kg$/);
   });
   it('more assistance is not a record', () => {
     const cur = session('c', '2026-01-08', [sx(APU.id, [set({ weightKg: 35, reps: 10 })])]);

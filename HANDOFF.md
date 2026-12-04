@@ -3,6 +3,33 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 4 Dec 2026: Design refresh PR 2 (workout logger, summary, Progress) — v1.0.15
+
+Builds on PR 1's tokens, typography roles and Card variants. No change to finishing, drafts, discomfort, the timer,
+rest, persistence, the progression engine or record detection rules; no new animation library.
+- Logger (`SessionPage.tsx` SetRow): the next set is marked across the row (3 px ember rail + accent-soft at 60 %),
+  the 48 px ✓ stays; completed rows lose the green wash and field chrome, values stay readable (muted) beside the ✓.
+  The row tint changes in 160 ms with the ✓'s `.set-pop` (`.set-row`). No collapsing or scrolling. Exercise names
+  18 px, the engine's next-target line 15 px (reasons stay 13 px). Rest end: the timer switches once to a green
+  "Ready" with one 180 ms fade (`.rest-ready`), no blinking.
+- Summary (`SummaryPage.tsx`): the hero (Card hero + accent wash) carries the workout name, a 32/36 Barlow
+  "Workout complete" h1, the date, the saved line and three tabular metrics. Records: one achievement card spotlights
+  the first record with its value in record gold (`type-stat text-celebrate`) and its kind; others follow as rows.
+  `RecordHit.display` (stats.ts) is the value alone, from existing formatters/keys. Next targets 15 px on a 14 px line.
+  Just-finished summaries get a 200 ms CSS entrance (`.hero-enter`; Done works from the first frame). The single
+  `celebrateOnce` burst is unchanged (5-minute recent-finish guard, once per tab); only when it actually plays and
+  there is a record does the value get the one-off gold reveal (`.record-reveal`, 900 ms like the burst).
+- Progress: the first deterministic observation leads on a hero card (18 px), others follow. `ChartFigure` has one
+  anatomy: heading → latest value and change in the range (`stat`, new key `progress.changeInPeriod`) → legend →
+  chart → explanation → data table. Axes 12 px; grid dashed at 55 %; comparison series (e1RM, total reps, bodyweight
+  entries, other activities) use the secondary blue `--c-accent-2`; line charts ring the latest point.
+- Reduced motion: the global rule cuts the new animations; the burst (and so the reveal) is skipped.
+- New i18n key (Icelandic drafted, please review): `progress.changeInPeriod` "{{change}} in this period" /
+  "{{change}} á tímabilinu".
+- Tests: `tests/unit/designRefresh2.test.tsx`, record display values in `stats.test.ts`, next-row wash contrast in
+  `themeContrast.test.ts`, `tests/e2e/design-refresh-2.spec.ts` (360/390/430 px, EN/IS, light/dark, long Icelandic name,
+  reduced motion).
+
 ## 4 Dec 2026: Design refresh PR 1 (tokens, Today, Train) + coach styles v3 — v1.0.14
 
 **Part A, design refresh (visual foundation + Today/Train).** Brand kept: coral/charcoal, Inter + Barlow Semi Condensed,
