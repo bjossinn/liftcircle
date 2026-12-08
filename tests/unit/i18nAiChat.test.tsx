@@ -107,12 +107,12 @@ describe('single-step consent (Icelandic)', () => {
 
 /* ------------------------------------------------------------- channel switcher */
 describe('channel selector (Icelandic)', () => {
-  it('a 44 px title button opens the channel sheet: Æfingaaðstoð / Þjálfun, invariant unread label and retry', () => {
+  it('a 48 px title button opens the channel sheet: Æfingaaðstoð / Þjálfun, invariant unread label and retry', () => {
     render(createElement(MemoryRouter, null, createElement(ChannelTitle, { current: 'ai', label: 'Þjálfari', unread: 21, onRetry: () => undefined })));
     const title = document.querySelector('[data-testid="channel-title"]') as HTMLButtonElement;
     expect(norm(title.textContent)).toBe('ÞjálfariÓlesin skilaboð: 21');
     expect(title.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(title.className).toContain('min-h-11');
+    expect(title.className).toContain('min-h-12');
     act(() => title.click());
     const nav = document.querySelector('nav')!;
     expect(nav.getAttribute('aria-label')).toBe('Þjálfun og æfingaaðstoð');

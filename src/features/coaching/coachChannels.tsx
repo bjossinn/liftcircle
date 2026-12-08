@@ -180,13 +180,13 @@ export function ChannelTitle({ current, label, unread = 0, onRetry }: { current:
         aria-expanded={open}
         onClick={() => setOpen(true)}
         data-testid="channel-title"
-        className="relative inline-flex items-center gap-1 min-h-11 max-w-full -ml-1 pl-1 pr-2 rounded-xl hover:bg-surface-2 text-left"
+        className="relative inline-flex items-center gap-1 min-h-12 max-w-full -ml-1 pl-1 pr-2 rounded-sm hover:bg-surface-2 text-left"
       >
         <span className="truncate">{label}</span>
         <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden />
         {current === 'ai' && unread > 0 && (
           <>
-            <span className="absolute top-1.5 right-0.5 size-2 rounded-full bg-ember" aria-hidden />
+            <span className="absolute top-2 right-0.5 size-2 rounded-[1px] bg-ember" aria-hidden />
             <span className="sr-only">{tp('ai.channels.unread', unread)}</span>
           </>
         )}
@@ -202,7 +202,7 @@ export function ChannelTitle({ current, label, unread = 0, onRetry }: { current:
             onGo={() => setOpen(false)}
             badge={
               unread > 0 ? (
-                <span className="min-w-6 h-6 px-1.5 rounded-full bg-ember text-accent-ink text-xs leading-6 text-center tabular" aria-label={tp('ai.channels.unread', unread)}>
+                <span className="min-w-6 h-6 px-1.5 rounded-sm bg-ember text-accent-ink text-xs leading-6 font-semibold text-center tabular" aria-label={tp('ai.channels.unread', unread)}>
                   {unread}
                 </span>
               ) : undefined
@@ -210,8 +210,8 @@ export function ChannelTitle({ current, label, unread = 0, onRetry }: { current:
           />
         </nav>
         {onRetry && (
-          <div className="mt-3 flex items-center gap-3">
-            <p className="flex-1 text-sm text-muted">{t('ai.channels.retryHint')}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <p className="flex-1 basis-[10rem] text-sm text-muted">{t('ai.channels.retryHint')}</p>
             <Button icon={<RotateCcw />} onClick={onRetry}>
               {t('ai.channels.retry')}
             </Button>
@@ -228,12 +228,13 @@ function ChannelLink({ to, current, icon, label, badge, onGo }: { to: string; cu
       to={to}
       onClick={onGo}
       aria-current={current ? 'page' : undefined}
-      className={clsx('flex items-center gap-3 w-full px-5 min-h-14 hover:bg-surface-2', current && 'bg-accent-soft font-semibold')}
+      // Selected channel: raised surface, a 2 px accent-ink rail and a check (never colour alone); 56 px ruled rows.
+      className={clsx('relative flex items-center gap-3 w-full px-5 py-2 min-h-14 border-b border-line hover:bg-surface-2', current && 'bg-surface-2 font-semibold before:absolute before:left-0 before:inset-y-0 before:w-0.5 before:bg-accent')}
     >
       {icon}
-      <span className="flex-1 min-w-0 truncate text-[15px]">{label}</span>
+      <span className="flex-1 min-w-0 break-words text-[1rem] leading-6">{label}</span>
       {badge}
-      {current && <Check className="size-5 text-accent shrink-0" aria-hidden />}
+      {current && <Check className="size-5 text-ink shrink-0" aria-hidden />}
     </Link>
   );
 }

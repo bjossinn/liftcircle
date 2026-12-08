@@ -506,11 +506,14 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
     >
       {(open || mounted) && (
         <div className="flex flex-col max-h-[92dvh]" style={maxH ? { maxHeight: maxH } : undefined}>
-          <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-3 pb-2">
-            <h2 id={titleId} className="type-sheet min-w-0 break-words">
+          {/* The title has a 12rem basis: beside the close button normally; at very large text (or a long Icelandic title) it
+              takes the full line and wraps at word boundaries, and the close button moves under it at the right, instead of
+              squeezing the title until words break mid-word. */}
+          <div className="flex flex-wrap items-center gap-2 pl-5 pr-2 pt-3 pb-2">
+            <h2 id={titleId} className="type-sheet flex-1 basis-[12rem] min-w-0 break-words">
               {title}
             </h2>
-            <IconButton label={tr('common.close')} onClick={onClose} className="shrink-0">
+            <IconButton label={tr('common.close')} onClick={onClose} className="shrink-0 ml-auto">
               <X className="size-5" />
             </IconButton>
           </div>

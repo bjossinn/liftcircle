@@ -159,10 +159,10 @@ export default function AiChatPage() {
     return (
       <ChatShell>
         <div className="flex flex-col items-center text-center px-6 py-10 gap-3">
-          <div className="size-12 rounded-2xl bg-surface-2 flex items-center justify-center text-accent">
+          <div className="size-12 rounded-sm bg-surface-2 flex items-center justify-center text-muted">
             <Sparkles className="size-6" aria-hidden />
           </div>
-          <h2 className="text-base font-semibold">{reconsent ? t('ai.chat.reviewAgain') : s && s.consentAt ? t('ai.unavailable.disabled.title') : t('ai.chat.setUp')}</h2>
+          <h2 className="type-section">{reconsent ? t('ai.chat.reviewAgain') : s && s.consentAt ? t('ai.unavailable.disabled.title') : t('ai.chat.setUp')}</h2>
           <p className="text-sm text-muted max-w-xs">
             {reconsent
               ? t('ai.chat.providerChanged', { provider: providerLabel(boot.availability) })
@@ -196,11 +196,11 @@ function ChatShell({ children, menu }: { children: ReactNode; menu?: ReactNode }
   const title = embedded ? t('nav.coach') : t('ai.title');
   return (
     <div className={cx('flex flex-col', embedded ? 'min-h-[calc(100dvh-var(--chrome-tabbar))]' : 'min-h-dvh')}>
-      <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line pt-safe">
+      <header className="sticky top-0 z-30 bg-bg border-b border-line pt-safe">
         <div className={cx('mx-auto max-w-2xl flex items-center gap-1 min-h-14 py-1', embedded ? 'pl-4 pr-2' : 'px-2')}>
           {!embedded && <BackButton />}
           <div className={cx('flex-1 min-w-0', !embedded && 'px-1')}>
-            <h1 className="text-lg font-semibold leading-tight">
+            <h1 className="text-[1.125rem] leading-6 font-semibold">
               {channels ? (
                 <ChannelTitle current="ai" label={title} unread={channels.unread} onRetry={channels.onRetry} />
               ) : (
@@ -208,7 +208,7 @@ function ChatShell({ children, menu }: { children: ReactNode; menu?: ReactNode }
               )}
             </h1>
             {/* Plain AI disclosure (no decorative badge): "Training assistant · AI" in the Coach tab, "AI" full screen. */}
-            <p className="text-xs text-muted leading-tight truncate" data-testid="ai-identity">
+            <p className="text-[0.75rem] leading-4 text-muted truncate" data-testid="ai-identity">
               {embedded ? `${t('ai.title')} · ${t('ai.badge')}` : t('ai.badge')}
             </p>
           </div>
@@ -801,14 +801,14 @@ function Chat({
                   weekStart={weekStart}
                 />
                 {canCompose && !blocked && (
-                  // 2–3 quick replies, only while the conversation is empty (44 px targets).
+                  // 2–3 quick replies, only while the conversation is empty: neutral 48 px choices (ember stays for Send).
                   <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label={t('ai.chat.quickReplies')}>
                     {welcomeChips().slice(0, 3).map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => start(c, 'chat', false)}
-                        className="min-h-11 px-4 rounded-full border border-accent/40 bg-accent-soft text-sm font-medium hover:bg-surface-2"
+                        className="pressable min-h-12 px-4 py-2 rounded-sm border-2 border-line-input text-left text-[0.875rem] leading-5 font-semibold hover:border-ink [overflow-wrap:anywhere]"
                       >
                         {c}
                       </button>
@@ -853,8 +853,8 @@ function Chat({
       <div
         data-testid="ai-composer-region"
         className={cx(
-          // Calm composer: no hard rule above it, just the page colour; the field itself carries the edge.
-          'sticky z-30 bg-bg/95 backdrop-blur px-3 pt-2 shadow-[0_-1px_0_var(--c-border)]',
+          // Workshop composer: an opaque band with a 1 px rule above it (no blur, no shadow); the field carries a 2 px edge.
+          'sticky z-30 bg-bg border-t border-line px-3 pt-2',
           embedded ? 'bottom-[max(var(--chrome-tabbar),var(--keyboard-inset))]' : 'bottom-[var(--keyboard-inset)]',
           !embedded && !keyboardOpen ? 'pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-2',
         )}
@@ -917,8 +917,8 @@ function Chat({
           </div>
         )}
         {live && (
-          <div className="flex items-center gap-2 pb-2 min-h-11" data-testid="ai-status-line">
-            <Loader2 className="size-4 animate-spin text-accent shrink-0" aria-hidden />
+          <div className="flex flex-wrap items-center gap-2 pb-2 min-h-12" data-testid="ai-status-line">
+            <Loader2 className="size-4 animate-spin text-muted shrink-0" aria-hidden />
             <p className="flex-1 min-w-0 text-sm text-muted" role="status" aria-live="polite">
               {live.stopping ? t('ai.chat.stoppingReply') : t(LIVE_KEY[live.phase])}
               {live.stopNote ? ` ${t(live.stopNote)}` : live.slow && !live.stopping ? ` ${t('ai.chat.status.slow')}` : ''}
@@ -932,8 +932,8 @@ function Chat({
         )}
         {attachedActive && (
           <div className="flex items-center gap-2 pb-2">
-            <span className="inline-flex items-center gap-1.5 min-h-8 rounded-full bg-surface-2 border border-line px-3 text-xs" data-testid="ai-attached-workout">
-              <Dumbbell className="size-4 text-accent" aria-hidden />
+            <span className="inline-flex min-w-0 items-center gap-1.5 min-h-8 rounded-sm bg-surface-2 border border-line px-3 py-1 text-[0.875rem] leading-5 [overflow-wrap:anywhere]" data-testid="ai-attached-workout">
+              <Dumbbell className="size-4 text-muted shrink-0" aria-hidden />
               {t(attachedActive.finished ? 'ai.chat.workoutAttached' : 'ai.chat.todayWorkoutAttached', { name: attachedActive.name })}
             </span>
             <IconButton size="sm" label={t('ai.chat.removeWorkout')} onClick={() => setAttachedReq(null)}>
@@ -945,6 +945,7 @@ function Chat({
           {/* Check-in review and suggested questions live behind "+" (they used to be a second chip row). */}
           <IconButton
             label={t('ai.chat.suggestedQuestions')}
+            className="border-2 border-line-input"
             aria-haspopup="dialog"
             disabled={!canCompose || blocked}
             onClick={() => setSuggestionsOpen(true)}
@@ -969,15 +970,15 @@ function Chat({
             }}
             aria-describedby={describedBy}
             data-testid="ai-composer"
-            className="flex-1 min-h-11 max-h-40 rounded-[22px] bg-surface border border-line-input px-4 py-2.5 text-[16px] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color,box-shadow] duration-150"
+            className="flex-1 min-w-0 min-h-12 max-h-40 rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color] duration-[120ms]"
           />
-          {/* Send is the one coral action (charcoal icon); it stays quiet until there is something to send. */}
-          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend && 'ember-fill')} data-testid="ai-send">
+          {/* Send is the one ember action (charcoal icon) while there is something to send; otherwise a quiet bordered box. */}
+          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend ? 'ember-fill' : 'border-2 border-line-input')} data-testid="ai-send">
             <SendHorizontal className="size-5" />
           </IconButton>
         </form>
         {hint && (
-          <p id="ai-composer-hint" className="text-[13px] text-muted mt-1.5">
+          <p id="ai-composer-hint" className="text-[0.8125rem] leading-5 text-muted mt-1.5">
             {hint}
           </p>
         )}
@@ -986,7 +987,7 @@ function Chat({
       <Sheet open={suggestionsOpen} onClose={() => setSuggestionsOpen(false)} title={t('ai.chat.suggestedQuestions')}>
         <div className="-mx-5" role="group" aria-label={t('ai.chat.suggestedQuestions')}>
           <ListRow
-            left={<ClipboardCheck className="size-5 text-accent" aria-hidden />}
+            left={<ClipboardCheck className="size-5 text-muted" aria-hidden />}
             title={t('ai.chat.checkinReview')}
             onClick={() => {
               setSuggestionsOpen(false);
@@ -1055,9 +1056,9 @@ function Chat({
 /** One line of the composer's status area: readable 13–14 px text, an optional action. */
 function StatusLine({ children, icon, tone = 'info', action }: { children: ReactNode; icon?: ReactNode; tone?: 'info' | 'warn'; action?: ReactNode }) {
   return (
-    <Notice tone={tone} className="flex items-center gap-2 !py-2 !text-[13px]">
+    <Notice tone={tone} className="flex flex-wrap items-center gap-2 !py-2 !text-[0.8125rem]">
       {icon && <span className="shrink-0">{icon}</span>}
-      <span className="flex-1 min-w-0">{children}</span>
+      <span className="flex-1 basis-[10rem] min-w-0">{children}</span>
       {action}
     </Notice>
   );
@@ -1078,13 +1079,13 @@ function MessageDetailsSheet({ message, week, canShare, onClose, onShare }: { me
         <div className="space-y-4" data-testid="ai-message-details">
           {whyText.trim() && (
             <section>
-              <h3 className="text-sm font-semibold">{t('ai.chat.why')}</h3>
+              <h3 className="type-label">{t('ai.chat.why')}</h3>
               <Markdown text={whyText} className="text-sm text-muted mt-1" />
             </section>
           )}
           {m.grounding && m.grounding.length > 0 && (
             <section>
-              <h3 className="text-sm font-semibold">{t('ai.chat.basedOn')}</h3>
+              <h3 className="type-label">{t('ai.chat.basedOn')}</h3>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {m.grounding.map((g, i) => (
                   <li key={i}>
@@ -1146,11 +1147,12 @@ function safeRecord(sessions: WorkoutSession[], byId: Map<ID, Exercise>, unit: W
 }
 
 /**
- * Chat bubbles (design refresh 3): body text 16/24. The coach speaks from a plain card on the left; the person's own
- * messages are a borderless soft-coral bubble on the right, so the two never read alike in either theme.
+ * Workshop transcript (docs/specs/workshop.md §4): body text 16/24. The assistant's text sits on the canvas (no box, no
+ * shadow, no speech tail); the person's own messages are a flat surface block with 2 px corners on the opposite side, so
+ * the two never read alike and nothing in the transcript is ember.
  */
-const COACH_BUBBLE = 'rounded-[20px] rounded-tl-md bg-surface border border-line card-shadow px-4 py-3 text-[16px] leading-6';
-const USER_BUBBLE = 'rounded-[20px] rounded-br-md px-4 py-2.5 text-[16px] leading-6 text-ink';
+const COACH_BUBBLE = 'py-1 text-[1rem] leading-6 text-ink';
+const USER_BUBBLE = 'rounded-sm px-4 py-2.5 text-[1rem] leading-6 text-ink';
 
 /** Grounding chips; replies stored before 0.7.0 said "1 recent workouts". */
 export function groundingLabel(g: string): string {
@@ -1194,7 +1196,7 @@ function MessageItem({
           <span className="sr-only">{t('ai.chat.you')}</span>
           <div
             data-testid="ai-user-bubble"
-            className={cx(USER_BUBBLE, 'whitespace-pre-wrap break-words', pending?.status === 'failed' ? 'bg-surface-2 border border-danger/50' : 'bg-accent-soft border border-transparent')}
+            className={cx(USER_BUBBLE, 'whitespace-pre-wrap break-words', pending?.status === 'failed' ? 'bg-surface-2 border-2 border-danger' : 'bg-surface-2 border border-line')}
           >
             {m.content}
           </div>
@@ -1234,7 +1236,7 @@ function MessageItem({
   return (
     <li className="msg-in">
       {/* No repeated avatar/name/badge row: the article's label identifies the assistant for screen readers. */}
-      <article aria-label={t('ai.chat.messageLabel')} className="max-w-[92%]">
+      <article aria-label={t('ai.chat.messageLabel')} className="max-w-[92%] min-w-0">
         <div className={COACH_BUBBLE} data-testid="ai-message-body">
           <Markdown text={body.text} />
         </div>
@@ -1258,16 +1260,15 @@ function MessageItem({
             to={`/coaching/ai/proposals?id=${encodeURIComponent(m.proposalId)}`}
             data-card="hero"
             data-testid="ai-proposal-card"
-            className="mt-2 flex items-center gap-3 rounded-3xl bg-surface border border-line hero-shadow tint-accent p-4 min-h-16 pressable hover:border-line-input"
+            // A flat proposal band (raised surface, 3 px neutral edge): navigation to the review, not the apply action.
+            className="mt-3 flex items-center gap-3 rounded-none bg-surface-2 border-l-[3px] border-line-input px-4 py-3 min-h-16 pressable hover:border-ink"
           >
-            <span className="size-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0" aria-hidden>
-              <Sparkles className="size-5" />
-            </span>
+            <Sparkles className="size-5 text-muted shrink-0" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-[16px] leading-6">
+              <span className="block font-semibold text-[1rem] leading-6 break-words">
                 {proposal && !proposal.baseProgramId && proposal.target !== 'for_coach_review' ? t('ai.chat.addProgramReview') : t('ai.chat.changeProgramReview')}
               </span>
-              <span className="block text-[13px] leading-[18px] text-muted mt-0.5 break-words">
+              <span className="block text-[0.875rem] leading-5 text-muted mt-0.5 break-words">
                 {proposal
                   ? `${proposal.program.name}${proposal.changeSummary[0] ? ` · ${proposal.changeSummary[0]}` : ''}`
                   : t('ai.chat.proposalPlaceholder')}

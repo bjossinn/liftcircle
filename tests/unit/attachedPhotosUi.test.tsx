@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Messages composer, attached-photo state: each remove control is a real 44 × 44 px target that the scrollport doesn't clip. */
+/** Messages composer, attached-photo state: each remove control is a real 48 × 48 px target that the scrollport doesn't clip. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -32,7 +32,7 @@ describe('AttachedPhotos', () => {
     expect(el!.querySelector('ul')).toBeNull();
   });
 
-  it('remove buttons are 44 px boxes inside the padded scrollport and remove the right photo', async () => {
+  it('remove buttons are 48 px boxes inside the padded scrollport and remove the right photo', async () => {
     const onRemove = await render([{ id: 'a', url: 'blob:a' }, { id: 'b', url: 'blob:b' }]);
     const list = el!.querySelector('ul')!;
     expect(list.className).toContain('overflow-x-auto');
@@ -40,13 +40,13 @@ describe('AttachedPhotos', () => {
     expect(buttons).toHaveLength(2);
     for (const b of buttons) {
       const cls = b.className.split(/\s+/);
-      // size-11 = 2.75rem = 44 px: the button box itself is the target (no pseudo-element expansion).
-      expect(cls).toContain('size-11');
+      // Workshop: size-12 = 3rem = 48 px; the button box itself is the target (no pseudo-element expansion).
+      expect(cls).toContain('size-12');
       expect(b.className).not.toMatch(/after:/);
-      // The target reaches 14 px (3.5) beyond the thumbnail's top/right edge; the list pads exactly that much.
-      expect(cls).toEqual(expect.arrayContaining(['-top-3.5', '-right-3.5']));
+      // The target reaches 16 px (4) beyond the thumbnail's top/right edge; the list pads exactly that much.
+      expect(cls).toEqual(expect.arrayContaining(['-top-4', '-right-4']));
     }
-    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['pt-3.5', 'pr-3.5']));
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['pt-4', 'pr-4']));
     expect(buttons[1].getAttribute('aria-label')).toBe(IS['coaching.messages.remove_photo_x'].replace('{{n}}', '2'));
     await act(async () => buttons[1].click());
     expect(onRemove).toHaveBeenCalledWith('b');

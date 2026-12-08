@@ -363,7 +363,7 @@ describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
   const composer = () => screen.getByTestId('ai-composer-region');
   const describedBy = () => (screen.getByLabelText('Message the training assistant') as HTMLElement).getAttribute('aria-describedby') ?? '';
 
-  it('empty: one short welcome bubble (no avatar/badge/disclaimer, no illustration), 2–3 quick replies at 44 px, suggestions behind +', async () => {
+  it('empty: one short welcome bubble (no avatar/badge/disclaimer, no illustration), 2–3 quick replies at 48 px, suggestions behind +', async () => {
     api.send.mockResolvedValue({ reply: { id: 'r-ci', role: 'assistant', content: 'Here is your review.', createdAt: '2026-10-28T12:00:01Z' }, proposal: null });
     renderAt('/coaching/ai', createElement(AiChatPage));
     const w = await screen.findByRole('article', { name: 'Training assistant welcome' });
@@ -373,7 +373,7 @@ describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
     const chips = [...(document.querySelector('[role="group"][aria-label="Quick replies"]')?.querySelectorAll('button') ?? [])];
     expect(chips.length).toBeGreaterThanOrEqual(2);
     expect(chips.length).toBeLessThanOrEqual(3);
-    for (const c of chips) expect(c.className).toContain('min-h-11');
+    for (const c of chips) expect(c.className).toContain('min-h-12');
     // No second chip row in the composer: check-in review and suggested questions are in the "+" sheet.
     expect(within(composer()).queryByText('Check-in review')).toBeNull();
     const plus = within(composer()).getByRole('button', { name: 'Suggested questions' });
@@ -484,7 +484,7 @@ describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
     expect(within(bubble).getByRole('button', { name: 'Edit' })).toBeTruthy();
     const hint = document.getElementById('ai-composer-hint')!;
     expect(hint.textContent).toBe('Retry or edit your last message before sending another.');
-    expect(hint.className).toContain('text-[13px]');
+    expect(hint.className).toContain('text-[0.8125rem]');
     expect(describedBy()).toContain('ai-composer-hint');
   });
 

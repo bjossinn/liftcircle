@@ -60,11 +60,11 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
       )}
       {providerDown && <Notice tone="warn">{t('aiConsent.providerDown')}</Notice>}
       <div className="flex items-center gap-3">
-        <div className="size-12 rounded-2xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
+        <div className="size-12 rounded-sm bg-surface-2 text-ink flex items-center justify-center shrink-0">
           <Sparkles className="size-6" aria-hidden />
         </div>
         <div>
-          <h2 id="ai-consent-title" className="text-lg font-semibold">
+          <h2 id="ai-consent-title" className="type-section">
             {t('aiConsent.title')}
           </h2>
           <p className="text-sm text-muted">{t('aiConsent.subtitle')}</p>
@@ -76,7 +76,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
         <ul className="space-y-1.5 text-sm">
           {DOES.map((k) => (
             <li key={k} className="flex gap-2 items-start">
-              <Check className="size-4 mt-0.5 text-accent shrink-0" aria-hidden />
+              <Check className="size-4 mt-0.5 text-ink shrink-0" aria-hidden />
               <span>{t(k)}</span>
             </li>
           ))}
@@ -93,7 +93,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
         <p className="text-sm">{shared.length ? t('aiConsent.shared', { categories: scopeListText(shared.map((s) => s.key)) }) : t('aiConsent.sharedNone')}</p>
         {notShared.length > 0 && <p className="text-xs text-muted mt-1">{t('aiConsent.notShared', { categories: scopeListText(notShared.map((s) => s.key), true) })}</p>}
         <details className="mt-2 group">
-          <summary className="cursor-pointer select-none text-sm font-medium text-accent min-h-11 inline-flex items-center gap-1">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-ink underline underline-offset-4 min-h-12 inline-flex items-center gap-1">
             {t('aiConsent.changeAccess')} <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
           </summary>
           <div className="pt-1">
@@ -111,7 +111,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
       </Card>
 
       <p className="text-xs text-muted flex gap-2 items-start">
-        <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden />
+        <ShieldCheck className="size-4 shrink-0 text-muted" aria-hidden />
         <span>{t('aiConsent.acceptance', { provider })}</span>
       </p>
       {error && (

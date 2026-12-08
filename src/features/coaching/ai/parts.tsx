@@ -33,7 +33,7 @@ export function BackButton({ to }: { to?: string }) {
 export function AiBadge({ children }: { children?: ReactNode }) {
   const { t } = useT();
   return (
-    <Badge tone="info" className="uppercase tracking-wide">
+    <Badge tone="neutral">
       <Sparkles className="size-4" aria-hidden />
       {children ?? t('ai.badge')}
     </Badge>
@@ -207,7 +207,7 @@ export function ShareWithCoachDialog({ open, text, relationship, onClose, what }
       onConfirm={share}
       body={coachName ? t('ai.share.confirmBody', { what: shared, coachName }) : t('ai.share.confirmBodyGeneric', { what: shared })}
     >
-      <blockquote className="mt-3 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words max-h-60 overflow-y-auto">{body}</blockquote>
+      <blockquote className="mt-3 rounded-sm border border-line bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words max-h-60 overflow-y-auto">{body}</blockquote>
       {body.length < text.length && <p className="mt-2 text-xs text-muted">{t('ai.share.truncated')}</p>}
       {error && (
         <Notice tone="danger" className="mt-3">

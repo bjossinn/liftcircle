@@ -179,7 +179,7 @@ export default function MessagesPage() {
       <BackButton />
       {other && <Avatar profile={{ displayName: other.name, username: '', avatarUrl: other.avatarUrl }} size={36} />}
       <div className="min-w-0 flex-1">
-        <h1 className="text-lg font-semibold truncate">{other?.name ?? t('coaching.messages.messages')}</h1>
+        <h1 className="text-[1.125rem] leading-6 font-semibold truncate">{other?.name ?? t('coaching.messages.messages')}</h1>
         {rel && (
           <p className="text-xs text-muted truncate">
             {t('coaching.messages.role_private_conversation', { role: rel.viewerIsCoach ? t('coaching.messages.your_client') : t('coaching.hub.your_coach') })}
@@ -221,7 +221,7 @@ export default function MessagesPage() {
         <Notice>
           {writable.ok ? '' : writable.reason} {t('coaching.messages.until_then_the_coach_sees_only')}
         </Notice>
-        {rel.introMessage && <p className="rounded-2xl bg-surface-2 px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words">{rel.introMessage}</p>}
+        {rel.introMessage && <p className="rounded-sm border border-line bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-6 whitespace-pre-wrap break-words">{rel.introMessage}</p>}
       </div>
     );
   } else {
@@ -308,7 +308,7 @@ export default function MessagesPage() {
         {content}
       </div>
       {readOnly && (
-        <div className="border-t border-line px-4 py-3 pb-safe bg-surface">
+        <div className="border-t border-line px-4 py-3 pb-safe bg-bg">
           <p className="text-sm font-medium">{writable.ok ? '' : writable.reason}</p>
           <p className="text-xs text-muted mt-1">{retentionText()}</p>
           {draft.ready && (body.trim() || photos.length > 0) && <UnsentDraft body={body} photoCount={photos.length} onDiscard={() => { setBody(''); photos.forEach((p) => removePhoto(p.id)); }} />}
@@ -316,7 +316,7 @@ export default function MessagesPage() {
       )}
       {showComposer && (
         <form
-          className="border-t border-line bg-surface px-3 pt-2 pb-safe"
+          className="border-t border-line bg-bg px-3 pt-2 pb-safe"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -330,7 +330,7 @@ export default function MessagesPage() {
           )}
           <div className="flex items-end gap-1.5 pb-2">
             <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void addFiles(e.target.files)} />
-            <IconButton label={t('coaching.messages.add_photos')} onClick={() => fileRef.current?.click()} disabled={photos.length + preparing >= MAX_PHOTOS}>
+            <IconButton label={t('coaching.messages.add_photos')} className="border-2 border-line-input" onClick={() => fileRef.current?.click()} disabled={photos.length + preparing >= MAX_PHOTOS}>
               <ImagePlus className="size-5" />
             </IconButton>
             <label className="flex-1 min-w-0">
@@ -343,10 +343,10 @@ export default function MessagesPage() {
                 maxLength={MESSAGE_MAX}
                 rows={1}
                 placeholder={online ? t('coaching.messages.message') : t('coaching.messages.message_sends_when_youre_back_online')}
-                className="w-full min-h-11 max-h-40 resize-none rounded-xl bg-field border border-line-input px-3 py-2.5 text-[16px] text-ink placeholder:text-faint focus:border-accent [field-sizing:content]"
+                className="w-full min-h-12 max-h-40 resize-none rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-faint focus:border-ink transition-[border-color] duration-[120ms] [field-sizing:content]"
               />
             </label>
-            <IconButton label={t('coaching.messages.send_message')} type="submit" className="ember-fill" disabled={(!body.trim() && photos.length === 0) || preparing > 0}>
+            <IconButton label={t('coaching.messages.send_message')} type="submit" className={(!body.trim() && photos.length === 0) || preparing > 0 ? 'border-2 border-line-input' : 'ember-fill'} disabled={(!body.trim() && photos.length === 0) || preparing > 0}>
               <Send className="size-5" />
             </IconButton>
           </div>
@@ -427,25 +427,25 @@ export function AttachedPhotos({ photos, preparing, onRemove }: { photos: { id: 
   const { t } = useT();
   if (photos.length === 0 && preparing === 0) return null;
   return (
-    <ul className="flex gap-2 pt-3.5 pr-3.5 pb-2 overflow-x-auto" aria-label={t('coaching.messages.photos_to_send')}>
+    <ul className="flex gap-2 pt-4 pr-4 pb-2 overflow-x-auto" aria-label={t('coaching.messages.photos_to_send')}>
       {photos.map((p, i) => (
         <li key={p.id} className="relative shrink-0">
-          <img src={p.url} alt={t('coaching.messages.photo_x_to_send', { n: i + 1 })} className="size-16 rounded-xl object-cover bg-surface-3" />
+          <img src={p.url} alt={t('coaching.messages.photo_x_to_send', { n: i + 1 })} className="size-16 rounded-sm object-cover bg-surface-3" />
           <button
             type="button"
             onClick={() => onRemove(p.id)}
             aria-label={t('coaching.messages.remove_photo_x', { n: i + 1 })}
             data-testid="remove-photo"
-            className="absolute -top-3.5 -right-3.5 size-11 flex items-center justify-center rounded-full"
+            className="absolute -top-4 -right-4 size-12 flex items-center justify-center rounded-sm"
           >
-            <span className="size-7 rounded-full bg-surface-3 border border-line flex items-center justify-center" aria-hidden>
+            <span className="size-7 rounded-sm bg-bg border-2 border-line-input flex items-center justify-center" aria-hidden>
               <X className="size-4" />
             </span>
           </button>
         </li>
       ))}
       {preparing > 0 && (
-        <li className="size-16 rounded-xl bg-surface-2 flex items-center justify-center" role="status" aria-label={t('social.preparing_photo')}>
+        <li className="size-16 rounded-sm bg-surface-2 flex items-center justify-center" role="status" aria-label={t('social.preparing_photo')}>
           <Loader2 className="size-5 animate-spin text-muted" aria-hidden />
         </li>
       )}
@@ -457,7 +457,7 @@ function UnsentDraft({ body, photoCount, onDiscard }: { body: string; photoCount
   const toast = useToast();
   const { t, tp } = useT();
   return (
-    <div className="mt-3 rounded-xl border border-line bg-surface-2 px-3 py-2">
+    <div className="mt-3 rounded-sm border border-line bg-surface-2 px-3 py-2">
       <p className="text-xs text-muted">{photoCount ? tp('coaching.messages.unsent_draft_kept_photos', photoCount) : t('coaching.messages.unsent_draft_kept')}</p>
       {body.trim() && <p className="mt-1 text-sm whitespace-pre-wrap break-words select-text line-clamp-4">{body}</p>}
       <div className="flex gap-1 mt-1">
@@ -508,12 +508,12 @@ function ServerBubble({ m, mine, tz, selected, onSelect, onReport }: { m: CoachM
   const { t } = useT();
   const inner = (
     <>
-      {m.sharedFromAi && <span className="block text-[11px] font-medium text-info mb-1">{t('coaching.messages.shared_from_the_training_assistant')}</span>}
+      {m.sharedFromAi && <span className="block text-[0.75rem] leading-4 font-semibold text-muted mb-1">{t('coaching.messages.shared_from_the_training_assistant')}</span>}
       {m.media.length > 0 && <MediaGrid media={m.media} />}
-      {m.body && <span className="block whitespace-pre-wrap break-words text-[15px]">{m.body}</span>}
+      {m.body && <span className="block whitespace-pre-wrap break-words text-[1rem] leading-6">{m.body}</span>}
     </>
   );
-  const bubble = cx('max-w-[85%] rounded-2xl px-3.5 py-2 text-left', mine ? 'bg-accent-soft self-end rounded-br-md' : 'bg-surface-2 self-start rounded-bl-md');
+  const bubble = cx('max-w-[85%] min-w-0 rounded-sm px-4 py-2.5 text-left text-ink', mine ? 'bg-surface-2 border border-line self-end' : 'bg-bg border border-line-input self-start');
   return (
     <div className={cx('flex flex-col', mine ? 'items-end' : 'items-start')}>
       {mine ? (
@@ -523,7 +523,7 @@ function ServerBubble({ m, mine, tz, selected, onSelect, onReport }: { m: CoachM
           {inner}
         </button>
       )}
-      <span className="mt-0.5 px-1 text-[11px] text-faint inline-flex items-center gap-1">
+      <span className="mt-0.5 px-1 text-[0.75rem] leading-4 text-faint inline-flex items-center gap-1">
         <time dateTime={m.createdAt}>{timeText(m.createdAt, tz)}</time>
         {mine &&
           (m.status === 'awaiting_media' ? (
@@ -552,10 +552,10 @@ function MediaGrid({ media }: { media: CoachMessage['media'] }) {
       {media.map((x, i) =>
         x.thumbUrl || x.url ? (
           <a key={x.id} href={x.url ?? x.thumbUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={t('coaching.messages.open_photo_x', { n: i + 1 })}>
-            <img src={x.thumbUrl ?? x.url} alt="" width={x.width} height={x.height} loading="lazy" className="w-full max-h-64 rounded-xl object-cover bg-surface-3" />
+            <img src={x.thumbUrl ?? x.url} alt="" width={x.width} height={x.height} loading="lazy" className="w-full max-h-64 rounded-sm object-cover bg-surface-3" />
           </a>
         ) : (
-          <span key={x.id} className="h-24 rounded-xl bg-surface-3 flex items-center justify-center text-xs text-muted">
+          <span key={x.id} className="h-24 rounded-sm bg-surface-3 flex items-center justify-center text-xs text-muted">
             {t('coaching.messages.photo_processing')}
           </span>
         ),
@@ -582,17 +582,17 @@ function OutboxBubble({ item, tz, online, accountId }: { item: CoachOutboxItem; 
   };
   return (
     <div className="flex flex-col items-end">
-      <div className={cx('max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 border', failed ? 'border-danger/40 bg-danger-soft' : 'border-dashed border-line bg-accent-soft/60')}>
+      <div className={cx('max-w-[85%] min-w-0 rounded-sm px-4 py-2.5 bg-surface-2', failed ? 'border-2 border-danger' : 'border border-dashed border-line-input')}>
         {urls.length > 0 && (
           <div className={cx('grid gap-1 mb-1.5', urls.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
             {urls.map((u, i) => (
-              <img key={u} src={u} alt={t('coaching.messages.photo_x', { n: i + 1 })} className="w-full max-h-48 rounded-xl object-cover bg-surface-3" />
+              <img key={u} src={u} alt={t('coaching.messages.photo_x', { n: i + 1 })} className="w-full max-h-48 rounded-sm object-cover bg-surface-3" />
             ))}
           </div>
         )}
-        {item.body && <p className="whitespace-pre-wrap break-words text-[15px] select-text">{item.body}</p>}
+        {item.body && <p className="whitespace-pre-wrap break-words text-[1rem] leading-6 select-text">{item.body}</p>}
       </div>
-      <span className={cx('mt-0.5 px-1 text-[11px] inline-flex items-center gap-1', failed ? 'text-danger' : 'text-faint')} role="status">
+      <span className={cx('mt-0.5 px-1 text-[0.75rem] leading-4 inline-flex items-center gap-1', failed ? 'text-danger' : 'text-faint')} role="status">
         <time dateTime={new Date(item.createdAt).toISOString()}>{timeText(new Date(item.createdAt).toISOString(), tz)}</time>·
         {failed ? <AlertTriangle className="size-4" aria-hidden /> : online ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Clock className="size-4" aria-hidden />}
         {outboxStatusLabel(item, online, sending)}
