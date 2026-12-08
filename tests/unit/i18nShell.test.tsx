@@ -129,7 +129,9 @@ describe('Icelandic shell', () => {
     expect(text).toContain('Gaman að sjá þig í Hard Earned');
     for (const s of ['Setja upp æfingaáætlun', 'Byrja æfingu frá grunni', 'Þessi vika', 'Skrá hreyfingu', 'Lotutímamælir']) expect(text).toContain(s);
     expect(el!.querySelector('[aria-label="Dagar þessarar viku"]')).not.toBeNull();
-    expect(['Góðan morgun', 'Góðan dag', 'Gott kvöld']).toContain(norm(el!.querySelector('h1')!.textContent));
+    // Workshop: the large heading is "Í dag"; the greeting leads the line under it.
+    expect(norm(el!.querySelector('h1')!.textContent)).toBe('Í dag');
+    expect(['Góðan morgun', 'Góðan dag', 'Gott kvöld'].some((g) => text.includes(`${g}.`))).toBe(true);
   });
 
   it('time-of-day greetings come from the dictionary', () => {

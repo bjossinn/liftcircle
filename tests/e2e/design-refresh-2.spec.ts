@@ -49,10 +49,12 @@ for (const width of WIDTHS) {
     const rows = page.locator('[role="row"].set-row');
     const first = rows.first();
     await expect(first).toHaveAttribute('data-next', 'true');
+    // Workshop (1.0.17): a 2 px accent-ink rail and aria-current, no wash.
     const look = await first.evaluate((r) => ({ bg: getComputedStyle(r).backgroundColor, rail: getComputedStyle(r, '::before').width, railBg: getComputedStyle(r, '::before').backgroundColor }));
-    expect(look.bg).not.toBe('rgba(0, 0, 0, 0)');
-    expect(look.rail).toBe('3px');
+    expect(look.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(look.rail).toBe('2px');
     expect(look.railBg).not.toBe('rgba(0, 0, 0, 0)');
+    await expect(first).toHaveAttribute('aria-current', 'step');
     const done = page.getByRole('button', { name: 'Mark set 1 done' });
     const box = (await done.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(48);
@@ -95,18 +97,19 @@ test('logger in Icelandic, dark: the next-set row and 15 px next target read; no
   await useTheme(page, 'dark');
   await page.locator('button[aria-label^="Byrja: "]').first().click();
   await page.waitForURL(/\/train\/session\//);
-  // One marked next set per exercise (the existing per-exercise "next" rule), never more.
+  // Workshop review: one current set in the whole session (the first exercise with pending work), not one per exercise.
   await expect(page.locator('[role="row"].set-row').first()).toBeVisible();
   const tables = await page.locator('[role="table"]').count();
-  expect(tables).toBeGreaterThan(0);
-  await expect(page.locator('[role="row"][data-next="true"]')).toHaveCount(tables);
+  expect(tables).toBeGreaterThan(1);
+  await expect(page.locator('[role="row"][data-next="true"]')).toHaveCount(1);
+  await expect(page.locator('[role="table"]').first().locator('[role="row"][data-next="true"]')).toHaveCount(1);
   const target = page.getByTestId('logger-next-target').first();
   if (await target.count()) expect(await target.evaluate((e) => getComputedStyle(e).fontSize)).toBe('15px');
   for (const h of await page.getByTestId('logger-exercise-name').all()) expect(await h.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
 });
 
-test('summary: completion headline, three metrics and one gold record spotlight (EN/IS, light/dark, 360/390/430 px)', async ({ page }) => {
+test('summary: completion headline, three metrics and one flat record band (EN/IS, light/dark, 360/390/430 px)', async ({ page }) => {
   await completeOnboarding(page);
   await useKg(page);
   await benchWorkout(page, 60);
@@ -115,7 +118,7 @@ test('summary: completion headline, three metrics and one gold record spotlight 
   await page.waitForURL((u) => u.pathname === '/');
   await benchWorkout(page, 70);
   const summaryUrl = page.url();
-  // Fresh finish: the hero settles in and the record value is revealed in gold once.
+  // Fresh finish: the hero settles in and the record value is revealed once.
   await expect(page.getByTestId('summary-hero')).toHaveClass(/hero-enter/);
   await expect(page.getByTestId('record-value')).toHaveClass(/record-reveal/);
   await expect(page.getByTestId('record-value')).toHaveText('70 kg × 8');
@@ -130,7 +133,7 @@ test('summary: completion headline, three metrics and one gold record spotlight 
       const hl = page.getByTestId('summary-headline');
       await expect(hl).toHaveText(lang === 'en' ? 'Workout complete' : 'Æfingu lokið');
       const f = await hl.evaluate((e) => ({ size: getComputedStyle(e).fontSize, line: getComputedStyle(e).lineHeight, font: getComputedStyle(e).fontFamily }));
-      expect(f, at).toMatchObject({ size: '32px', line: '36px' });
+      expect(f, at).toMatchObject({ size: '40px', line: '44px' }); // Workshop: major heading 40/44
       expect(f.font).toContain('Barlow Semi Condensed');
       const metrics = page.getByTestId('summary-metrics').locator('dd.tabular');
       await expect(metrics).toHaveCount(3);
@@ -138,16 +141,9 @@ test('summary: completion headline, three metrics and one gold record spotlight 
       const spot = page.getByTestId('record-spotlight');
       await expect(spot).toHaveCount(1);
       const value = spot.getByTestId('record-value');
-      const gold = await page.evaluate(() => {
-        const s = document.createElement('span');
-        s.style.color = 'var(--c-celebrate)';
-        document.body.append(s);
-        const c = getComputedStyle(s).color;
-        s.remove();
-        return c;
-      });
-      expect(await value.evaluate((e) => getComputedStyle(e).color), at).toBe(gold);
-      // Reopened (a replay): the gold reveal does not repeat. (The 200 ms CSS settle may; it never blocks anything.)
+      // Workshop (1.0.17): the value stays primary text (no record gold).
+      expect(await value.evaluate((e) => getComputedStyle(e).color), at).toBe(await page.evaluate(() => getComputedStyle(document.body).color));
+      // Reopened (a replay): the reveal does not repeat. (The 200 ms CSS settle may; it never blocks anything.)
       await expect(value).not.toHaveClass(/record-reveal/);
       const nt = page.getByTestId('next-target').first();
       if (await nt.count()) expect(await nt.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), at).toBeGreaterThanOrEqual(14);
@@ -176,7 +172,7 @@ test('summary with reduced motion: no entrance or reveal animation runs, the con
   await ctx.close();
 });
 
-test('a long Icelandic workout name wraps in the summary hero at 360 px (light and dark), headline stays 32 px', async ({ page }) => {
+test('a long Icelandic workout name wraps in the summary hero at 360 px (light and dark), headline stays 40 px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await completeOnboarding(page);
   await toIcelandic(page);
@@ -204,7 +200,7 @@ test('a long Icelandic workout name wraps in the summary hero at 360 px (light a
     const n = await name.evaluate((e) => ({ h: e.getBoundingClientRect().height, scroll: e.scrollWidth - e.clientWidth }));
     expect(n.h).toBeGreaterThan(30); // wrapped, not clipped
     expect(n.scroll).toBeLessThanOrEqual(0);
-    expect(await page.getByTestId('summary-headline').evaluate((e) => getComputedStyle(e).fontSize)).toBe('32px');
+    expect(await page.getByTestId('summary-headline').evaluate((e) => getComputedStyle(e).fontSize)).toBe('40px');
     expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
   }
 });

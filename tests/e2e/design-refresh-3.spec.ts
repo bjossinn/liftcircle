@@ -104,7 +104,7 @@ test('onboarding: a hero welcome and Barlow headings on every step; steps and th
     const at = `${lang}/${theme}`;
     const hero = page.getByTestId('onboarding-welcome-hero');
     await expect(hero).toBeVisible();
-    expect(await hero.evaluate((h) => getComputedStyle(h).borderTopLeftRadius), at).toBe('24px');
+    expect(await hero.evaluate((h) => getComputedStyle(h).borderTopLeftRadius), at).toBe('0px'); // Workshop: open hero, 0 px
     for (let i = 0; i < 3; i++) {
       const h = await style(page, 'onboarding-heading', ['font-size', 'line-height', 'font-family']);
       expect(h['font-size'], at).toBe('28px');
@@ -170,7 +170,7 @@ test('motion: short shared transitions; reduced motion turns them off', async ({
       expect(parseFloat(row)).toBeLessThan(0.01);
     } else {
       expect(press).toBe('0.12s');
-      expect(row).toBe('0.15s');
+      expect(row).toBe('0.12s'); // Workshop: state colours 120 ms
     }
     await ctx.close();
   }

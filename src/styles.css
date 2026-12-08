@@ -1,25 +1,53 @@
 @import 'tailwindcss';
 
 /*
- * Hard Earned theme tokens (brand/hard-earned/hard-earned-tokens.css is the source of truth for values and roles).
- * Two themes: dark (the flagship, data-theme="dark") and light (data-theme="light"). The stored setting keeps the values
- * 'dark' | 'light' | 'system' (src/theme/theme.ts). tests/unit/themeContrast.test.ts parses this file, checks that the
- * mapped values equal the kit's palette and checks every text/UI pair the components use, so change values here and
- * run it. [data-theme] also works on any element: the theme picker and the Settings previews render real tokens.
- *
- * Mapping to the kit: bg = canvas, surface = surface, surface-2 = raised, field = input background, border = decorative
- * divider, input-border = control boundary, text / muted / faint = primary / supporting / muted text, accent = accent
- * text and icons ("accent ink"), ember* = the vivid fill and its hover/pressed states, accent-ink = the charcoal label on
- * ember, edge = the 2 px charcoal primary-button outline, accent-soft = selected background. surface-3, the soft status
- * fills and accent-2/celebrate/streak are app roles the kit doesn't define: surface-3 sits between surface and raised
- * so every text colour still passes, and the supporting accents reuse the kit's chart series colours.
+ * Hard Earned theme tokens, Workshop construction (docs/specs/workshop.md; v1.0.17).
+ * Source of truth for values: brand/hard-earned/hard-earned-tokens.css (refreshed 4 Dec) and contrast-matrix.json, which
+ * win over the prose guide's October neutrals. --he-* are the kit's canonical names; --c-* are the app aliases every
+ * component uses (Tailwind reads them through @theme inline below). Naming trap: kit --he-accent-ink is accent-coloured
+ * TEXT (--c-accent); app --c-accent-ink is the charcoal LABEL on ember (kit --he-on-accent).
+ * Two themes: dark (the flagship, data-theme="dark") and light. tests/unit/themeContrast.test.ts parses this file.
  */
 :root,
 [data-theme='dark'] {
+  /* Canonical Hard Earned tokens (kit names, brand/hard-earned/hard-earned-tokens.css as of 4 Dec). */
+  --he-canvas: #141719;
+  --he-surface: #1e2326;
+  --he-raised: #2a3035;
+  --he-field: #141719;
+  --he-text: #f3efe7;
+  --he-text-secondary: #b7babb;
+  --he-text-muted: #939a9d;
+  --he-border-subtle: #394249;
+  --he-border-control: #7e888d;
+  --he-accent: #ff694f;
+  --he-accent-hover: #ff806b;
+  --he-accent-pressed: #e9563d;
+  --he-on-accent: #17191b;
+  --he-accent-ink: #ff806b;
+  --he-selected-surface: #392b29;
+  --he-disabled-surface: #303438;
+  --he-disabled-text: #9da4a8;
+  --he-focus: #aee9dd;
+  --he-success: #7fd4ab;
+  --he-warning: #e9c16c;
+  --he-error: #ff9c91;
+  --he-info: #9cccf5;
+  --he-danger-fill: #ff9c91;
+  --he-danger-hover: #ffb5ac;
+  --he-danger-pressed: #eb8175;
+  --he-on-danger: #17191b;
+  --he-chart-1: #ff694f;
+  --he-chart-2: #aee9dd;
+  --he-chart-3: #89bfff;
+  --he-chart-4: #c5a7f2;
+  --he-chart-5: #e9c16c;
+  --he-primary-border: #17191b;
+  /* App aliases (kept so every screen keeps working; values equal their canonical token, checked by tests). */
   --c-bg: #141719;
   --c-surface: #1e2326;
   --c-surface-2: #2a3035;
-  --c-surface-3: #252b2f;
+  --c-surface-3: #2a3035;
   --c-field: #141719;
   --c-border: #394249;
   --c-text: #f3efe7;
@@ -34,23 +62,26 @@
   --c-accent-ink: #17191b;
   --c-edge: #17191b;
   --c-accent-soft: #392b29;
-  /* Supporting accents (kit chart series): highlights, records, streaks. */
+  /* Supporting accents kept only for compatibility until their consumers migrate (charts: Workshop PR 3).
+     Workshop uses no decorative blue or record gold; streak text is accent ink. */
   --c-accent-2: #89bfff;
-  --c-accent-2-soft: rgba(137, 191, 255, 0.14);
   --c-celebrate: #e9c16c;
-  --c-celebrate-soft: rgba(233, 193, 108, 0.14);
   --c-streak: #ff806b;
-  --c-streak-soft: rgba(255, 105, 79, 0.14);
+  /* Status and supporting "soft" fills are opaque neutral surfaces now (Workshop: semantic colour goes on the icon,
+     label or a short edge, never a translucent wash). */
+  --c-accent-2-soft: #2a3035;
+  --c-celebrate-soft: #2a3035;
+  --c-streak-soft: #2a3035;
+  --c-danger-soft: #2a3035;
+  --c-warn-soft: #2a3035;
+  --c-success-soft: #2a3035;
   --c-danger: #ff9c91;
-  --c-danger-soft: rgba(255, 156, 145, 0.12);
   --c-danger-fill: #ff9c91;
   --c-danger-fill-hover: #ffb5ac;
   --c-danger-fill-pressed: #eb8175;
   --c-on-danger: #17191b;
   --c-warn: #e9c16c;
-  --c-warn-soft: rgba(233, 193, 108, 0.12);
   --c-success: #7fd4ab;
-  --c-success-soft: rgba(127, 212, 171, 0.12);
   --c-info: #9cccf5;
   --c-focus: #aee9dd;
   --c-disabled: #303438;
@@ -60,25 +91,56 @@
   --c-chart-3: #89bfff;
   --c-chart-4: #c5a7f2;
   --c-chart-5: #e9c16c;
-  /*
-   * Restrained depth. Ordinary cards keep the 1 px shadow; the hero card (Today's next workout) separates by surface
-   * contrast plus a subtle top edge in dark. Tints are selective corner washes (top-right) that fade out well before
-   * the text; tests/unit/themeContrast.test.ts checks text over the strongest point of each wash.
-   */
-  --c-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --c-hero-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --c-tint-accent: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.16), rgba(255, 105, 79, 0) 62%);
-  --c-tint-2: radial-gradient(85% 75% at 100% 0%, rgba(137, 191, 255, 0.1), rgba(137, 191, 255, 0) 62%);
-  --c-tint-celebrate: radial-gradient(85% 75% at 100% 0%, rgba(233, 193, 108, 0.12), rgba(233, 193, 108, 0) 62%);
-  --c-tint-streak: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.1), rgba(255, 105, 79, 0) 62%);
-  --c-backdrop: rgba(0, 0, 0, 0.6);
+  /* Workshop: no surface shadows and no decorative washes. The roles stay defined (as none) so older markup is flat. */
+  --c-card-shadow: none;
+  --c-hero-shadow: none;
+  --c-tint-accent: none;
+  --c-tint-2: none;
+  --c-tint-celebrate: none;
+  --c-tint-streak: none;
+  /* Modal scrim: Charcoal at 60 % behind an opaque sheet (a derived overlay, not an identity colour). */
+  --c-backdrop: rgba(23, 25, 27, 0.6);
   color-scheme: dark;
 }
 [data-theme='light'] {
+  /* Canonical Hard Earned tokens (kit names, brand/hard-earned/hard-earned-tokens.css as of 4 Dec). */
+  --he-canvas: #f7f5f0;
+  --he-surface: #ffffff;
+  --he-raised: #eeece6;
+  --he-field: #ffffff;
+  --he-text: #17191b;
+  --he-text-secondary: #50595e;
+  --he-text-muted: #59636a;
+  --he-border-subtle: #dedad2;
+  --he-border-control: #6c767c;
+  --he-accent: #ff694f;
+  --he-accent-hover: #ff806b;
+  --he-accent-pressed: #e9563d;
+  --he-on-accent: #17191b;
+  --he-accent-ink: #a93623;
+  --he-selected-surface: #f8dbd4;
+  --he-disabled-surface: #e1ddd6;
+  --he-disabled-text: #555e64;
+  --he-focus: #086966;
+  --he-success: #1e704f;
+  --he-warning: #79520a;
+  --he-error: #b32f2f;
+  --he-info: #185d91;
+  --he-danger-fill: #b32f2f;
+  --he-danger-hover: #982727;
+  --he-danger-pressed: #7e2020;
+  --he-on-danger: #ffffff;
+  --he-chart-1: #a93623;
+  --he-chart-2: #1d6a63;
+  --he-chart-3: #245c99;
+  --he-chart-4: #78409a;
+  --he-chart-5: #79520a;
+  --he-primary-border: #17191b;
+  /* App aliases (kept so every screen keeps working; values equal their canonical token, checked by tests). */
   --c-bg: #f7f5f0;
   --c-surface: #ffffff;
   --c-surface-2: #eeece6;
-  --c-surface-3: #f3f1ec;
+  --c-surface-3: #eeece6;
   --c-field: #ffffff;
   --c-border: #dedad2;
   --c-text: #17191b;
@@ -93,22 +155,26 @@
   --c-accent-ink: #17191b;
   --c-edge: #17191b;
   --c-accent-soft: #f8dbd4;
+  /* Supporting accents kept only for compatibility until their consumers migrate (charts: Workshop PR 3).
+     Workshop uses no decorative blue or record gold; streak text is accent ink. */
   --c-accent-2: #245c99;
-  --c-accent-2-soft: rgba(36, 92, 153, 0.1);
   --c-celebrate: #79520a;
-  --c-celebrate-soft: rgba(121, 82, 10, 0.1);
   --c-streak: #a93623;
-  --c-streak-soft: rgba(169, 54, 35, 0.1);
+  /* Status and supporting "soft" fills are opaque neutral surfaces now (Workshop: semantic colour goes on the icon,
+     label or a short edge, never a translucent wash). */
+  --c-accent-2-soft: #eeece6;
+  --c-celebrate-soft: #eeece6;
+  --c-streak-soft: #eeece6;
+  --c-danger-soft: #eeece6;
+  --c-warn-soft: #eeece6;
+  --c-success-soft: #eeece6;
   --c-danger: #b32f2f;
-  --c-danger-soft: rgba(179, 47, 47, 0.08);
   --c-danger-fill: #b32f2f;
   --c-danger-fill-hover: #982727;
   --c-danger-fill-pressed: #7e2020;
   --c-on-danger: #ffffff;
   --c-warn: #79520a;
-  --c-warn-soft: rgba(121, 82, 10, 0.1);
   --c-success: #1e704f;
-  --c-success-soft: rgba(30, 112, 79, 0.08);
   --c-info: #185d91;
   --c-focus: #086966;
   --c-disabled: #e1ddd6;
@@ -118,13 +184,15 @@
   --c-chart-3: #245c99;
   --c-chart-4: #78409a;
   --c-chart-5: #79520a;
-  --c-card-shadow: 0 1px 2px rgba(23, 25, 27, 0.06);
-  --c-hero-shadow: 0 6px 20px rgba(23, 25, 27, 0.07);
-  --c-tint-accent: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.14), rgba(255, 105, 79, 0) 62%);
-  --c-tint-2: radial-gradient(85% 75% at 100% 0%, rgba(36, 92, 153, 0.07), rgba(36, 92, 153, 0) 62%);
-  --c-tint-celebrate: radial-gradient(85% 75% at 100% 0%, rgba(233, 193, 108, 0.22), rgba(233, 193, 108, 0) 62%);
-  --c-tint-streak: radial-gradient(85% 75% at 100% 0%, rgba(255, 105, 79, 0.08), rgba(255, 105, 79, 0) 62%);
-  --c-backdrop: rgba(23, 25, 27, 0.4);
+  /* Workshop: no surface shadows and no decorative washes. The roles stay defined (as none) so older markup is flat. */
+  --c-card-shadow: none;
+  --c-hero-shadow: none;
+  --c-tint-accent: none;
+  --c-tint-2: none;
+  --c-tint-celebrate: none;
+  --c-tint-streak: none;
+  /* Modal scrim: Charcoal at 60 % behind an opaque sheet (a derived overlay, not an identity colour). */
+  --c-backdrop: rgba(23, 25, 27, 0.6);
   color-scheme: light;
 }
 
@@ -194,11 +262,14 @@
   --color-chart-5: var(--c-chart-5);
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Barlow Semi Condensed', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Brand radii: small 8, control 12, card 16, dialog 24 px. */
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.5rem;
+  /* Workshop geometry amendment (supersedes the guide's 8/12/16/24 px radii): controls, badges, inputs and sheets
+     2 px; sections, cards, tables and bands 0 px. rounded-full stays for meaningful circles (radio dots, markers). */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.125rem;
+  --radius-xl: 0.125rem;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
 }
 
 html,
@@ -273,43 +344,83 @@ h1,
   letter-spacing: 0;
 }
 /*
- * Typography roles (design refresh, 1.0.14). Barlow Semi Condensed 700 for major headings only; Inter elsewhere. Long
- * (Icelandic) names wrap, never shrink.
- *   completion headline 32/36 · page heading 28/32 (h1 in Page) · Today workout title 26/30 · major stat 28–32 Inter
- *   semibold tabular · section heading 17/24 Inter semibold · body/chat 16/24 · metadata 13–14 · axes/tab labels ≥ 12.
+ * Typography roles (Workshop, docs/specs/workshop.md §3). rem, so text enlargement scales them; long (Icelandic) names
+ * wrap, never shrink. Barlow Semi Condensed 700 for major headings only; Inter for names, explanations, fields, numbers.
+ *   major 40/44 (Today "Í dag", Summary "Æfingu lokið") · page 28/32 · sheet 24/28 · section/exercise 18/24 Inter 600 ·
+ *   readout 40/44 Inter 700 tabular (record value, rest timer) · set value 20/24 Inter 600 tabular · body 16/24 ·
+ *   label 16/24 600 · support 14/20 · tab/axis 12/16 minimum.
  */
+.type-major,
 .type-completion {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 32px;
-  line-height: 36px;
+  font-size: 2.5rem;
+  line-height: 2.75rem;
   overflow-wrap: anywhere;
 }
+.type-page,
 .type-hero-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 26px;
-  line-height: 30px;
+  font-size: 1.75rem;
+  line-height: 2rem;
   overflow-wrap: anywhere;
 }
+.type-sheet {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+}
+.type-readout,
 .type-stat {
   font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 2.5rem;
+  line-height: 2.75rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* A metric in a ruled row of three (Summary): the readout's weight at a size that fits three across 360 px. */
+.type-metric {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.type-set-value {
+  font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 28px;
-  line-height: 32px;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .type-section {
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 17px;
-  line-height: 24px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
   color: var(--c-text);
 }
-.type-meta {
-  font-size: 14px;
-  line-height: 20px;
+.type-label {
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.type-meta,
+.type-support {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--c-muted);
+}
+/* A ruled, open section (Workshop): no card, a 1 px subtle rule above; its label is short sentence case. */
+.ws-rule {
+  border-top: 1px solid var(--c-border);
+}
+/* The current/selected marker: a 2 px accent-ink rail on the left edge (always with a non-colour cue in the markup). */
+.ws-rail {
+  box-shadow: inset 2px 0 0 var(--c-accent);
 }
 /* The wordmark: HARD EARNED in capitals, Barlow Semi Condensed 700. */
 .wordmark {
@@ -403,16 +514,21 @@ h1,
 }
 
 /*
- * Motion (brand guide): 120 ms colour changes, 160–200 ms panels, no bouncing. All ≤ 300 ms. The global prefers-reduced-motion rule above cuts every animation and
- * transition to ~0, so none of these need their own reduced-motion branch.
+ * Motion (Workshop, docs/specs/workshop.md §5): state colours 120 ms; set acknowledgement 160 ms; sheets and messages
+ * 160–200 ms; a newly completed summary 200 ms at most. One easing, cubic-bezier(0.2, 0, 0, 1). No bounce, rolling
+ * digits, blinking or shimmer. The global prefers-reduced-motion rule above cuts every animation and transition to ~0,
+ * and the entrances (translation/scale) are removed outright under reduced motion.
  */
-/* Buttons, rows and tappable cards press down slightly. */
-/* Press feedback: a quick 120 ms settle (the shared 120–220 ms range), scale only; reduced motion turns the transition off (below). */
+/* Press feedback (Workshop): a 120 ms colour change, never a scale; tables and typed numbers stay put. Ember and
+   destructive fills use their own pressed tokens; everything else darkens slightly while held. */
 .pressable {
-  transition: transform 120ms ease-out, background-color 120ms, color 120ms, border-color 120ms;
+  transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1), color 120ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms cubic-bezier(0.2, 0, 0, 1), filter 120ms cubic-bezier(0.2, 0, 0, 1);
 }
-.pressable:active:not(:disabled) {
-  transform: scale(0.97);
+.pressable:active:not(:disabled):not(.ember-fill):not(.danger-fill) {
+  filter: brightness(0.9);
+}
+[data-theme='light'] .pressable:active:not(:disabled):not(.ember-fill):not(.danger-fill) {
+  filter: brightness(0.95);
 }
 /* A completed set's ✓ settles in with a short fade and scale; no overshoot. */
 @keyframes set-pop {
@@ -442,30 +558,22 @@ h1,
 .hero-enter {
   animation: hero-enter 200ms cubic-bezier(0.2, 0, 0, 1);
 }
-/* A real PR's value is revealed once with the burst: it fades up in record gold behind a soft gold wash that clears
-   over the burst's 900 ms. The value is gold at rest; only the reveal moves. */
+/* A real record's value is revealed once with the (unchanged) celebration event: a 200 ms fade, no gold wash, no
+   repeat. Reopening old history is calm (the once-guards in SummaryPage decide; this only styles it). */
 @keyframes record-reveal {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(4px);
-    background-color: var(--c-celebrate-soft);
   }
-  25% {
+  to {
     opacity: 1;
-    transform: none;
-    background-color: var(--c-celebrate-soft);
-  }
-  100% {
-    background-color: transparent;
   }
 }
 .record-reveal {
-  border-radius: 8px;
-  animation: record-reveal 900ms ease-out;
+  animation: record-reveal 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 /* Logger rows: the background tint changes with the ✓ (set-pop, 160 ms) so the row and its check settle together. */
 .set-row {
-  transition: background-color 160ms ease-out, opacity 160ms ease-out;
+  transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 /* Rest end: the timer switches to its Ready state once, a single 180 ms fade; never a blink or loop. */
 @keyframes rest-ready {
@@ -493,9 +601,20 @@ h1,
 .msg-in {
   animation: msg-in 180ms cubic-bezier(0.2, 0, 0, 1);
 }
-/* Disclosure chevrons and list rows: a quick, shared 150 ms colour/rotation change (design refresh 3). */
+/* Reduced motion: the entrances are removed outright. This must come after the animation declarations above: the
+   selectors have equal specificity, so an earlier rule would lose to them. */
+@media (prefers-reduced-motion: reduce) {
+  .set-pop,
+  .hero-enter,
+  .record-reveal,
+  .rest-ready,
+  .msg-in {
+    animation: none;
+  }
+}
+/* Disclosure chevrons and list rows: the shared 120 ms state-colour change. */
 .ease-ui {
-  transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, opacity 150ms ease-out;
+  transition: color 120ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms cubic-bezier(0.2, 0, 0, 1), border-color 120ms cubic-bezier(0.2, 0, 0, 1), transform 120ms cubic-bezier(0.2, 0, 0, 1), opacity 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 /* The active tab's indicator fades in (no bounce). */
 @keyframes tab-bounce {

@@ -15,10 +15,12 @@ import { nextPlannedSession } from '@/domain/program/schedule';
 import { formatDate, formatMinutes, todayISO, weekdayShort } from '@/lib/dates';
 import { useT } from '@/i18n';
 
-/** Quiet secondary actions: flat raised fill, no border, same 44 px height. */
-const QUIET = 'bg-surface-2 hover:bg-surface-3 border-0 text-ink';
-/** Inset accent bar on the left edge of a row (the known next session). */
-const NEXT_MARKER = 'relative bg-accent-soft/40 before:absolute before:left-0 before:inset-y-2 before:w-1 before:rounded-r-full before:bg-ember';
+/** Quiet secondary actions: flat raised fill, no boundary, the same 48 px height. */
+const QUIET = 'bg-surface-2 border-0 text-ink';
+/** The known next session: the 2 px accent-ink rail on its left edge (with a "Next session" label: never colour alone). */
+const NEXT_MARKER = 'ws-rail';
+/** Workshop lists: open rows separated by rules, full-bleed to the screen edge (rows keep the 16 px gutter inside). */
+const RULED = '-mx-4 border-y border-line divide-y divide-line';
 
 export default function TrainPage() {
   const { db, account } = useApp();
@@ -41,19 +43,18 @@ export default function TrainPage() {
   return (
     <Page title={tr('nav.train')} actions={<TopActions />}>
       {active ? (
-        <Card className="p-4 flex items-center gap-3 border-accent/40">
-          <Play className="size-5 text-accent" aria-hidden />
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold truncate">{workoutDisplayName(active)}</div>
-            <div className="text-xs text-muted">{tr('train.inProgress')}</div>
-          </div>
-          <Button variant="primary" onClick={() => nav(`/train/session/${active.id}`)}>
+        <section className="border-t-2 border-line-input pt-4" data-card="hero">
+          <p className="type-support font-semibold text-accent inline-flex items-center gap-1.5">
+            <Play className="size-4" aria-hidden /> {tr('train.inProgress')}
+          </p>
+          <h2 className="type-section mt-1 break-words">{workoutDisplayName(active)}</h2>
+          <Button variant="primary" size="lg" block className="mt-4" onClick={() => nav(`/train/session/${active.id}`)}>
             {tr('today.continue')}
           </Button>
-        </Card>
+        </section>
       ) : (
         // Start is the one dominant action; Empty / Repeat / Activity / Timer are quiet flat utilities below it.
-        <Card variant="grouped" className="p-4 space-y-3" data-testid="train-start">
+        <section className="border-t-2 border-line-input pt-4 space-y-3" data-card="grouped" data-testid="train-start">
           {next && (
             <Button variant="primary" size="lg" block icon={<Play className="size-5" />} onClick={() => void startTemplate(next.template, { program: program!, plannedDate: next.date })}>
               {tr(next.date === today ? 'train.startToday' : 'train.startNext', { name: displaySessionName(next.template) })}
@@ -73,15 +74,15 @@ export default function TrainPage() {
               {tr('today.intervalTimer')}
             </Button>
           </div>
-        </Card>
+        </section>
       )}
 
-      <SectionTitle action={<Link to="/train/program" className="text-sm text-accent min-h-11 min-w-11 px-2 -mr-2 inline-flex items-center justify-center">{program ? tr('common.edit') : tr('train.setup')}</Link>}>
+      <SectionTitle action={<Link to="/train/program" className="text-sm font-semibold text-accent min-h-12 min-w-12 px-2 -mr-2 inline-flex items-center justify-center">{program ? tr('common.edit') : tr('train.setup')}</Link>}>
         {program ? program.name : tr('train.program')}
       </SectionTitle>
       {program?.managedBy && program.managedBy.kind !== 'self' && <PlanOwnerBadge program={program} className="mb-2 -mt-1" />}
       {program && version ? (
-        <Card className="divide-y divide-line overflow-hidden">
+        <div className={RULED}>
           {version.templates.map((t) => (
             <ListRow
               key={t.id}
@@ -107,7 +108,7 @@ export default function TrainPage() {
               }
             />
           ))}
-        </Card>
+        </div>
       ) : (
         <Card className="p-4 text-sm">
           <p className="text-muted">{tr('train.noProgram')}</p>
@@ -122,8 +123,8 @@ export default function TrainPage() {
 
       {saved.length > 0 && (
         <>
-          <SectionTitle action={<Link to="/train/templates" className="text-sm text-accent min-h-11 inline-flex items-center">{tr('train.manage')}</Link>}>{tr('train.templates')}</SectionTitle>
-          <Card className="divide-y divide-line overflow-hidden">
+          <SectionTitle action={<Link to="/train/templates" className="text-sm font-semibold text-accent min-h-12 inline-flex items-center">{tr('train.manage')}</Link>}>{tr('train.templates')}</SectionTitle>
+          <div className={RULED}>
             {saved.slice(0, 5).map((s) => (
               <ListRow
                 key={s.id}
@@ -137,17 +138,17 @@ export default function TrainPage() {
                 }
               />
             ))}
-          </Card>
+          </div>
         </>
       )}
 
       <SectionTitle>{tr('common.more')}</SectionTitle>
-      <Card className="divide-y divide-line overflow-hidden">
+      <div className={RULED}>
         <ListRow left={<History className="size-5 text-muted" />} title={tr('train.history')} subtitle={recent.length ? tr('train.last', { date: formatDate(recent[0].date) }) : tr('train.noWorkouts')} right={<ChevronRight className="size-4" />} onClick={() => nav('/train/history')} />
         <ListRow left={<BookOpen className="size-5 text-muted" />} title={tr('train.library')} subtitle={tr('train.libraryHint')} right={<ChevronRight className="size-4" />} onClick={() => nav('/train/exercises')} />
         <ListRow left={<ClipboardList className="size-5 text-muted" />} title={tr('train.templateTitle')} subtitle={tr('train.templateHint')} right={<ChevronRight className="size-4" />} onClick={() => nav('/train/templates')} />
         <ListRow left={<CalendarDays className="size-5 text-muted" />} title={tr('train.programSchedule')} subtitle={program && version ? tp('train.blockMeta', version.weeks, { weeks: version.weeks, reviewWeek: version.reviewWeek }) : tr('train.notSetup')} right={<ChevronRight className="size-4" />} onClick={() => nav('/train/program')} />
-      </Card>
+      </div>
 
       <Sheet open={repeatOpen} onClose={() => setRepeatOpen(false)} title={tr('train.repeatPast')}>
         <div className="divide-y divide-line -mx-5">

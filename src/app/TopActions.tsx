@@ -13,7 +13,7 @@ export function TopActions() {
   const unread = useUnreadCount();
   const { t } = useT();
   const signedIn = auth.status === 'signed_in' || auth.status === 'expired';
-  const cls = 'relative inline-flex items-center justify-center size-11 rounded-xl hover:bg-surface-2 text-ink';
+  const cls = 'relative inline-flex items-center justify-center size-12 rounded-sm hover:bg-surface-2 text-ink';
   return (
     <>
       {signedIn && (

@@ -126,8 +126,8 @@ test('logger dock: rest controls sit above Finish, every control is a real 44 px
   expect((await rest.boundingBox())!.y + (await rest.boundingBox())!.height).toBeLessThanOrEqual((await finish.boundingBox())!.y + 1);
   for (const name of ['Rest timer options', 'Subtract 15 seconds', 'Add 15 seconds', 'Pause rest timer', 'Skip rest']) await expectTarget(dock.getByRole('button', { name }), name);
   // Nothing is shrunk: the timer stays large.
-  const timerSize = await dock.getByRole('button', { name: 'Rest timer options' }).locator('span').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(timerSize).toBeGreaterThanOrEqual(24);
+  const timerSize = await dock.getByRole('button', { name: 'Rest timer options' }).locator('.type-readout').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(timerSize).toBeGreaterThanOrEqual(40); // Workshop readout 40/44
   await expect(dock.getByRole('button', { name: 'Restart rest timer' })).toHaveCount(0);
   await dock.getByRole('button', { name: 'Rest timer options' }).click();
   await page.getByRole('dialog', { name: 'Rest timer options' }).getByRole('button', { name: 'Restart rest timer' }).click();

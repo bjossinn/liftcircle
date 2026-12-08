@@ -108,17 +108,21 @@ describe('logger set rows', () => {
       onMenu: () => undefined,
     });
 
-  it('the next set is marked across the row (accent rail + soft wash) and keeps the 48 px completion button', async () => {
+  // Workshop (1.0.17): the current set is a 2 px accent-ink rail plus aria-current and a spoken cue (no wash); its ✓ is
+  // the logger's one local ember action, a 48 px target.
+  it('the current set has an accent-ink rail, aria-current and a spoken cue; its 48 px ✓ is the ember action', async () => {
     const c = await mount(row({}, true));
     const r = c.querySelector('[role="row"]')!;
     expect(r.getAttribute('data-next')).toBe('true');
+    expect(r.getAttribute('aria-current')).toBe('step');
     expect(r.className).toContain('set-row');
-    expect(r.className).toContain('bg-accent-soft/60');
-    expect(r.className).toContain('before:bg-ember');
-    expect(r.className).toContain('before:w-[3px]');
+    expect(r.className).not.toContain('bg-accent-soft');
+    expect(r.className).toContain('before:bg-accent');
+    expect(r.className).toContain('before:w-0.5');
+    expect(r.textContent).toContain('Current set');
     const done = c.querySelector('button[aria-pressed]')!;
     expect(done.className).toContain('size-12');
-    expect(done.className).toContain('border-accent');
+    expect(done.className).toContain('ember-fill');
   });
 
   it('a completed row is quieter but readable: no wash, muted values, the ✓ settles in', async () => {
@@ -245,7 +249,7 @@ describe('workout summary', () => {
   const now = Date.now();
   const old = session('old', '2026-01-01', now - 7 * 86400_000, [[set({ weightKg: 80, reps: 5 })], [set({ weightKg: 100, reps: 5 })]]);
 
-  it('completion headline (32/36 Barlow), three metrics, one gold spotlight with the value; extra records as rows', async () => {
+  it('completion headline (Barlow 40/44), three metrics, one flat record band with the value; extra records as rows', async () => {
     const cur = session('cur', '2026-01-08', now - 3600_000, [[set({ weightKg: 85, reps: 5 })], [set({ weightKg: 110, reps: 5 })]], now - 60_000);
     const c = await open(cur, [old]);
     const hl = c.querySelector('[data-testid="summary-headline"]')!;
@@ -256,8 +260,10 @@ describe('workout summary', () => {
     const spot = c.querySelector('[data-testid="record-spotlight"]')!;
     expect(spot.getAttribute('data-card')).toBe('achievement');
     const value = spot.querySelector('[data-testid="record-value"]')!;
-    expect(value.className).toContain('text-celebrate');
-    expect(value.className).toContain('type-stat');
+    // Workshop: a flat record band; the value stays primary text (no gold).
+    expect(value.className).not.toContain('text-celebrate');
+    expect(value.className).toContain('text-ink');
+    expect(value.className).toContain('type-readout');
     expect(value.textContent).toBe('85 kg × 5');
     expect(spot.querySelectorAll('[data-testid="record-rows"] li').length).toBeGreaterThan(0);
     expect(spot.querySelectorAll('[data-testid="record-value"]')).toHaveLength(1);
@@ -299,15 +305,12 @@ describe('workout summary', () => {
     expect(c2.querySelector('[data-testid="record-value"]')!.className).not.toContain('record-reveal');
   });
 
-  it('no records: no spotlight; next targets are 14–15 px; Icelandic headline', async () => {
+  it('no records: no record band; next targets read as a semibold tabular value; Icelandic headline', async () => {
     const cur = session('cur6', '2026-01-08', now - 3600_000, [[set({ weightKg: 70, reps: 5 })]], now - 60_000);
     const c = await open(cur, [old], { language: 'is' });
     expect(c.querySelector('[data-testid="record-spotlight"]')).toBeNull();
     expect(c.querySelector('[data-testid="summary-headline"]')!.textContent).toBe('Æfingu lokið');
     const nt = c.querySelector('[data-testid="next-target"]');
-    if (nt) {
-      expect(nt.className).toContain('text-[14px]');
-      expect(nt.querySelector('.tabular')!.className).toContain('text-[15px]');
-    }
+    if (nt) expect(nt.querySelector('.tabular')!.className).toContain('font-semibold');
   });
 });

@@ -3,6 +3,33 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 8 Dec 2026: Workshop PR 1 — foundation and the training loop — v1.0.17
+
+**Review round 1 (still 1.0.17):** bordered controls are real 48 px boxes (pseudo-element extensions ignored the 2 px
+border); the set table wraps RIR to a second line and the rest controls under the readout at larger text instead of
+squeezing; only the session's current exercise marks a current set; "Up next" skips finished exercises; Today puts Start
+right after the session meta; the reduced-motion rule follows the entrance declarations. See the spec's "Review round 1".
+**Review round 2:** at 175–200 % text the whole set row reflows (values under the label, ✓ on its own line), the rest
+controls wrap 2 × 2, and the exercise header/footer wrap; E2E covers 175/200 %. See the spec's "Review round 2".
+**Review round 3:** below 30rem of viewport height (e.g. 360×640 at 200 % text, or landscape) the rest strip is a
+compact one-line timer; −15/+15/pause/skip move into the timer-options sheet. See the spec's "Review round 3".
+
+A complete visual overhaul starts here: "Workshop" (docs/specs/workshop.md, committed with this PR) replaces the rounded
+card look with ruled sections, 0–2 px corners, no shadows or washes, Inter tabular readouts and ember only for the next
+action. Presentation only: behaviour, handlers, drafts, persistence, progression, record detection, safe areas, the
+measured dock, keyboard hiding and the ai-coach Edge Function are unchanged.
+- Tokens: canonical `--he-*` plus the existing `--c-*` aliases (parity tested); surface-3, soft fills, tints and shadows
+  flattened through their shared roles; radius scale = the geometry amendment (2 px controls, 0 px sections).
+- Primitives and tab bar to the component contract (48 px targets, 56 px primary, 2 px functional borders, sentence-case
+  labels, opaque notices, rectangular choices; tab bar opaque with an accent-ink indicator and aria-current).
+- Today, Train, logger and Summary rebuilt to the mockup; details in the spec's implementation notes.
+- New i18n keys (Icelandic drafted, please review): `today.rxReps`, `today.rxTimed`, `today.weekSessionsDone`,
+  `workout.exercisePosition`, `workout.upNext`, `workout.currentSet`, `summary.nextTargets`.
+- Tests: `tests/unit/workshop.test.tsx`, `tests/e2e/workshop.spec.ts`; obsolete appearance assertions in the design
+  refresh 1–3, contrast, chat, AI card and chrome tests replaced deliberately (behavioural assertions kept).
+- Next: PR 2 coach conversation, PR 3 library/history/progress/nutrition (charts: series 2 = canonical chart-2),
+  PR 4 onboarding/settings/social and removal of the compatibility aliases.
+
 ## 4 Dec 2026: Design refresh PR 3 (coach chat, exercises, nutrition, onboarding, settings, motion) — v1.0.16
 
 The last part of the design plan. Reuses PR 1's tokens and Card variants and PR 2's motion conventions. No change to

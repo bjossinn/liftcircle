@@ -21,7 +21,7 @@ test('coach cheers: a popup on ✓, a rest-over popup naming the next set, and s
   await expect(page.getByRole('timer')).toBeVisible();
   // The rest bar re-renders every 250 ms, so dispatch the click instead of waiting for a stable element.
   const minus = page.getByRole('button', { name: 'Subtract 15 seconds' });
-  for (let i = 0; i < 20 && (await minus.count()); i++) await minus.dispatchEvent('click').catch(() => undefined);
+  for (let i = 0; i < 20 && (await minus.count()); i++) await minus.dispatchEvent('click', undefined, { timeout: 1000 }).catch(() => undefined);
   await expect(cheer).toContainText(/Rest’s up, Barbell bench press set 2: 60 kg/);
 
   // Logger menu → switch cheers off → no popup on the next ✓.

@@ -252,7 +252,7 @@ describe('Icelandic AI cards: WeekPlanCard', () => {
     expect(section.className).not.toContain('border-accent');
     const apply = button('Nota fyrir þessa viku', c);
     expect(apply.className).toContain('ember-fill');
-    expect(apply.className).toContain('min-h-11');
+    expect(apply.className).toContain('min-h-12'); // Workshop: 48 px buttons
   });
 
   it('coach-managed note, applied (badge + Undo), stale and expired states', () => {
