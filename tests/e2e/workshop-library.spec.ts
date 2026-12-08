@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { completeOnboarding } from './helpers';
-import { brokenWords, hitFailures, minTarget, noSideScroll, outsideViewport, toIcelandic, useTheme } from './workshop-helpers';
+import { brokenWords, hitFailures, minTarget, noSideScroll, outsideViewport, overlaps, toIcelandic, useTheme } from './workshop-helpers';
 
 /**
  * Workshop PR 3 (1.0.19, docs/specs/workshop.md "PR 3"): library, history, progress and nutrition in a real browser.
@@ -77,6 +77,8 @@ test('cold load: Today at 200 % in Icelandic keeps the page at the viewport widt
       els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
     );
     expect(spill, at).toEqual([]);
+    // The header's wordmark and actions don't overlap (the actions move to their own line at large text).
+    expect(await overlaps(page.getByTestId('today-header'), '[data-testid="today-wordmark"], a, button'), at).toEqual([]);
     await ctx.close();
   }
 });

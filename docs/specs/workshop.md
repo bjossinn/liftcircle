@@ -483,6 +483,7 @@ The result should feel like the same Hard Earned brand, built with a different c
   false, so at 175–200 % on 360×640 they don't cover the content.
 - **Page header.** `Page`'s header wraps (`flex-wrap`, title `flex-1 basis-[9rem]`): one row at 100 %, the title on its
   own line at large text rather than broken mid-word (asserted with `brokenWords` on the library title at 175/200 %).
+  Today's header does the same (wordmark basis 6rem; asserted with `overlaps` in the cold-load test).
 - **Known, left for PR 4.** The local-storage health banner (`src/pwa/HealthBanner.tsx`, not a PR 3 file) keeps its
   icon and 48 px dismiss beside the text at 200 %, so the message wraps into a ~136 px column and fills a 360×640 screen
   until dismissed. Only its dismiss button's overflow (`-mr-2`) is fixed here.

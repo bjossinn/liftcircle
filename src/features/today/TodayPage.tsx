@@ -93,10 +93,12 @@ export default function TodayPage() {
   return (
     <Page>
       {/* Compact header: the approved mark and the wordmark, Profile/Notifications on the right. */}
-      <header className="flex items-center gap-2 min-h-14 pt-1 border-b border-line" data-testid="today-header">
+      {/* Wraps at large text: the wordmark keeps a 6rem basis, so at 175–200 % the actions move to a second line
+          instead of the wordmark running under the bell (Workshop PR 3). */}
+      <header className="flex flex-wrap items-center gap-x-2 min-h-14 pt-1 border-b border-line" data-testid="today-header">
         <BrandMark size={28} className="-ml-1.5" />
-        <span className="wordmark text-[1.125rem] leading-6 text-ink flex-1 min-w-0">{BRAND.wordmark}</span>
-        <div className="flex items-center gap-1 -mr-2">
+        <span className="wordmark text-[1.125rem] leading-6 text-ink flex-1 basis-[6rem] min-w-0" data-testid="today-wordmark">{BRAND.wordmark}</span>
+        <div className="flex items-center gap-1 -mr-2 ml-auto">
           <TopActions />
         </div>
       </header>
