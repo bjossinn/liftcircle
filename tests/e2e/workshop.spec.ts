@@ -130,7 +130,9 @@ test('larger text (125 %) and landscape: logger inputs stay ≥ 48 px and reacha
     await load.scrollIntoViewIfNeeded();
     await load.fill('70');
     expect((await load.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await load.press('Enter'); // Done: the keyboard closes and the dock (hidden while editing) comes back
     await expect(page.getByTestId('workout-finish')).toBeInViewport();
+    await expect(load).toHaveValue('70');
     expect(await noSideScroll(page), `${w}x${h}`).toBeLessThanOrEqual(0);
   }
   // Today with larger text.

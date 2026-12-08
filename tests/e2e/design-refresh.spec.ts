@@ -72,7 +72,7 @@ test('Train: Start dominates, secondary actions are quiet, the next session has 
   await expect(next).toContainText('Next session');
   const row = next.locator('xpath=ancestor::*[contains(@class, "ws-rail")][1]');
   const marker = await row.evaluate((r) => getComputedStyle(r).boxShadow);
-  expect(marker).toMatch(/inset 2px 0px 0px 0px|2px 0px 0px 0px .* inset/);
+  expect(marker).toMatch(/2px 0px 0px 0px inset|inset 2px 0px 0px 0px/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -116,8 +116,9 @@ test('a long Icelandic workout name wraps in the hero (never shrinks), also with
       const title = page.getByTestId('today-hero').locator('h2');
       await expect(title).toHaveText(long);
       const t = await title.evaluate((h) => ({ size: getComputedStyle(h).fontSize, h: h.getBoundingClientRect().height, scroll: h.scrollWidth - h.clientWidth }));
-      expect(t.size, `${theme}${enlarged ? ' enlarged' : ''}`).toBe('26px'); // never shrunk to fit
-      expect(t.h).toBeGreaterThan(30 * 1.5); // wrapped onto more than one 30 px line
+      // Workshop: 28/32 in rem, so enlarged text grows it (125 % → 35 px); never shrunk to fit.
+      expect(t.size, `${theme}${enlarged ? ' enlarged' : ''}`).toBe(enlarged ? '35px' : '28px');
+      expect(t.h).toBeGreaterThan(32 * 1.5); // wrapped onto more than one 32 px line
       expect(t.scroll).toBeLessThanOrEqual(0); // nothing clipped sideways
       await expect(page.getByTestId('today-hero').getByRole('button', { name: 'Halda áfram æfingu' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${theme}${enlarged ? ' enlarged' : ''}`).toBeLessThanOrEqual(0);

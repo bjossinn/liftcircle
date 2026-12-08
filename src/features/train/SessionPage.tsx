@@ -786,7 +786,7 @@ function ExerciseBlock(props: {
       {/* A ruled set table: header labels in sentence case, one row per set, rules between rows. */}
       <div role="table" aria-label={t('workout.setsFor', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} className="mt-3 border-t border-line">
         <div role="row" className="flex items-center gap-2 pl-4 pr-4 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line">
-          <span role="columnheader" className="w-10 text-left">{t('workout.set')}</span>
+          <span role="columnheader" className="w-12 text-left">{t('workout.set')}</span>
           {showLoad && (
             <span role="columnheader" className="flex-1 text-center">
               {ex?.tracking === 'assisted' ? t('workout.assistanceUnit', { unit }) : ex?.tracking === 'bodyweight_plus' ? `+${unit}` : unit}
@@ -1111,7 +1111,7 @@ export function SetRow(props: {
           role="cell"
           onClick={props.onMenu}
           aria-label={set.type === 'warmup' ? t('workout.warmupOptionsAria', { label: props.label }) : t('workout.setOptionsAria', { label: props.label })}
-          className={clsx('w-10 min-h-12 shrink-0 rounded-sm text-left text-[1.125rem] leading-6 font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : next ? 'text-ink' : 'text-muted')}
+          className={clsx('w-12 min-h-12 shrink-0 rounded-sm text-left text-[1.125rem] leading-6 font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : next ? 'text-ink' : 'text-muted')}
         >
           {props.label}
           {next && <span className="sr-only"> · {t('workout.currentSet')}</span>}
@@ -1198,7 +1198,7 @@ export function SetRow(props: {
         </div>
       </div>
       {errText && (
-        <p role="alert" className="pl-16 pr-4 py-1 text-[0.75rem] leading-4 text-danger">
+        <p role="alert" className="pl-[4.5rem] pr-4 py-1 text-[0.75rem] leading-4 text-danger">
           {errText}
         </p>
       )}

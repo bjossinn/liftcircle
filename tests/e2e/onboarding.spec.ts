@@ -48,7 +48,8 @@ test('defaults: the greeting uses the name set in Settings; nothing about body o
   await page.getByRole('button', { name: 'Save plan, start later' }).click();
   await page.waitForURL((u) => u.pathname === '/');
   await setName(page, 'Björn');
-  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Björn$/ })).toBeVisible();
+  // Workshop: the large heading is "Today"; the greeting with the name leads the line under it.
+  await expect(page.getByText(/^Good (morning|afternoon|evening), Björn\.$/)).toBeVisible();
 });
 
 test('Accept & start saves the plan and opens its first workout in the logger', async ({ page }) => {
