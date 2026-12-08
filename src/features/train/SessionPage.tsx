@@ -488,12 +488,13 @@ export default function SessionPage() {
           />
         ))}
         {session.exercises.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <Button icon={<Plus className="size-4" />} onClick={() => setPicker({ mode: 'add' })}>
-              {t('workout.addExercise')}
+          // Two equal buttons side by side; at large text (or a long label) each takes a full line instead of overflowing.
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button className="flex-1 basis-[10rem] text-center" icon={<Plus className="size-4" />} onClick={() => setPicker({ mode: 'add' })}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('workout.addExercise')}</span>
             </Button>
-            <Button icon={<StickyNote className="size-4" />} onClick={() => setNotesOpen(true)}>
-              {session.notes ? t('workout.editNotes') : t('workout.notes')}
+            <Button className="flex-1 basis-[10rem] text-center" icon={<StickyNote className="size-4" />} onClick={() => setNotesOpen(true)}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{session.notes ? t('workout.editNotes') : t('workout.notes')}</span>
             </Button>
           </div>
         )}
@@ -710,7 +711,9 @@ function ExerciseBlock(props: {
   return (
     // Workshop: an open section (no card, no shadow); exercises are separated by a 2 px rule, supersets by a 1 px one.
     <section ref={sectionRef} aria-labelledby={`ex-${se.id}`} data-exercise-section className={clsx('-mx-4 pb-1', props.prevInSuperset ? 'border-t border-dashed border-line-input -mt-3' : 'border-t-2 border-line-input')}>
-      <div className="flex items-start gap-2 px-4 pt-3">
+      {/* Thumb · title · ⋯ on one line; at large text the title takes its own full line (basis 9rem) and ⋯ moves to the
+          right below it, so the name never gets a sliver of width. */}
+      <div className="flex flex-wrap items-start gap-2 px-4 pt-3">
         {ex &&
           (hasIllustration(ex) ? (
             <button
@@ -729,7 +732,7 @@ function ExerciseBlock(props: {
               <ExerciseThumb ex={ex} />
             </span>
           ))}
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 basis-[9rem] min-w-0 [overflow-wrap:anywhere]">
           <p className="text-[0.875rem] leading-5 text-muted tabular">{t('workout.exercisePosition', { index: props.index + 1, count: props.count })}</p>
           <div className="flex items-center gap-2 flex-wrap">
             {se.supersetGroup && (props.nextInSuperset || props.prevInSuperset) && (
@@ -746,7 +749,7 @@ function ExerciseBlock(props: {
           <h2 id={`ex-${se.id}`} className="type-section break-words">
             {ex ? (
               // A ≥ 44 px target for the name (the illustration thumbnail and ⋮ stay separate controls).
-              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-12 min-w-12 hover:underline" data-testid="logger-exercise-name">
+              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-12 min-w-12 max-w-full hover:underline" data-testid="logger-exercise-name">
                 {exerciseDisplayName(ex)}
               </Link>
             ) : (
@@ -762,7 +765,7 @@ function ExerciseBlock(props: {
           </p>
           {note && <p className="text-[0.75rem] leading-4 text-faint mt-0.5">{note}</p>}
         </div>
-        <IconButton label={t('workout.exerciseOptions', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} onClick={() => setMenu(true)}>
+        <IconButton className="ml-auto" label={t('workout.exerciseOptions', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} onClick={() => setMenu(true)}>
           <MoreHorizontal className="size-5" />
         </IconButton>
       </div>
@@ -794,7 +797,7 @@ function ExerciseBlock(props: {
 
       {/* A ruled set table: header labels in sentence case, one row per set, rules between rows. */}
       <div role="table" aria-label={t('workout.setsFor', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} className="mt-3 border-t border-line">
-        <div role="row" className="flex items-center gap-2 pl-4 pr-4 py-1.5 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line">
+        <div role="row" className={clsx(SET_ROW, 'items-center py-1.5 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line')}>
           <span role="columnheader" className="w-12 shrink-0 text-left">{t('workout.set')}</span>
           {/* The value columns use the set rows' exact widths, so header and fields wrap together (SET_FIELDS). */}
           <div className={SET_FIELDS}>
@@ -811,7 +814,7 @@ function ExerciseBlock(props: {
           )}
           {settings.workout.showRir && ex?.tracking !== 'duration' && <span role="columnheader" className={clsx(COL_RIR, 'text-center')}>{t('workout.rir')}</span>}
           </div>
-          <span role="columnheader" className="w-12 shrink-0 text-center">
+          <span role="columnheader" className={clsx(SET_DONE_COL, 'text-center')}>
             <span className="sr-only">{t('workout.done')}</span>
             <Check className="size-4 inline" aria-hidden />
           </span>
@@ -841,7 +844,8 @@ function ExerciseBlock(props: {
           );
         })}
       </div>
-      <div className="flex items-center gap-1 px-2 pb-2 pt-1">
+      {/* Wraps at large text: the load stepper moves under "Add set" (right-aligned) instead of widening the page. */}
+      <div className="flex flex-wrap items-center gap-1 px-2 pb-2 pt-1">
         <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => void update((s) => ops.addSet(s, se.id, ex?.tracking === 'duration' || ex?.tracking === 'distance_time' ? 'timed' : 'normal'))}>
           {t('workout.addSet')}
         </Button>
@@ -1078,12 +1082,16 @@ function compactSet(st: LoggedSet, ex: Exercise, unit: WeightUnit): string {
 }
 
 /**
- * Set table columns, shared by the header and every row so they line up and wrap together. Widths are in rem, so they
+ * Set table layout, shared by the header and every row so they line up and wrap together. Widths are in rem, so they
  * grow with the text size: a load or time column fits "102,5" in the 20 px set value, reps fit three digits and RIR two.
- * Load + reps always fit beside the set label and ✓ at 360 px with 125 % text; RIR wraps to a second line before any
- * field is squeezed.
+ * The whole row wraps (SET_ROW): the value group's basis is load + reps (8.5rem), so
+ *  - up to ~125 % text at 360 px everything is one line (RIR wraps inside the group first);
+ *  - at larger text the group drops below the set label, and the ✓ goes to its own line at the right, so no control is
+ *    ever squeezed under its minimum or overlaps another. DOM order (label, values, ✓) stays the reading order.
  */
-const SET_FIELDS = 'flex-1 min-w-0 flex flex-wrap gap-2';
+const SET_ROW = 'flex flex-wrap gap-2 pl-4 pr-4';
+const SET_FIELDS = 'flex-1 basis-[8.5rem] min-w-0 flex flex-wrap gap-2';
+const SET_DONE_COL = 'w-12 shrink-0 ml-auto';
 const COL_WIDE = 'flex-1 basis-[4.5rem] min-w-[4.5rem]';
 const COL_REPS = 'flex-1 basis-[3.5rem] min-w-[3.5rem]';
 const COL_RIR = 'flex-none w-14';
@@ -1126,7 +1134,8 @@ export function SetRow(props: {
         aria-current={next ? 'step' : undefined}
         className={clsx(
           // .set-row: the rail changes over 160 ms, together with the ✓'s .set-pop. Nothing collapses or scrolls.
-          'set-row relative flex items-start gap-2 pl-4 pr-4 py-2 min-h-16 border-b border-line',
+          'set-row relative items-start py-2 min-h-16 border-b border-line',
+          SET_ROW,
           next && 'before:absolute before:left-0 before:inset-y-0 before:w-0.5 before:bg-accent',
         )}
       >
@@ -1207,7 +1216,7 @@ export function SetRow(props: {
           </div>
         )}
         </div>
-        <div role="cell" className="w-12 shrink-0 flex justify-center">
+        <div role="cell" className={clsx(SET_DONE_COL, 'flex justify-center')}>
           <button
             onClick={props.onComplete}
             aria-pressed={set.completed}
@@ -1412,7 +1421,8 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
           </span>
         </button>
         <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />
-        <div className="ml-auto flex shrink-0 items-end gap-2" data-testid="rest-actions">
+        {/* The four 48 px controls wrap among themselves (2 × 2 at very large text) and never exceed the strip. */}
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-end justify-end gap-2" data-testid="rest-actions">
         {!over && (
           <>
             <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>

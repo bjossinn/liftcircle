@@ -367,3 +367,16 @@ The result should feel like the same Hard Earned brand, built with a different c
   then the ruled preview and this week's evidence.
 - **Reduced motion.** The rule that removes the entrances now follows their declarations (equal specificity: the last
   rule wins), and also covers `.rest-ready`.
+
+### Review round 2 (same version)
+
+- **Whole set row reflows.** The row itself wraps (label · value group · ✓). The value group's basis is load + reps
+  (8.5rem), so up to ~125 % text at 360 px it is one line (RIR wraps inside the group first); at 175–200 % the value
+  group drops below the set label and the ✓ goes to its own line at the right. The header uses the same classes, so it
+  wraps identically. DOM order (label, values, ✓) stays the reading order.
+- **Rest controls wrap among themselves** (2 × 2 at 200 %) inside the strip, still real 48 px targets.
+- **Exercise header and footer:** the title column has a 9rem basis and takes its own line at large text (⋯ moves to the
+  right below it); "Add set" and the load stepper wrap; "Add exercise" and "Workout notes" stack, and their labels may
+  break inside a long Icelandic word rather than widen the page.
+- E2E covers 100, 125, 175 and 200 % with RIR on and rest running (overlap, viewport containment, clipping, pointer
+  hits), and real chips and small bordered buttons.

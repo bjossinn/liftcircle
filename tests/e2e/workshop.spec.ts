@@ -90,6 +90,15 @@ const overlaps = (page: Page, selector: string) =>
       }
     return out;
   });
+/** Visible elements whose box leaves the viewport horizontally (cut off or causing a sideways scroll). */
+const outsideViewport = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) =>
+    (els as HTMLElement[])
+      .filter((e) => e.offsetParent !== null)
+      .map((e) => ({ e, r: e.getBoundingClientRect() }))
+      .filter(({ r }) => r.left < -0.5 || r.right > document.documentElement.clientWidth + 0.5)
+      .map(({ e, r }) => `${e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16)} ${Math.round(r.left)}–${Math.round(r.right)}`),
+  );
 /** Inputs whose text doesn't fit (the value is clipped). */
 const clipped = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) => (els as HTMLInputElement[]).filter((e) => e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.getAttribute('aria-label')} "${e.value}" ${e.scrollWidth}>${e.clientWidth}`));
@@ -198,7 +207,7 @@ test('larger text (125 %) and landscape: logger inputs stay ≥ 48 px and reacha
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
 });
 
-test('larger text (125 %) at 360 px with RIR on and rest running: the readout and controls never overlap, set fields keep their width (RIR wraps), no value is clipped (EN/IS)', async ({ page }) => {
+test('larger text (125, 175 and 200 %) at 360 px with RIR on and rest running: the whole set row and the rest controls reflow, nothing overlaps, leaves the viewport or is clipped, pointer hits land (EN/IS)', async ({ page }) => {
   await completeOnboarding(page);
   await useKg(page);
   await page.goto('/settings?section=training');
@@ -216,7 +225,8 @@ test('larger text (125 %) at 360 px with RIR on and rest running: the readout an
   await expect(page.getByLabel('Set 2 reps', { exact: true })).toHaveValue('12');
   for (const lang of ['en', 'is'] as const) {
     if (lang === 'is') await toIcelandic(page);
-    for (const [w, h, scale] of [[360, 800, 125], [390, 844, 100], [360, 800, 100], [844, 390, 125]] as const) {
+    // Tall portrait views at 175/200 % so the rows are visible above the (much taller) dock.
+    for (const [w, h, scale] of [[360, 800, 125], [390, 844, 100], [360, 800, 100], [844, 390, 125], [360, 1400, 175], [360, 1600, 200]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(url);
       await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
@@ -229,6 +239,7 @@ test('larger text (125 %) at 360 px with RIR on and rest running: the readout an
       await expect(rest.getByTestId('rest-readout')).toBeVisible();
       await expect(rest.getByTestId('rest-actions').locator('button')).toHaveCount(4);
       expect(await overlaps(page, '[data-testid="rest-readout"], [data-testid="rest-actions"] button'), at).toEqual([]);
+      expect(await outsideViewport(page, '[data-testid="rest-controls"] button, [data-testid="workout-finish"]'), at).toEqual([]);
       const ro = (await rest.getByTestId('rest-readout').locator('.type-readout').boundingBox())!;
       const readoutText = await rest.getByTestId('rest-readout').locator('.type-readout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
       expect(readoutText, `${at}: readout fits`).toBe(true);
@@ -240,8 +251,10 @@ test('larger text (125 %) at 360 px with RIR on and rest running: the readout an
         const row = rows.nth(i);
         await row.scrollIntoViewIfNeeded();
         expect(await overlaps(page, `[role="row"].set-row >> nth=${i} >> [role="cell"]`), `${at} row ${i + 1}`).toEqual([]);
+        expect(await overlaps(page, `[role="row"].set-row >> nth=${i} >> input, [role="row"].set-row >> nth=${i} >> button`), `${at} row ${i + 1} controls`).toEqual([]);
       }
       expect(await clipped(page, '[role="row"].set-row input'), at).toEqual([]);
+      expect(await outsideViewport(page, '[role="row"].set-row input, [role="row"].set-row button, [role="columnheader"]'), at).toEqual([]);
       const loadW = (await page.getByLabel(lang === 'en' ? 'Set 1 load in kg' : 'Þyngd í setti 1, í kg').first().boundingBox())!.width;
       expect(loadW, at).toBeGreaterThanOrEqual(4.5 * 16 * (scale / 100) - 1);
       expect(await minTarget(page, '[role="row"].set-row input, [role="row"].set-row button'), at).toBeGreaterThanOrEqual(48);
@@ -309,12 +322,32 @@ test('Today: Start is in view on first paint with a six-exercise plan in Iceland
   }
 });
 
-test('switches and chips are real 48 px targets that pointer hits land on', async ({ page }) => {
+test('switches, chips and small bordered buttons are real 48 px targets that pointer hits land on', async ({ page }) => {
+  // Chips: the onboarding training-day choices (a real ChipGroup), reached by walking the onboarding steps.
+  await page.goto('/onboarding');
+  const chips = page.locator('[role="group"] [role="checkbox"]');
+  for (let i = 0; i < 12 && !(await chips.count()); i++) {
+    await page.getByRole('button', { name: /^(Get started|Continue)$/ }).last().click();
+    await page.waitForTimeout(150);
+  }
+  await expect(chips.first()).toBeVisible();
+  expect(await chips.evaluateAll((els) => els.filter((e) => getComputedStyle(e).borderTopWidth === '2px').length)).toBeGreaterThan(0);
+  expect(await minTarget(page, '[role="group"] [role="checkbox"]')).toBeGreaterThanOrEqual(48);
+  expect(await hitFailures(page, '[role="group"] [role="checkbox"]')).toEqual([]);
+
   await completeOnboarding(page);
+  // Switches (Settings → Training).
   await page.goto('/settings?section=training');
   await expect(page.getByRole('switch').first()).toBeVisible();
   expect(await minTarget(page, '[role="switch"]')).toBeGreaterThanOrEqual(48);
   expect(await hitFailures(page, '[role="switch"]')).toEqual([]);
+  // Small bordered buttons: Train's per-session Start (Button size sm, secondary, 2 px border), side by side in a list.
+  await page.goto('/train');
+  const small = page.locator('button[aria-label^="Start "]');
+  await expect(small.first()).toBeVisible();
+  expect(await small.first().evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('2px');
+  expect(await minTarget(page, 'button[aria-label^="Start "]')).toBeGreaterThanOrEqual(48);
+  expect(await hitFailures(page, 'button[aria-label^="Start "]')).toEqual([]);
 });
 
 test('summary: "Workout complete" 40/44, three metrics between rules, a flat record band with the value in primary text (EN/IS, light/dark)', async ({ page }) => {
