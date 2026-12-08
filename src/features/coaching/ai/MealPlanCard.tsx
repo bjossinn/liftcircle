@@ -83,12 +83,12 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
 
   return (
     <Card as="section" variant="grouped" aria-label={t('aiCard.mealPlan.title')} className="mt-2 px-4 py-3.5 msg-in" data-testid="ai-action-card">
-      <div className="flex items-center gap-2.5 mb-2">
-        <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2">
+        <span className="size-6 text-muted flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
           <Salad />
         </span>
-        <h3 className="font-semibold text-[16px] leading-6 flex-1 min-w-0 break-words">{t('aiCard.mealPlan.dateRange', { fromDate: d(s.weekStart), toDate: d(s.weekEnd) })}</h3>
-        {applied && <Badge tone="info">{t('aiCard.mealPlan.added')}</Badge>}
+        <h3 className="text-[1rem] leading-6 font-semibold flex-1 basis-[10rem] min-w-0 break-words">{t('aiCard.mealPlan.dateRange', { fromDate: d(s.weekStart), toDate: d(s.weekEnd) })}</h3>
+        {applied && <Badge tone="neutral">{t('aiCard.mealPlan.added')}</Badge>}
       </div>
       {s.summary && <p className="text-sm mb-1.5">{s.summary}</p>}
       <ul className="space-y-2" aria-label={t('aiCard.mealPlan.days')}>
@@ -158,7 +158,7 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
           <>
             {overlaps && (
               <Segmented<MealPlanApplyMode>
-                size="sm"
+                wrap
                 label={t('aiCard.mealPlan.modeLabel')}
                 value={mode}
                 onChange={setMode}

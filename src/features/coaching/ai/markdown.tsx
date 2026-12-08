@@ -256,7 +256,7 @@ function renderInline(nodes: Inline[], key = 'i'): ReactNode[] {
         );
       case 'a':
         return (
-          <a key={id} href={n.href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 break-all hover:text-accent-strong">
+          <a key={id} href={n.href} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2 break-all hover:text-muted">
             {renderInline(n.c, id)}
           </a>
         );
@@ -286,7 +286,7 @@ export function Markdown({ text, className }: { text: string; className?: string
             );
           case 'quote':
             return (
-              <blockquote key={key} className="border-l-2 border-accent/50 pl-3 text-muted">
+              <blockquote key={key} className="border-l-2 border-line-input pl-3 text-muted">
                 {lines(b.lines, key)}
               </blockquote>
             );

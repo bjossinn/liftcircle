@@ -5,7 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
  *
  * Top: the notch / status-bar inset (env(safe-area-inset-top)) is applied exactly once. Routes listed in
  * TOP_INSET_OWNERS render their own sticky header with `pt-safe`, so Shell renders neither its spacer nor its status-bar
- * scrim there. Every other route gets Shell's spacer (initial position) plus a fixed scrim over the inset (scrolled
+ * scrim there (a header that can scroll away, like the short-viewport Coach header, renders its own background-only
+ * scrim). Every other route gets Shell's spacer (initial position) plus a fixed scrim over the inset (scrolled
  * position); their sticky regions stick below it with `top-safe` (styles.css).
  *
  * Bottom: fixed bars measure themselves (useChromeHeight) into CSS variables on <html>, and everything that has to clear
@@ -199,4 +200,21 @@ export function useKeyboardInsetVar(): void {
  */
 export function useEditingWithin(within: RefObject<HTMLElement | null>): boolean {
   return useKeyboardFor(within);
+}
+
+/**
+ * A short viewport measured in rem (a phone in landscape, or very large text on a small phone): true when the window is
+ * under `rems` root-font-sizes tall, so text size counts. Re-evaluated on resize (and on every render). Used by the
+ * logger's compact rest dock and the Coach chat's non-sticky header (Workshop PR 1/2).
+ */
+export function useShortViewport(rems = 30): boolean {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const on = () => force((n) => n + 1);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  if (typeof window === 'undefined') return false;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return window.innerHeight / rem < rems;
 }

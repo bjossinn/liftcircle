@@ -7,7 +7,7 @@ import { Dumbbell, Home, LineChart, MessageCircle, Users, WifiOff } from 'lucide
 import { useCoachingUnread } from '@/features/coaching/useCoachingUnread';
 import clsx from 'clsx';
 import { useApp } from '@/state/app';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { UpdateBanner } from '@/pwa/UpdateBanner';
 import { HealthBanner, StorageHealthRunner, useHealth } from '@/pwa/HealthBanner';
 import { SyncRunner, SyncStatusBanner } from '@/sync/SyncStatus';
@@ -54,6 +54,50 @@ const ALL_TABS: Omit<MainTab, 'label'>[] = [
 /** Main tabs, minus any whose feature flag is off (src/config/featureFlags.ts). */
 export function mainTabs(): MainTab[] {
   return ALL_TABS.filter((t) => !t.flag || isFeatureEnabled(t.flag)).map((t) => ({ ...t, label: translate(t.labelKey) }));
+}
+
+/**
+ * Break points for tab labels that are single long words, used only when the bar can't fit every whole word (see
+ * TabBar: the five-tab Icelandic bar at 200 % on a 360 px phone). Then a word breaks only at these compound/syllable
+ * boundaries, with a visible hyphen, never at an arbitrary letter.
+ */
+const TAB_BREAKS: Readonly<Record<string, string>> = {
+  Framfarir: 'Fram\u00ADfarir',
+  Fréttaveita: 'Frétta\u00ADveita',
+  Æfingar: 'Æf\u00ADingar',
+  Þjálfari: 'Þjálf\u00ADari',
+};
+export const tabLabelText = (label: string, tight = false): string => (tight && TAB_BREAKS[label]) || label;
+
+/**
+ * Whether the tab row can't fit every label's longest whole word (then it uses TAB_BREAKS). Checked before paint with
+ * the plain labels, and again when the bar's width or the root text size changes, or the web font finishes loading.
+ */
+function useTightTabs(labels: string) {
+  const ul = useRef<HTMLUListElement>(null);
+  const [tight, setTight] = useState(false);
+  const [probe, setProbe] = useState(0);
+  useLayoutEffect(() => {
+    const el = ul.current;
+    if (!tight && el && el.scrollWidth > el.clientWidth + 1) setTight(true);
+  }, [tight, probe, labels]);
+  useEffect(() => {
+    const el = ul.current;
+    if (!el) return;
+    let last = '';
+    const recheck = () => {
+      const key = `${el.clientWidth}|${getComputedStyle(document.documentElement).fontSize}`;
+      if (key === last) return; // height-only changes (wrapping) don't need a new check
+      last = key;
+      setTight(false);
+      setProbe((n) => n + 1);
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(recheck);
+    ro?.observe(el);
+    void document.fonts?.ready.then(() => { last = ''; recheck(); });
+    return () => ro?.disconnect();
+  }, []);
+  return { ul, tight };
 }
 
 /** Whether `tab` is the current tab for `pathname`. */
@@ -146,27 +190,33 @@ function TabBar() {
   const { t: tr, tp } = useT();
   const tabs = mainTabs();
   const ref = useChromeHeight<HTMLElement>('tabbar');
+  const { ul, tight } = useTightTabs(tabs.map((t) => t.label).join('|'));
   return (
     // Workshop tab bar: neutral opaque background, a top rule; the selected tab is accent ink with a 2 px indicator under
-    // its label and aria-current (never colour alone). No pill behind the icon; labels stay readable and may wrap.
-    <nav ref={ref} aria-label={tr('nav.main')} data-testid="tab-bar" className="fixed bottom-0 inset-x-0 z-40 bg-bg border-t border-line pb-safe">
-      <ul className={clsx('mx-auto max-w-2xl grid', tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+    // its label and aria-current (never colour alone). No pill behind the icon. Labels follow the text size (0.75rem, no cap)
+    // and wrap only between words (two lines at most in practice); the bar measures its real height into --chrome-tabbar.
+    // Tabs take equal shares, but a tab never gets narrower than its longest word (flex-basis 0, min-width auto), so at
+    // large text a long label borrows width from short ones instead of breaking mid-word. If even that can't fit, the
+    // row turns `tight` and long words may break at TAB_BREAKS. overflow-x-clip: while the web font is still loading
+    // (wider fallback metrics) a frame of overflow must not widen the page.
+    <nav ref={ref} aria-label={tr('nav.main')} data-testid="tab-bar" className="fixed bottom-0 inset-x-0 z-40 bg-bg border-t border-line pb-safe overflow-x-clip">
+      <ul ref={ul} className="mx-auto max-w-2xl flex" data-tabs={tabs.length} data-tight={tight || undefined}>
         {tabs.map((t) => {
           const isActive = isTabActive(t, pathname);
           return (
-            <li key={t.to}>
+            <li key={t.to} className="flex-1 basis-0">
               <Link
                 to={t.to}
                 aria-current={isActive ? 'page' : undefined}
                 data-active={isActive || undefined}
-                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-h-14 pt-1.5 pb-1 px-0.5 text-[0.75rem] leading-4 text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
+                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-14 pt-1.5 pb-1 px-[2px] text-[0.75rem] leading-4 text-center [overflow-wrap:normal] [word-break:normal] hyphens-manual font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
               >
-                <span className="relative flex items-center justify-center h-7 w-12">
+                <span className="relative flex items-center justify-center h-7 w-full max-w-12">
                   <t.icon className="size-6" aria-hidden />
                   {t.to === '/coach' && coachingUnread > 0 && <span className="absolute top-0 right-2 size-2 rounded-full bg-ember" aria-hidden />}
                 </span>
-                <span className="relative pb-1.5">
-                  {tr(t.labelKey)}
+                <span className="relative pb-1.5 max-w-full" data-testid="tab-label">
+                  {tabLabelText(tr(t.labelKey), tight)}
                   {/* The selected indicator: a 2 px accent-ink bar under the label; it fades in (styles.css → .tab-bounce). */}
                   {isActive && <span data-testid="tab-indicator" className="tab-bounce absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-8 bg-accent" aria-hidden />}
                 </span>

@@ -84,9 +84,9 @@ function RecipeCard({ r, onPlan }: { r: Recipe; onPlan: () => void }) {
     }
   }
   return (
-    <article aria-label={name} data-testid="ai-recipe-card" className="rounded-2xl border border-line bg-surface px-3.5 py-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-semibold text-[15px] min-w-0 break-words">{name}</h3>
+    <article aria-label={name} data-testid="ai-recipe-card" className="rounded-none border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <h3 className="text-[1rem] leading-6 font-semibold min-w-0 break-words">{name}</h3>
         <span className="text-xs text-muted shrink-0">
           {t('aiCard.recipe.time', { meal: mealLabel(r.meal, language), minutes: r.totalMinutes })}
         </span>
@@ -96,7 +96,7 @@ function RecipeCard({ r, onPlan }: { r: Recipe; onPlan: () => void }) {
       </p>
       {changes && <p className="text-xs text-muted mt-0.5" data-testid="ai-recipe-changes">{changes}</p>}
       <div className="mt-2 flex items-center gap-2">
-        <Link to={recipeHref(r)} className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl border border-line-input text-[15px] font-medium hover:bg-surface-2">
+        <Link to={recipeHref(r)} className="inline-flex items-center justify-center min-h-12 px-4 rounded-sm border-2 border-line-input text-[0.9375rem] font-semibold hover:border-ink [overflow-wrap:anywhere]">
           {t('aiCard.recipe.open')}
         </Link>
         {/* Secondary actions (add to plan, favourite) live in the card's sheet; the row stays compact. */}
@@ -115,7 +115,7 @@ function RecipeCard({ r, onPlan }: { r: Recipe; onPlan: () => void }) {
           >
             {t('aiCard.recipe.addToPlan')}
           </Button>
-          <Button aria-pressed={fav} icon={<Star className={fav ? 'fill-current text-accent' : undefined} />} onClick={() => void toggleFav()}>
+          <Button aria-pressed={fav} icon={<Star className={fav ? 'fill-current text-ink' : undefined} />} onClick={() => void toggleFav()}>
             {fav ? t('aiCard.recipe.saved') : t('aiCard.recipe.save')}
           </Button>
         </div>
@@ -188,7 +188,7 @@ function AddToPlanSheet({ r, onClose }: { r: Recipe; onClose: () => void }) {
         ) : (
           <p className="text-sm text-muted">{t('aiCard.recipe.weekOver')}</p>
         )}
-        <Segmented<MealSlot> label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+        <Segmented<MealSlot> wrap label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
       </div>
     </Sheet>
   );

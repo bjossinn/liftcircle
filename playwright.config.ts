@@ -15,10 +15,19 @@ export default defineConfig({
     ...devices['Pixel 7'],
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: 'npx vite build && npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: 'npx vite build && npx vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+    {
+      // Coach harness (tests/harness): the real coach screens with scripted AI/coaching fakes, for workshop-coach.spec.ts.
+      command: 'npx vite build -c tests/harness/vite.config.ts && npx vite preview -c tests/harness/vite.config.ts --port 4176 --strictPort',
+      url: 'http://localhost:4176',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+  ],
 });

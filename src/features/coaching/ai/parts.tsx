@@ -33,7 +33,7 @@ export function BackButton({ to }: { to?: string }) {
 export function AiBadge({ children }: { children?: ReactNode }) {
   const { t } = useT();
   return (
-    <Badge tone="info" className="uppercase tracking-wide">
+    <Badge tone="neutral">
       <Sparkles className="size-4" aria-hidden />
       {children ?? t('ai.badge')}
     </Badge>
@@ -98,7 +98,7 @@ export function CoachStylePicker({ value, onChange, disabled }: { value: CoachSt
   const info = COACH_STYLE_INFO.find((s) => s.key === value) ?? COACH_STYLE_INFO.find((s) => s.key === DEFAULT_COACH_STYLE)!;
   return (
     <div className={disabled ? 'opacity-60 pointer-events-none' : undefined} aria-disabled={disabled || undefined}>
-      <Segmented<CoachStyle> label={t('ai.style.label')} value={value} onChange={onChange} options={COACH_STYLE_INFO.map((s) => ({ value: s.key, label: s.title }))} />
+      <Segmented<CoachStyle> wrap label={t('ai.style.label')} value={value} onChange={onChange} options={COACH_STYLE_INFO.map((s) => ({ value: s.key, label: s.title }))} />
       <p className="text-sm text-muted mt-2" aria-live="polite">
         {info.body}
       </p>
@@ -142,7 +142,7 @@ function withNode(sentence: (marker: string) => string, first: ReactNode, rest: 
 export function DataExplainer({ provider }: { provider?: string }) {
   const { t } = useT();
   return (
-    <div className="space-y-2 text-sm text-muted">
+    <div className="space-y-2 text-sm text-muted [overflow-wrap:anywhere]">
       <p>
         {provider
           ? withNode((m) => t('ai.data.processing', { brand: BRAND.name, provider: m }), <strong className="text-ink">{provider}</strong>, provider)
@@ -161,7 +161,7 @@ export function DataExplainer({ provider }: { provider?: string }) {
 export function RetentionExplainer({ provider }: { provider?: string }) {
   const { t } = useT();
   return (
-    <div className="space-y-2 text-sm text-muted">
+    <div className="space-y-2 text-sm text-muted [overflow-wrap:anywhere]">
       <p>{t('ai.retention.account')}</p>
       <p>{provider ? t('ai.retention.provider', { provider }) : t('ai.retention.providerGeneric')}</p>
     </div>
@@ -207,7 +207,7 @@ export function ShareWithCoachDialog({ open, text, relationship, onClose, what }
       onConfirm={share}
       body={coachName ? t('ai.share.confirmBody', { what: shared, coachName }) : t('ai.share.confirmBodyGeneric', { what: shared })}
     >
-      <blockquote className="mt-3 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words max-h-60 overflow-y-auto">{body}</blockquote>
+      <blockquote className="mt-3 rounded-sm border border-line bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words max-h-60 overflow-y-auto">{body}</blockquote>
       {body.length < text.length && <p className="mt-2 text-xs text-muted">{t('ai.share.truncated')}</p>}
       {error && (
         <Notice tone="danger" className="mt-3">

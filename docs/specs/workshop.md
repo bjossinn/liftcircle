@@ -1,7 +1,7 @@
 # Hard Earned — Workshop
 
 Status: adopted 8 Dec 2026 (PR 1 of 4, v1.0.17). This is the design contract for the Workshop construction system,
-committed verbatim from the design review (tables converted to Markdown). Implementation notes for PR 1 are at the end.
+committed verbatim from the design review (tables converted to Markdown). Implementation notes for PR 1 and PR 2 are at the end.
 
 Precedence: the 4 Dec token CSS (`brand/hard-earned/hard-earned-tokens.css`) and `contrast-matrix.json` win over the prose
 guide's October neutrals; the **Workshop geometry amendment** (0 px sections, 2 px controls, no shadows) deliberately
@@ -390,3 +390,59 @@ The result should feel like the same Hard Earned brand, built with a different c
   keeps more than two field rows between the sticky header and the dock (it had none).
 - E2E: a real 360×640 / 200 % case with rest running (EN/IS) taps and edits a set field through a pointer hit and uses
   the sheet controls; the per-row overlap check now selects inputs and buttons together with a non-zero count.
+
+## Implementation notes — PR 2 (v1.0.18)
+
+- **Transcript** (`AiChatPage.tsx`): assistant text sits on the canvas (no fill, border or corners) at 16/24; the person's
+  message is a `bg-surface-2` block with a 1 px rule and 2 px corners on the right (a failed one gets a 2 px danger edge,
+  Retry/Edit/Remove unchanged). Proposal links are raised bands with a neutral 3 px edge. Quick replies are 48 px
+  bordered chips. Markdown links are ink + underline; quotes have a neutral rule.
+- **Composer:** an opaque band with a top rule; a 2 px neutral field (`focus:border-ink`, `field-sizing: content`, a
+  one-line placeholder); + and Send are separate 48 px boxes; Send is `ember-fill` only while there is something to send.
+  Keyboard offsets, scroll-follow, Stop, drafts and pending messages are untouched. Under a 17rem-wide composer (large
+  text on a narrow phone) the field takes its own row above + and Send (container query).
+- **Layout fix:** the embedded chat reserves `--chrome-tabbar` below the sticky composer. Before, the composer's sticky
+  offset pulled it up over the last tab-bar-height of the conversation at full scroll (any text size). The header is
+  static (scrolls away) below 30rem of viewport height (`useShortViewport` in `src/lib/chrome.ts`, now also used by the
+  logger's compact dock).
+- **Action cards:** grouped flat sections (0 px, no shadow), a neutral 24 px mark instead of the ember icon well, a 16/24
+  title that wraps, neutral status badges, 48 px disclosure summaries; the primary Apply stays the one ember control per
+  card, Undo and "Add and edit" neutral. Recipe cards: square sections, a 48 px bordered Open, a neutral favourite star.
+- **Sheets/channels/consent/settings/messages:** sheet titles have a 12rem basis and wrap at word boundaries (the close
+  button moves under a very long title); the channel title is a 48 px button with a 2 px ember unread mark; channel rows
+  have a 2 px accent-ink edge when current; consent and settings use neutral marks and 48 px summaries; the human thread
+  keeps its left/right layout with flat 2 px blocks, a 2 px field and a 48 px remove-photo target.
+- **Primitives touched for reflow:** `Segmented wrap` (48 px options with a 5.5rem basis that wrap; used by coach style,
+  recipe meal and meal-plan conflict choices), `Toggle` (text basis 10rem, the switch wraps under it), `Button` and
+  `Notice` (`overflow-wrap: anywhere` so a single long Icelandic word can't overflow), the tab bar (see review round 1
+  below).
+- **E2E harness** (`tests/harness`): a second Vite build that aliases `@/backend/ai`, `@/backend/coaching`,
+  `@/state/app` (signed-in view of the real provider), `@/sync/engine` and the PWA register to scripted fakes, and seeds a
+  plan, today's workout, nutrition targets and a conversation with all four action cards (`/coach?seed=1`; `&slow=1`,
+  `&fail=1`, `?s=consent`). `tests/e2e/workshop-coach.spec.ts` covers construction (EN/IS, light/dark), no-jump reading
+  while a reply streams, Send/Stop above a simulated keyboard, Apply/Undo for workout/week/meal, sheet transitions and
+  focus return, 175/200 % reflow including 360×640, failed messages and consent/settings. Hit tests take the sticky
+  header/composer/tab bar into account (`hitFailures(..., chrome)`).
+
+### PR 2 review round 1 (still v1.0.18)
+- **Status bar on the short Coach screen (P2-1).** `/coach` and `/coaching/ai` own the top inset, so Shell renders no
+  status-bar scrim there. When the header is non-sticky (short viewport) ChatShell renders its own fixed, background-only
+  scrim (`pt-safe`, opaque `bg`, `pointer-events: none`, `data-testid="ai-top-scrim"`) — no second layout inset. E2E: a
+  simulated 44 px inset at 360×640/200 %, header content starts at 44 px once, the scrim covers y 0–44 after scrolling
+  while transcript items pass under it, and a tall screen keeps the sticky header without a scrim.
+- **Human-coach composer (P2-2).** The thread's photo/field/Send row is an `@container` that wraps: below 17rem the field
+  takes a full line and photo and Send sit below it (Send at the end), with the one-line placeholder. The harness gains a
+  working human thread (relationship `rel-1`, in-memory messages, `sendMessage`/`uploadMessageMedia`; the thread route
+  uses its own signed-in account database so the real draft → outbox path runs). E2E at 360×640/200 % (EN/IS): full-width
+  field, readable measure, attach a photo (48 px remove), Send, the message joins the thread.
+- **Tab labels (P2-3).** No cap: labels are 0.75rem (24 px at 200 %), `leading-4`, and wrap only between words. Tabs are
+  `flex: 1 1 0` with `min-width: auto`, so they are equal when everything fits and a tab is never narrower than its
+  longest word (short labels lend width; the four-tab Icelandic bar keeps every word whole at 200 %). Only if even that
+  can't fit (`data-tight`: the five-tab Icelandic bar at 200 % on 360 px) do long words break, and then only at marked
+  compound/syllable points (soft hyphens, `TAB_BREAKS`). `overflow-x: clip` on the bar stops a frame of overflow while
+  the web font loads from widening the page. The bar's measured height (`--chrome-tabbar`) follows the wrapped labels.
+  E2E: Icelandic at 100 % and 200 %, four and five tabs (the harness can turn the Feed flag on per device).
+- **Streaming test (P3).** In `&slow=1` the fake reply streams on demand (`window.harnessStream`); the test scrolls back
+  to an older message first, then streams six chunks and checks after each that the older message hasn't moved, and that
+  the preview really grew.
+

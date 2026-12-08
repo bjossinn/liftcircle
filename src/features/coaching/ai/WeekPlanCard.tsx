@@ -69,12 +69,12 @@ export function WeekPlanCard({
 
   return (
     <Card as="section" variant="grouped" aria-label={t('aiCard.week.title')} className="mt-2 px-4 py-3.5 msg-in" data-testid="ai-action-card">
-      <div className="flex items-center gap-2.5 mb-2">
-        <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2">
+        <span className="size-6 text-muted flex items-center justify-center shrink-0 [&>svg]:size-5" aria-hidden>
           <CalendarCheck />
         </span>
-        <h3 className="font-semibold text-[16px] leading-6 flex-1 min-w-0 break-words">{t('aiCard.week.onlyThisWeek')}</h3>
-        {state === 'applied' && <Badge tone="info">{t('ai.proposal.status.accepted')}</Badge>}
+        <h3 className="text-[1rem] leading-6 font-semibold flex-1 basis-[10rem] min-w-0 break-words">{t('aiCard.week.onlyThisWeek')}</h3>
+        {state === 'applied' && <Badge tone="neutral">{t('ai.proposal.status.accepted')}</Badge>}
       </div>
       <ol className="text-sm space-y-0.5 list-decimal pl-5">
         {plan.sessions.map((s) => (
@@ -91,7 +91,7 @@ export function WeekPlanCard({
       {plan.adjustments.length > 0 && (
         // The longer rationale is one tap away; dates, scope, conflicts (warnings) and Apply stay visible.
         <details className="mt-1">
-          <summary className="cursor-pointer select-none text-sm text-muted min-h-11 inline-flex items-center hover:text-ink">{t('ai.chat.messageDetails')}</summary>
+          <summary className="cursor-pointer select-none text-sm text-muted min-h-12 inline-flex items-center hover:text-ink">{t('ai.chat.messageDetails')}</summary>
           <ul className="text-xs text-muted list-disc pl-4 pb-1">
             {plan.adjustments.map((a, i) => (
               <li key={i}>{humanizeDates(a, today)}</li>
