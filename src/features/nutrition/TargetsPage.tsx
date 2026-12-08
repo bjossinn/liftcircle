@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
-import { Button, Card, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner } from '@/components/ui';
+import { Button, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import type { ActivityLevel, Goal, NutritionTargets, SexParam } from '@/domain/types';
@@ -154,7 +154,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
   return (
     <div className="flex flex-col">
       <Segmented label={t('nutrition.targets.nutrition_mode')} value={effectiveMode} onChange={setMode} options={modeOptions} />
-      <p className="text-xs text-muted mt-2 px-1">
+      <p className="type-support text-muted mt-2 px-1">
         {t(`nutrition.targets.mode_help.${effectiveMode}`)}
       </p>
 
@@ -169,23 +169,23 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
       {effectiveMode !== 'none' && (
         <>
           <SectionTitle>{t('nutrition.targets.your_details')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-3">
+          <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span>{t('nutrition.targets.current_weight')}</span>
               {weightKg != null ? (
                 <span className="font-semibold tabular">{formatWeight(weightKg, unit)}</span>
               ) : (
-                <Link to="/progress" className="text-accent font-medium min-h-9 inline-flex items-center">
+                <Link to="/progress" className="text-ink font-semibold underline underline-offset-4 decoration-line-input min-h-12 inline-flex items-center">
                   {t('nutrition.targets.log_your_weight')}
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
               <NumberInput label={t('nutrition.targets.age')} suffix={t('nutrition.targets.age_suffix')} decimals={false} min={10} max={110} value={age} onChange={setAge} />
               {lengthUnit === 'cm' ? (
                 <NumberInput label={t('nutrition.targets.height')} suffix="cm" min={100} max={250} value={heightCm != null ? round(heightCm, 1) : null} onChange={setHeightCm} />
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
                   <NumberInput label={t('nutrition.targets.height_ft')} suffix="ft" decimals={false} min={3} max={8} value={ft?.ft ?? null} onChange={(v) => setHeightCm(v == null ? null : ftInToCm(v, ft?.inch ?? 0))} />
                   <NumberInput label="in" suffix="in" min={0} max={11.9} value={ft?.inch ?? null} onChange={(v) => setHeightCm(ftInToCm(ft?.ft ?? 5, v ?? 0))} />
                 </div>
@@ -204,7 +204,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                     { value: 'skip', label: t('activities.timer.skip') },
                   ]}
                 />
-                <p className="text-xs text-muted">{t('nutrition.targets.only_used_to_pick_the_mifflin')}</p>
+                <p className="type-support text-muted">{t('nutrition.targets.only_used_to_pick_the_mifflin')}</p>
               </div>
             )}
             <Select label={t('nutrition.targets.everyday_activity')} value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)}>
@@ -222,14 +222,14 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
               ))}
             </Select>
             <NumberInput label={t('nutrition.targets.usual_meals_per_day')} decimals={false} min={1} max={6} value={meals} onChange={(v) => v != null && setMeals(v)} />
-          </Card>
+          </div>
         </>
       )}
 
       {(effectiveMode === 'protein_only' || effectiveMode === 'full') && (
         <>
           <SectionTitle>{t('nutrition.targets.protein_assumptions')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-3">
+          <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
             <NumberInput
               label={t('nutrition.targets.protein_per_kg_of_reference_weight')}
               suffix="g/kg"
@@ -251,7 +251,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                   { value: 'custom', label: t('nutrition.targets.custom') },
                 ]}
               />
-              <p className="text-xs text-muted">{t('nutrition.targets.we_never_estimate_an_ideal_weight')}</p>
+              <p className="type-support text-muted">{t('nutrition.targets.we_never_estimate_an_ideal_weight')}</p>
             </div>
             {refSource === 'goal' && (
               <NumberInput
@@ -273,14 +273,14 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                 onChange={(v) => setCustomRefKg(v == null ? null : toKg(v, unit))}
               />
             )}
-          </Card>
+          </div>
         </>
       )}
 
       {effectiveMode === 'full' && (
         <>
           <SectionTitle>{t('nutrition.targets.energy_assumptions')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-3">
+          <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
             <NumberInput
               label={t('nutrition.targets.activity_factor')}
               suffix="×"
@@ -309,14 +309,14 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                 {t('nutrition.targets.use_default', { value: GOAL_ADJUST_PCT[goal] })}
               </Button>
             )}
-          </Card>
+          </div>
         </>
       )}
 
       {(effectiveMode === 'protein_only' || effectiveMode === 'full') && (
         <>
           <SectionTitle>{t('nutrition.targets.how_its_calculated')}</SectionTitle>
-          <Card className="p-4">
+          <div className="border-t-2 border-line-input pt-4" data-flat="section">
             <ResultSummary targets={calc.targets} full={effectiveMode === 'full'} />
             {calc.explanation.length > 0 && (
               <ol className="list-decimal pl-5 mt-3 flex flex-col gap-2 text-sm">
@@ -330,22 +330,22 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                 {w}
               </Notice>
             ))}
-          </Card>
+          </div>
         </>
       )}
 
       {effectiveMode === 'manual' && (
         <>
           <SectionTitle>{t('nutrition.targets.your_targets')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
               <NumberInput label={t('progress.protein')} suffix="g" decimals={false} min={0} max={500} value={manual.proteinG} onChange={(v) => setManual({ ...manual, proteinG: v })} placeholder={t('nutrition.targets.none')} />
               <NumberInput label={t('aiCard.macro.calories')} suffix="kcal" decimals={false} min={0} max={8000} value={manual.calories} onChange={(v) => setManual({ ...manual, calories: v })} placeholder={t('nutrition.targets.none')} />
               <NumberInput label={t('aiCard.macro.carbs')} suffix="g" decimals={false} min={0} max={1000} value={manual.carbsG} onChange={(v) => setManual({ ...manual, carbsG: v })} placeholder={t('nutrition.targets.none')} />
               <NumberInput label={t('aiCard.macro.fat')} suffix="g" decimals={false} min={0} max={400} value={manual.fatG} onChange={(v) => setManual({ ...manual, fatG: v })} placeholder={t('nutrition.targets.none')} />
             </div>
             {manualCheck.energyKcal != null && manualCheck.ok && (
-              <p className="text-xs text-muted">
+              <p className="type-support text-muted">
                 {t('nutrition.targets.check', {
                   protein: manual.proteinG ?? 0,
                   carbs: manual.carbsG ?? 0,
@@ -385,7 +385,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                 </Button>
               )}
             </div>
-          </Card>
+          </div>
         </>
       )}
 
@@ -395,11 +395,11 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
         </p>
       )}
 
-      <Card className="p-4 mt-4 text-sm text-muted flex flex-col gap-2">
+      <div className="border-t-2 border-line-input pt-4 mt-4 text-sm text-muted flex flex-col gap-2" data-flat="section">
         <p>{t('nutrition.targets.these_numbers_are_adjustable_starting_points')}</p>
         {effectiveMode === 'full' && <p>{t('nutrition.targets.exercise_calories_are_not_added_back')}</p>}
         <p>{t('nutrition.targets.protein_powders_and_other_supplements_are')}</p>
-      </Card>
+      </div>
 
       <div className="sticky bottom-[calc(var(--chrome-bottom)+0.75rem)] mt-4">
         <Button variant="primary" size="lg" block onClick={save} loading={busy}>
@@ -420,10 +420,10 @@ function ResultSummary({ targets: tg, full }: { targets: NutritionTargets; full:
       [t('aiCard.macro.fat'), tg.fatG != null ? `${numberText(tg.fatG)} g` : '–'],
     );
   return (
-    <div className={full ? 'grid grid-cols-4 gap-2' : 'grid grid-cols-1'}>
+    <div className={full ? 'grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-2' : 'grid grid-cols-1'}>
       {items.map(([k, v]) => (
         <div key={k}>
-          <div className="text-xs text-muted">{k}</div>
+          <div className="text-[0.875rem] leading-5 text-muted break-words">{k}</div>
           <div className="text-xl font-semibold tabular">{v}</div>
         </div>
       ))}

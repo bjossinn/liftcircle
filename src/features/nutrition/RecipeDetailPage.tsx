@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CalendarPlus, Check, ChevronLeft, Clock, Minus, NotebookPen, Plus, Repeat2, Star } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, IconButton, Notice, NumberInput, Page, SectionTitle, Select, Sheet, Stat, cx } from '@/components/ui';
+import { Badge, Button, EmptyState, IconButton, Notice, NumberInput, Page, SectionTitle, Select, Sheet, Stat, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { newRecord, saveRecord } from '@/db/repo';
@@ -62,7 +62,7 @@ export default function RecipeDetailPage() {
           title={t('nutrition.recipe.recipe_not_found')}
           body={t('nutrition.recipe.it_may_have_been_renamed_or')}
           action={
-            <Link to="/nutrition/recipes" className="text-accent font-medium">
+            <Link to="/nutrition/recipes" className="text-ink font-semibold underline underline-offset-4 decoration-line-input">
               {t('nutrition.home.browse_recipes')}
             </Link>
           }
@@ -81,8 +81,8 @@ function TickRow({ checked, onChange, label, children, action }: { checked: bool
         <span
           aria-hidden
           className={cx(
-            'mt-0.5 shrink-0 size-6 rounded-md border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-accent',
-            checked ? 'bg-ember border-edge text-accent-ink' : 'border-line',
+            'mt-0.5 shrink-0 size-6 rounded-sm border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-accent',
+            checked ? 'bg-surface-2 border-ink text-ink' : 'border-line-input',
           )}
         >
           {checked && <Check className="size-4" />}
@@ -175,7 +175,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       back={back}
       actions={
         <IconButton label={fav ? t('exercise.detail.remove_from_favourites') : t('exercise.detail.add_to_favourites')} aria-pressed={fav} onClick={() => void toggleFav()}>
-          <Star className={cx('size-5', fav ? 'fill-current text-accent' : '')} />
+          <Star className={cx('size-5', fav ? 'fill-current text-ink' : '')} />
         </IconButton>
       }
     >
@@ -183,7 +183,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       <p className="text-sm text-muted mt-1">{tp('nutrition.recipe.meta_makes', recipe.servings, { meal: mealLabel(recipe.meal, language) })}</p>
       <div className="flex flex-wrap gap-1.5 mt-3">
         {tags.map((tag) => (
-          <Badge key={tag} tone="accent">
+          <Badge key={tag}>
             {dietTagLabel(tag, language)}
           </Badge>
         ))}
@@ -224,22 +224,22 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
 
       <section aria-labelledby="recipe-time" data-section="time">
         <SectionTitle id="recipe-time">{t('summary.time')}</SectionTitle>
-        <Card className="p-4 flex items-center gap-3">
+        <div className="border-t-2 border-line-input pt-4 flex items-center gap-3" data-flat="section">
           <Clock className="size-5 text-muted shrink-0" aria-hidden />
           <div>
             <div className="text-lg font-semibold tabular">{t('nutrition.recipe.total_minutes', { minutes: recipeMinutes(recipe) })}</div>
-            <div className="text-xs text-muted">
+            <div className="text-[0.875rem] leading-5 text-muted break-words">
               {recipe.cookMinutes
                 ? t('nutrition.recipe.prep_cook', { prep: recipe.prepMinutes, cook: recipe.cookMinutes })
                 : t('nutrition.recipe.prep_no_cook', { prep: recipe.prepMinutes })}
             </div>
           </div>
-        </Card>
+        </div>
       </section>
 
       <section aria-labelledby="recipe-servings" data-section="servings">
         <SectionTitle id="recipe-servings">{t('foodLog.custom.servings')}</SectionTitle>
-        <Card className="p-4">
+        <div className="border-t-2 border-line-input pt-4" data-flat="section">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-medium">{t('nutrition.recipe.cooking_for')}</span>
             <div className="flex items-center gap-2" role="group" aria-label={t('foodLog.custom.servings')}>
@@ -254,35 +254,35 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
               </IconButton>
             </div>
           </div>
-          <p className="text-xs text-muted mt-1">
+          <p className="type-support text-muted mt-1">
             {t('nutrition.recipe.whole_recipe', { kcal: displayMacro(nutrition.total.kcal, 'kcal'), protein: displayMacro(nutrition.total.protein, 'protein') })}
           </p>
-        </Card>
+        </div>
       </section>
 
       <section aria-labelledby="recipe-macros" data-section="macros">
         <SectionTitle id="recipe-macros">{t('nutrition.recipe.per_serving')}</SectionTitle>
-        <Card className="p-4">
-          <div className="grid grid-cols-4 gap-2">
+        <div className="border-t-2 border-line-input pt-4" data-flat="section">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-2">
             <Stat label="kcal" value={displayMacro(ps.kcal, 'kcal')} />
             <Stat label={t('progress.protein')} value={`${displayMacro(ps.protein, 'protein')} g`} />
             <Stat label={t('aiCard.macro.carbs')} value={`${displayMacro(ps.carbs, 'carbs')} g`} />
             <Stat label={t('aiCard.macro.fat')} value={`${displayMacro(ps.fat, 'fat')} g`} />
           </div>
-          <p className="text-xs text-muted mt-2">
+          <p className="type-support text-muted mt-2">
             {t(swaps.length ? 'nutrition.recipe.estimated_swaps' : 'nutrition.recipe.estimated', { fibre: displayMacro(ps.fiber ?? 0, 'fiber') })}
           </p>
-        </Card>
+        </div>
       </section>
 
       <section aria-labelledby="recipe-ingredients" data-section="ingredients">
         <SectionTitle
           id="recipe-ingredients"
-          action={<span className="text-xs text-muted tabular">{t('nutrition.recipe.ticked', { done: haveIngredients.length, total: scaled.ingredients.length })}</span>}
+          action={<span className="text-[0.875rem] leading-5 text-muted tabular">{t('nutrition.recipe.ticked', { done: haveIngredients.length, total: scaled.ingredients.length })}</span>}
         >
           {t('nutrition.recipe.ingredients')}
         </SectionTitle>
-        <Card className="px-4 py-1">
+        <div className="-mx-4 border-y border-line px-4 py-1" data-flat="list">
           <ul className="divide-y divide-line">
             {scaled.ingredients.map((r) => {
               const original = r.swappedFrom ?? r.ingredientId;
@@ -304,11 +304,11 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
                     ) : undefined
                   }
                 >
-                  <span className="block text-[15px]">
+                  <span className="block text-[1rem] leading-6 break-words">
                     <span className="font-medium">{amount}</span> {ingLabel}
                     {r.ri.optional && <span className="text-muted"> {t('coaching.request.optional')}</span>}
                   </span>
-                  <span className="block text-xs text-muted">
+                  <span className="block text-[0.875rem] leading-5 text-muted break-words">
                     {formatGrams(r.scaledGrams, language)}
                     {prep ? ` · ${prep}` : ''}
                     {r.swappedFrom ? ` · ${t('nutrition.recipe.swapped_for_x', { ingredient: ingName(r.swappedFrom) })}` : ''}
@@ -317,20 +317,20 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
               );
             })}
           </ul>
-        </Card>
+        </div>
       </section>
 
       <section aria-labelledby="recipe-steps" data-section="steps">
         <SectionTitle id="recipe-steps">{t('nutrition.recipe.how_to_make_it')}</SectionTitle>
-        <Card className="px-4 py-1">
+        <div className="-mx-4 border-y border-line px-4 py-1" data-flat="list">
           <ol className="divide-y divide-line">
             {recipeSteps(recipe, language).map((s, i) => (
               <TickRow key={i} checked={doneSteps.includes(i)} onChange={(on) => setDoneSteps((l) => toggle(l, i, on))} label={t('nutrition.recipe.step_x_done', { step: i + 1 })}>
                 <span className="flex gap-3">
-                  <span className="shrink-0 size-7 rounded-full bg-surface-3 text-sm font-semibold flex items-center justify-center no-underline" aria-hidden>
+                  <span className="shrink-0 min-w-7 text-[1rem] leading-6 font-semibold text-muted tabular no-underline" aria-hidden>
                     {i + 1}
                   </span>
-                  <span className="text-[15px] pt-0.5">
+                  <span className="text-[1rem] leading-6 break-words min-w-0">
                     <span className="sr-only">{t('nutrition.recipe.step', { step: i + 1 })} </span>
                     {s}
                   </span>
@@ -338,13 +338,13 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
               </TickRow>
             ))}
           </ol>
-        </Card>
+        </div>
       </section>
 
       {recipe.substitutions.length > 0 && (
         <section aria-labelledby="recipe-subs" data-section="substitutions">
           <SectionTitle id="recipe-subs">{t('nutrition.recipe.substitutions')}</SectionTitle>
-          <Card className="px-4 py-1">
+          <div className="-mx-4 border-y border-line px-4 py-1" data-flat="list">
             <ul className="divide-y divide-line">
               {recipe.substitutions.map((s) => {
                 const current = swaps.find((x) => x.from === s.ingredientId)?.to;
@@ -356,7 +356,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
                         ingName(s.ingredientId),
                       )}
                       {current && (
-                        <span className="block text-xs text-accent">
+                        <span className="block text-[0.875rem] leading-5 text-ink break-words">
                           {current === LEFT_OUT ? t('nutrition.mealPlan.left_out') : t('nutrition.recipe.using_x', { ingredient: ingName(current) })}
                         </span>
                       )}
@@ -368,16 +368,16 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
                 );
               })}
             </ul>
-          </Card>
+          </div>
         </section>
       )}
 
       {recipe.notes && (
         <section aria-labelledby="recipe-notes" data-section="notes">
           <SectionTitle id="recipe-notes">{t('workout.custom.notes')}</SectionTitle>
-          <Card className="p-4">
+          <div className="border-t-2 border-line-input pt-4" data-flat="section">
             <p className="text-sm">{recipeNotes(recipe, language)}</p>
-          </Card>
+          </div>
         </section>
       )}
       <AllergenNote className="mt-3 px-1" />
@@ -386,11 +386,11 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
         <Button variant="primary" size="lg" block icon={<NotebookPen className="size-5" />} onClick={() => setLogOpen(true)}>
           {t('nutrition.recipe.log_this_meal')}
         </Button>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
           <Button variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => setPlanOpen(true)}>
             {t('nutrition.recipe.add_to_meal_plan')}
           </Button>
-          <Button variant="secondary" aria-pressed={fav} icon={<Star className={cx('size-4', fav && 'fill-current text-accent')} />} onClick={() => void toggleFav()}>
+          <Button variant="secondary" aria-pressed={fav} icon={<Star className={cx('size-4', fav && 'fill-current text-ink')} />} onClick={() => void toggleFav()}>
             {fav ? t('aiCard.recipe.saved') : t('nutrition.recipe.save_to_favourites')}
           </Button>
         </div>
@@ -431,13 +431,13 @@ function SwapChooser({ original, current, options, onPick }: { original: ID; cur
             role="radio"
             aria-checked={on}
             onClick={() => onPick(id)}
-            className={cx('text-left rounded-xl border px-4 py-3 min-h-14', on ? 'border-accent bg-accent-soft' : 'border-line hover:bg-surface-2')}
+            className={cx('text-left rounded-sm border-2 px-4 py-3 min-h-14 break-words', on ? 'border-ink bg-surface-2' : 'border-line-input hover:bg-surface-2')}
           >
             <div className="font-medium">
               {ingredientDisplayName(ing, language)}
               {id === original && <span className="text-muted font-normal"> {t('nutrition.mealPlan.original')}</span>}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-[0.875rem] leading-5 text-muted break-words">
               {ing.allergens.length
                 ? t('nutrition.recipe.per_100_g_contains', {
                     kcal: ing.per100g.kcal,
@@ -449,7 +449,7 @@ function SwapChooser({ original, current, options, onPick }: { original: ID; cur
           </button>
         );
       })}
-      <p className="text-xs text-muted">{t('nutrition.recipe.nutrition_allergens_and_the_shopping_list')}</p>
+      <p className="type-support text-muted">{t('nutrition.recipe.nutrition_allergens_and_the_shopping_list')}</p>
     </div>
   );
 }
@@ -498,7 +498,7 @@ function LogSheet({ open, onClose, recipeId, swaps }: { open: boolean; onClose: 
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="log-recipe-date" className="text-sm font-medium">
               {t('progress.date')}
@@ -509,7 +509,7 @@ function LogSheet({ open, onClose, recipeId, swaps }: { open: boolean; onClose: 
               value={date}
               max={today}
               onChange={(e) => e.target.value && setDate(e.target.value)}
-              className="min-h-11 rounded-xl bg-field border border-line-input px-3 text-[16px] text-ink focus:border-accent"
+              className="min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint focus:border-ink"
             />
           </div>
           <Select label={t('aiCard.recipe.meal')} value={meal} onChange={(e) => setMeal(e.target.value as MealSlot)}>

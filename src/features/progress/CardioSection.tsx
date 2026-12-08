@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Plus } from 'lucide-react';
-import { Button, Card, ListRow, Segmented, Select, Stat } from '@/components/ui';
+import { Button, ListRow, Segmented, Select, Stat } from '@/components/ui';
 import { cardioSeries, weeklyTotals } from '@/domain/stats';
 import { activityLabel, activityTypeInfo, formatPaceSec, paceOrSpeed, type PaceResult } from '@/domain/activities';
 import { fromMeters, round } from '@/domain/units';
 import type { ActivityType, DistanceUnit } from '@/domain/types';
 import { formatDate, formatMinutes } from '@/lib/dates';
 import { ActivityIcon } from '@/features/activities/icons';
-import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, seriesLine, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, seriesLine, shortDate, useChartColors, weekLabel , cursorProps, useSeriesFills } from './charts';
 import { fmtInt, type ProgressData } from './shared';
 import { t as tr, useT, type Language } from '@/i18n';
 import { hasDistance, paceEligible, paceTypes as paceTypesOf, validChoice } from './visibility';
@@ -30,6 +30,7 @@ function metricWord(isSpeed: boolean, language: Language): string {
 
 export function CardioSection({ d }: { d: ProgressData }) {
   const c = useChartColors();
+  const fills = useSeriesFills(c);
   const nav = useNavigate();
   const { t, language, locale: locale_ } = useT();
   const du = d.settings.units.distance;
@@ -59,10 +60,10 @@ export function CardioSection({ d }: { d: ProgressData }) {
 
   if (!d.rangeActivities.length)
     return (
-      <Card className="p-4 flex flex-col gap-3">
+      <div className="flex flex-col gap-6" data-progress-body>
         <PeriodEmpty onShowAll={d.onShowAll} />
         <Button size="sm" variant="ghost" className="self-start" icon={<Plus className="size-4" />} onClick={() => nav('/train/activity/new')}>{t('progress.logActivity')}</Button>
-      </Card>
+      </div>
     );
 
   const totalMin = Math.round(weeks.reduce((s, w) => s + w.activityMinutes, 0));
@@ -87,8 +88,8 @@ export function CardioSection({ d }: { d: ProgressData }) {
   const recent = [...d.rangeActivities].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.startedAt ?? b.createdAt) - (a.startedAt ?? a.createdAt))).slice(0, 8);
 
   return (
-    <Card className="p-4 flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
+    <div className="flex flex-col gap-6" data-progress-body>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.activitiesLabel')} value={d.rangeActivities.length} />
         <Stat label={t('progress.activityTime')} value={formatMinutes(totalMin * 60)} />
         {anyDistance && <Stat label={t('progress.distance')} value={distanceText(totalDist, du, 1)} />}
@@ -108,8 +109,8 @@ export function CardioSection({ d }: { d: ProgressData }) {
               <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis {...axisProps(c)} width={48} tickFormatter={(v: number) => num(v)} />
-              <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => (metric === 'minutes' ? t('format.minutes', { count: v }) : `${num(v)} ${du}`)} />} />
-              <Bar dataKey="value" name={metric === 'minutes' ? t('progress.minutes') : t('progress.distance')} fill={c.series[0]} radius={[4, 4, 0, 0]} isAnimationActive={chartAnimation()} />
+              <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => (metric === 'minutes' ? t('format.minutes', { count: v }) : `${num(v)} ${du}`)} />} />
+              <Bar dataKey="value" name={metric === 'minutes' ? t('progress.minutes') : t('progress.distance')} {...fills.bar(0)} isAnimationActive={chartAnimation()} />
             </BarChart>
           </ResponsiveContainer>
         </ChartFigure>
@@ -166,7 +167,7 @@ export function CardioSection({ d }: { d: ProgressData }) {
                 <li key={a.id}>
                   <Link to={`/train/activity/${a.id}`} aria-label={t('progress.editActivity', { activity: activityLabel(a), date: formatDate(a.date) })}>
                     <ListRow
-                      left={<span className="text-accent"><ActivityIcon type={a.type} /></span>}
+                      left={<span className="text-muted"><ActivityIcon type={a.type} /></span>}
                       title={activityLabel(a)}
                       subtitle={[formatDate(a.date), formatMinutes(a.durationSec), a.distanceM ? distanceText(a.distanceM, du) : null, p ? paceText(p) : null].filter(Boolean).join(' · ')}
                     />
@@ -177,6 +178,6 @@ export function CardioSection({ d }: { d: ProgressData }) {
           </ul>
         )}
       </div>
-    </Card>
+    </div>
   );
 }

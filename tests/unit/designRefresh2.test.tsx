@@ -27,7 +27,7 @@ vi.mock('@/components/celebrate', () => ({
 
 import { SetRow } from '@/features/train/SessionPage';
 import SummaryPage from '@/features/train/SummaryPage';
-import { ChartFigure, axisProps, gridProps, lastIndexOf, seriesColor, seriesLine, signed, type ChartColors } from '@/features/progress/charts';
+import { ChartFigure, SERIES, axisProps, gridProps, lastIndexOf, seriesColor, seriesLine, signed, type ChartColors } from '@/features/progress/charts';
 import { ToastProvider } from '@/components/toast';
 import { LanguageProvider, setLanguage } from '@/i18n';
 import { defaultAccountState } from '@/state/defaults';
@@ -148,7 +148,7 @@ describe('logger set rows', () => {
 
 /* ------------------------------------------------------------------ charts */
 describe('chart anatomy', () => {
-  const c = { line: '#999', muted: '#777', surface: '#111', series: ['#a', '#b', '#c', '#d', '#e'], compare: '#89bfff' } as unknown as ChartColors;
+  const c = { line: '#999', muted: '#777', surface: '#111', info: '#9cccf5', series: ['#a', '#b', '#c', '#d', '#e'] } as unknown as ChartColors;
 
   it('heading → value/change → legend → chart → explanation, in that order', async () => {
     const root = await mount(
@@ -176,12 +176,19 @@ describe('chart anatomy', () => {
     expect(r2.querySelector('[data-testid="chart-stat"]')).toBeNull();
   });
 
-  it('12 px axes, a light dashed grid, the secondary blue for comparisons, and a ringed latest point', () => {
+  it('12 px axes, a flat solid grid, canonical series colours (series 2 = chart-2, square, dashed), and a ringed latest point', () => {
+    // Workshop PR 3 (replaces the PR 2 design-refresh assertion of a dashed grid and a blue comparison series): dashes
+    // only ever mean a series, and series identity never borrows the information-status colour.
     expect(axisProps(c).tick.fontSize).toBe(12);
-    expect(gridProps(c)).toMatchObject({ strokeDasharray: '2 4' });
-    expect(gridProps(c).strokeOpacity).toBeLessThan(1);
-    expect(seriesColor(1, c)).toBe('#89bfff');
-    expect(seriesColor(0, c)).toBe('#a');
+    expect(gridProps(c).strokeDasharray).toBeUndefined();
+    expect(gridProps(c).stroke).toBe('#999');
+    for (let i = 0; i < 5; i++) expect(seriesColor(i, c)).toBe(c.series[i]);
+    expect(seriesColor(1, c)).not.toBe(c.info);
+    expect(SERIES[1]).toEqual({ shape: 'square', dash: '8 4' });
+    expect(seriesLine(1, c)).toMatchObject({ stroke: '#b', strokeDasharray: '8 4' });
+    // All five series differ in marker shape and in line style (no two share both, none rely on colour alone).
+    expect(new Set(SERIES.map((x) => x.shape)).size).toBe(5);
+    expect(new Set(SERIES.map((x) => x.dash ?? 'solid')).size).toBe(5);
     const rows = [{ v: 1 }, { v: 2 }, { v: null }];
     expect(lastIndexOf(rows, 'v')).toBe(1);
     const { dot } = seriesLine(0, c, 1);

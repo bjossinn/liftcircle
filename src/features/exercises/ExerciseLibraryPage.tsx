@@ -83,7 +83,7 @@ export default function ExerciseLibraryPage() {
       }
     >
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" aria-hidden />
+        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-5 text-muted" aria-hidden />
         <Input
           type="search"
           aria-label={t('workout.picker.search')}
@@ -92,7 +92,7 @@ export default function ExerciseLibraryPage() {
           onChange={(e) => update({ q: e.target.value || undefined })}
           enterKeyHint="search"
           autoComplete="off"
-          className="pl-9"
+          className="pl-10"
         />
       </div>
       <ExerciseFilterBar
@@ -122,10 +122,11 @@ export default function ExerciseLibraryPage() {
           <LibraryEmpty tab={tab} searching={searching} onCreate={() => setCreating(true)} onClear={() => update({ q: undefined, muscle: undefined, equipment: undefined, pattern: undefined })} />
         ) : (
           <>
-            <p className="px-1 pb-2 text-[13px] text-muted tabular">
+            <p className="pb-2 text-[0.875rem] leading-5 text-muted tabular" data-testid="exercise-count">
               {tp('exercise.library.count', results.length)}
             </p>
-            <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden" data-card="grouped">
+            {/* A ruled browsing list on the canvas, edge to edge (no card around it). */}
+            <ul className="-mx-4 border-y border-line divide-y divide-line" data-testid="exercise-list">
               {results.map((ex) => (
                 <li key={ex.id}>
                   <Link to={`/train/exercises/${encodeURIComponent(ex.id)}`} className={exerciseRowClass}>

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Trophy } from 'lucide-react';
-import { Card, ListRow, Select } from '@/components/ui';
+import { ListRow, Select } from '@/components/ui';
 import { RECORD_KIND_LABELS, e1rmEligible, exerciseSeries, exercisesWithHistory, personalRecords } from '@/domain/stats';
 import { fromKg, round } from '@/domain/units';
 import { formatDate, formatDuration } from '@/lib/dates';
@@ -133,7 +133,7 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
   const note = ex ? conventionNote(ex) : null;
 
   return (
-    <Card className="p-4 flex flex-col gap-3">
+    <div className="flex flex-col gap-6" data-progress-body>
       <Select label={t('progress.exercise')} value={id} onChange={(e) => setPicked(e.target.value)}>
         {sorted.map((x) => (
           <option key={x} value={x}>
@@ -141,7 +141,7 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
           </option>
         ))}
       </Select>
-      {note && <p className="text-xs text-muted -mt-1">{note}</p>}
+      {note && <p className="type-support text-muted -mt-3">{note}</p>}
 
       {series.length === 0 ? (
         <PeriodEmpty onShowAll={d.onShowAll} />
@@ -156,26 +156,26 @@ export function ExerciseSection({ d }: { d: ProgressData }) {
           >
             {chart && <ResponsiveContainer width="100%" height="100%">{chart}</ResponsiveContainer>}
           </ChartFigure>
-          {series.length === 1 && <p className="text-xs text-muted px-1 mt-1">{t('progress.oneSession')}</p>}
+          {series.length === 1 && <p className="type-support text-muted mt-1">{t('progress.oneSession')}</p>}
         </div>
       )}
 
       {/* All-time records, only when some exist. */}
       {records.length > 0 && (
-      <div className="border-t border-line pt-3">
-        <h3 className="text-sm font-medium mb-1">{t('progress.records')}</h3>
-        <p className="text-xs text-muted mb-2">{t('progress.recordsHelp')}</p>
-          <ul className="-mx-4 divide-y divide-line">
+      <div>
+        <h3 className="text-[1rem] leading-6 font-semibold">{t('progress.records')}</h3>
+        <p className="type-support text-muted mb-2">{t('progress.recordsHelp')}</p>
+          <ul className="-mx-4 divide-y divide-line border-y border-line">
             {records.map((r) => (
               <li key={`${r.kind}-${r.value}-${r.sessionId}`}>
                 <Link to={`/train/history/${r.sessionId}`} className="block">
-                  <ListRow title={r.label} subtitle={`${RECORD_KIND_LABELS[r.kind]} · ${formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}`} left={<Trophy className="size-4 text-accent" aria-hidden />} />
+                  <ListRow title={r.label} subtitle={`${RECORD_KIND_LABELS[r.kind]} · ${formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}`} left={<Trophy className="size-4 text-muted" aria-hidden />} />
                 </Link>
               </li>
             ))}
           </ul>
       </div>
       )}
-    </Card>
+    </div>
   );
 }

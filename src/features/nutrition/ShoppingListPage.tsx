@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Check, ChevronLeft, ChevronRight, ClipboardCopy, RotateCcw } from 'lucide-react';
-import { Button, Card, EmptyState, IconButton, Notice, Page, SectionTitle, Sheet, Spinner, Textarea, cx } from '@/components/ui';
+import { Button, EmptyState, IconButton, Notice, Page, SectionTitle, Sheet, Spinner, Textarea, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { saveRecord } from '@/db/repo';
@@ -74,17 +74,17 @@ export default function ShoppingListPage() {
       {plan === undefined ? (
         <Spinner />
       ) : plan === null || total === 0 ? (
-        <Card>
+        <div className="-mx-4 border-y border-line" data-flat="list">
           <EmptyState
             title={t('nutrition.shopping.no_meal_plan_for_this_week')}
             body={t('nutrition.shopping.generate_a_week_plan_and_its')}
             action={
-              <Link to="/nutrition/plan" className="inline-flex items-center min-h-11 px-4 rounded-xl ember-fill font-semibold">
+              <Link to="/nutrition/plan" className="inline-flex items-center min-h-12 px-4 rounded-sm ember-fill font-semibold">
                 {t('nutrition.shopping.go_to_meal_plan')}
               </Link>
             }
           />
-        </Card>
+        </div>
       ) : (
         <>
           <div className="flex gap-2">
@@ -95,13 +95,13 @@ export default function ShoppingListPage() {
               {t('nutrition.shopping.clear_ticks')}
             </Button>
           </div>
-          <p className="text-xs text-muted mt-2 px-1" aria-live="polite">
+          <p className="type-support text-muted mt-2 px-1" aria-live="polite">
             {t('nutrition.shopping.items_ticked', { done, total })}
           </p>
           {groups.map((g) => (
             <section key={g.category} aria-labelledby={`g-${g.category}`}>
               <SectionTitle id={`g-${g.category}`}>{g.label}</SectionTitle>
-              <Card>
+              <div className="-mx-4 border-y border-line" data-flat="list">
                 <ul className="divide-y divide-line">
                   {g.items.map((i) => {
                     const on = checked.includes(i.ingredientId);
@@ -112,15 +112,15 @@ export default function ShoppingListPage() {
                           <span
                             aria-hidden
                             className={cx(
-                              'size-6 shrink-0 rounded-md border flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-accent',
-                              on ? 'bg-ember border-edge text-accent-ink' : 'border-line',
+                              'size-6 shrink-0 rounded-sm border-2 flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-accent',
+                              on ? 'bg-surface-2 border-ink text-ink' : 'border-line-input',
                             )}
                           >
                             {on && <Check className="size-4" />}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className={cx('block text-[15px]', on && 'line-through text-muted')}>{i.name}</span>
-                            <span className="block text-xs text-muted truncate">
+                            <span className={cx('block text-[1rem] leading-6 break-words', on && 'line-through text-muted')}>{i.name}</span>
+                            <span className="block text-[0.875rem] leading-5 text-muted break-words">
                               {i.convertedFrom && INGREDIENTS_BY_ID.has(i.convertedFrom)
                                 ? t('nutrition.shopping.as_bought_recipes_use_x', {
                                     amount: i.display,
@@ -134,7 +134,7 @@ export default function ShoppingListPage() {
                     );
                   })}
                 </ul>
-              </Card>
+              </div>
             </section>
           ))}
           <Notice className="mt-4">

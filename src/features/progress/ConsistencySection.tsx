@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, ProgressBar, Stat } from '@/components/ui';
+import { ProgressBar, Stat } from '@/components/ui';
 import { weeklyTotals } from '@/domain/stats';
 import { adherence } from '@/domain/program/schedule';
 import { startOfWeek } from '@/lib/dates';
 import { round } from '@/domain/units';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel, cursorProps, useSeriesFills } from './charts';
 import type { ProgressData } from './shared';
 import { useT } from '@/i18n';
 
@@ -22,6 +22,7 @@ function safeAdherence(d: ProgressData, from: string): { planned: number; comple
 
 export function ConsistencySection({ d }: { d: ProgressData }) {
   const c = useChartColors();
+  const fills = useSeriesFills(c);
   const { t } = useT();
   const ws = d.settings.weekStart;
   const weeks = useMemo(() => weeklyTotals(d.rangeSessions, d.rangeActivities, ws, d.from, d.to), [d.rangeSessions, d.rangeActivities, ws, d.from, d.to]);
@@ -37,11 +38,11 @@ export function ConsistencySection({ d }: { d: ProgressData }) {
   // Adherence only with a valid positive planned denominator (zero completions is valid, e.g. 0 of 3); a plan alone,
   // or no program, adds nothing. It is independent of the history/chart state: an empty period still shows 0/N.
   const adherenceBlock = d.program && range && range.planned > 0 && (
-        <div className="border-t border-line pt-3">
-          <h3 className="text-sm font-medium mb-2">{t('progress.adherence')}</h3>
+        <div>
+          <h3 className="text-[1rem] leading-6 font-semibold mb-2">{t('progress.adherence')}</h3>
           <div className="flex flex-col gap-3">
             <div>
-              <div className="flex justify-between text-sm mb-1">
+              <div className="flex flex-wrap justify-between gap-x-3 text-sm mb-1">
                 <span>{t('progress.thisPeriod')}</span>
                 <span className="tabular">{t('progress.plannedSessionCount', { completed: range.completed, planned: range.planned })}</span>
               </div>
@@ -49,29 +50,29 @@ export function ConsistencySection({ d }: { d: ProgressData }) {
             </div>
             {thisWeek && thisWeek.planned > 0 && (
               <div>
-                <div className="flex justify-between text-sm mb-1">
+                <div className="flex flex-wrap justify-between gap-x-3 text-sm mb-1">
                   <span>{t('progress.thisWeekSoFar')}</span>
                   <span className="tabular">{t('progress.completedOfPlanned', { completed: thisWeek.completed, planned: thisWeek.planned })}</span>
                 </div>
                 <ProgressBar value={thisWeek.completed} max={thisWeek.planned} label={t('progress.plannedCompletedWeek')} />
               </div>
             )}
-            <p className="text-xs text-muted">{t('progress.adherenceExplanation', { program: d.program.name })}</p>
+            <p className="type-support text-muted">{t('progress.adherenceExplanation', { program: d.program.name })}</p>
           </div>
         </div>
       );
 
   if (workouts + acts === 0)
     return (
-      <Card className="p-4 flex flex-col gap-4">
+      <div className="flex flex-col gap-6" data-progress-body>
         <PeriodEmpty onShowAll={d.onShowAll} />
         {adherenceBlock}
-      </Card>
+      </div>
     );
 
   return (
-    <Card className="p-4 flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
+    <div className="flex flex-col gap-6" data-progress-body>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.workouts')} value={workouts} />
         <Stat label={t('progress.activitiesLabel')} value={acts} />
         <Stat label={t('progress.perWeek')} value={num(avg)} />
@@ -80,24 +81,25 @@ export function ConsistencySection({ d }: { d: ProgressData }) {
       <div>
         <ChartFigure
           title={t('progress.sessionsPerWeek')}
-          legend={<Legend items={[{ label: t('progress.workouts'), color: c.accent }, { label: t('progress.otherActivities'), color: c.info }]} />}
+          legend={<Legend items={[{ label: t('progress.workouts'), color: c.series[0], series: 0, bar: true }, { label: t('progress.otherActivities'), color: c.series[1], series: 1, bar: true }]} />}
           summary={summary}
           table={{ headers: [t('progress.week'), t('progress.workouts'), t('progress.activitiesLabel')], rows: weeks.map((w) => [weekLabel(w.week), w.workouts, w.activities]) }}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={weeks} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
+              {fills.defs}
               <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps(c)} width={48} />
-              <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} />} />
-              <Bar dataKey="workouts" name={t('progress.workouts')} stackId="s" fill={c.accent} isAnimationActive={chartAnimation()} stroke={c.surface} strokeWidth={1} />
-              <Bar dataKey="activities" name={t('progress.otherActivities')} stackId="s" fill={c.info} radius={[4, 4, 0, 0]} isAnimationActive={chartAnimation()} stroke={c.surface} strokeWidth={1} />
+              <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} labelFmt={weekLabel} />} />
+              <Bar dataKey="workouts" name={t('progress.workouts')} stackId="s" {...fills.bar(0)} isAnimationActive={chartAnimation()} />
+              <Bar dataKey="activities" name={t('progress.otherActivities')} stackId="s" {...fills.bar(1)} isAnimationActive={chartAnimation()} />
             </BarChart>
           </ResponsiveContainer>
         </ChartFigure>
       </div>
 
       {adherenceBlock}
-    </Card>
+    </div>
   );
 }

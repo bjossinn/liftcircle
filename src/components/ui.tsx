@@ -588,12 +588,13 @@ export function ListRow({ title, subtitle, left, right, onClick, href, className
       {left && <div className="shrink-0">{left}</div>}
       <div className="min-w-0 flex-1 text-left">
         <div className="text-[1rem] leading-6 font-medium break-words">{title}</div>
-        {subtitle && <div className="text-[13px] leading-[18px] text-muted truncate mt-0.5">{subtitle}</div>}
+        {subtitle && <div className="text-[0.875rem] leading-5 text-muted break-words mt-0.5">{subtitle}</div>}
       </div>
       {right && <div className="shrink-0 text-muted">{right}</div>}
     </>
   );
-  // An open row: rules come from the container (divide-y); 64 px when it shows a title and metadata.
+  // An open row: rules come from the container (divide-y); 64 px when it shows a title and metadata. Names and details
+  // wrap (Workshop lists: secondary details sit below the name, never cut off).
   const cls = clsx('flex items-center gap-3 w-full px-4 py-3 hover:bg-surface-2 transition-colors', subtitle ? 'min-h-16' : 'min-h-14', (href || onClick) && 'pressable', className);
   if (href)
     return (
@@ -612,10 +613,11 @@ export function ListRow({ title, subtitle, left, right, onClick, href, className
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="flex flex-col">
-      <span className="text-xs text-muted">{label}</span>
-      <span className="text-xl font-semibold tabular">{value}</span>
-      {sub && <span className="text-xs text-muted">{sub}</span>}
+    // A factual metric: 14/20 label, 20/24 tabular value; both wrap at larger text instead of overflowing their column.
+    <div className="flex flex-col min-w-0" data-stat>
+      <span className="text-[0.875rem] leading-5 text-muted break-words">{label}</span>
+      <span className="text-[1.25rem] leading-6 font-semibold tabular break-words">{value}</span>
+      {sub && <span className="text-[0.875rem] leading-5 text-muted break-words">{sub}</span>}
     </div>
   );
 }

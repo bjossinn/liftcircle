@@ -111,7 +111,7 @@ export function MacroProgress({ totals, targets, compact }: { totals: DayTotals;
             </div>
             {r.target != null && <ProgressBar value={r.eaten} max={r.target} label={t('aiCard.macro.progress', { macro: MACRO_LABEL[r.key] })} tone={r.remaining != null && r.remaining < 0 && r.key === 'kcal' ? 'warn' : 'accent'} />}
             {!compact && (r.remaining != null || missing > 0) && (
-              <p className="text-[13px] text-muted mt-1">
+              <p className="type-support text-muted mt-1">
                 {r.remaining != null &&
                   (r.remaining > 0
                     ? t('aiCard.macro.remaining', { amount: displayMacro(r.remaining, r.key), unit: MACRO_UNIT[r.key] })
@@ -135,7 +135,7 @@ export function MacroProgress({ totals, targets, compact }: { totals: DayTotals;
 export function AllergenNote({ className }: { className?: string }) {
   const { t } = useT();
   return (
-    <p className={cx('text-xs text-muted', className)}>
+    <p className={cx('type-support text-muted', className)}>
       {t('aiCard.nutrition.allergenNote')}
     </p>
   );

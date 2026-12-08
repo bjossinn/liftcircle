@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Info } from 'lucide-react';
-import { Card, Notice, Segmented, Stat } from '@/components/ui';
+import { Notice, Segmented, Stat } from '@/components/ui';
 import { volumeConventions, weeklyVolume, weeklyWorkingSets } from '@/domain/stats';
 import { fromKg, round } from '@/domain/units';
 import type { MuscleGroup } from '@/domain/types';
-import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel , cursorProps, useSeriesFills } from './charts';
 import { fmtInt, muscleName, type ProgressData } from './shared';
 import { useT, type MessageKey } from '@/i18n';
 import { loadBuckets, validChoice } from './visibility';
@@ -19,6 +19,7 @@ const BUCKETS: { value: Bucket; label: MessageKey; long: MessageKey }[] = [
 
 export function VolumeSection({ d }: { d: ProgressData }) {
   const c = useChartColors();
+  const fills = useSeriesFills(c);
   const { t, tp, language } = useT();
   const unit = d.settings.units.weight;
   const ws = d.settings.weekStart;
@@ -56,20 +57,20 @@ export function VolumeSection({ d }: { d: ProgressData }) {
 
   if (totals.workingSets === 0)
     return (
-      <Card className="p-4">
+      <div data-progress-body>
         <PeriodEmpty onShowAll={d.onShowAll} message={t('progress.noWorkingSetsPeriod')} />
-      </Card>
+      </div>
     );
 
   return (
-    <Card className="p-4 flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
+    <div className="flex flex-col gap-6" data-progress-body>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.workingSets')} value={totals.workingSets} sub={tp('progress.setsPerWeek', round(totals.workingSets / weeks, 1))} />
         {available.includes('freeWeightKg') && <Stat label={t('progress.freeWeights')} value={`${fmtInt(fromKg(totals.freeWeightKg, unit))}`} sub={unit} />}
         {available.includes('machineKg') && <Stat label={t('progress.machines')} value={`${fmtInt(fromKg(totals.machineKg, unit))}`} sub={unit} />}
       </div>
       {(totals.addedBodyweightKg > 0 || totals.bodyweightReps > 0) && (
-        <p className="text-xs text-muted -mt-2">
+        <p className="type-support text-muted -mt-3">
           {totals.addedBodyweightKg > 0 && `${t('progress.addedLoadSummary', { weight: fmtInt(fromKg(totals.addedBodyweightKg, unit)), unit })} `}
           {totals.bodyweightReps > 0 && t('progress.bodyweightRepsSummary', { count: fmtInt(totals.bodyweightReps) })}
         </p>
@@ -88,8 +89,8 @@ export function VolumeSection({ d }: { d: ProgressData }) {
               <CartesianGrid horizontal={false} {...gridProps(c)} />
               <XAxis type="number" {...axisProps(c)} allowDecimals tickFormatter={(v: number) => num(v)} />
               <YAxis type="category" dataKey="muscle" {...axisProps(c)} width={84} />
-              <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} valueFmt={(v) => t('progress.setsPerWeekText', { count: v })} />} />
-              <Bar dataKey="avg" name={t('progress.setsPerWeekLabel')} fill={c.accent} radius={[0, 4, 4, 0]} isAnimationActive={chartAnimation()} />
+              <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} valueFmt={(v) => t('progress.setsPerWeekText', { count: v })} />} />
+              <Bar dataKey="avg" name={t('progress.setsPerWeekLabel')} {...fills.bar(0)} isAnimationActive={chartAnimation()} />
             </BarChart>
           </ResponsiveContainer>
         </ChartFigure>
@@ -103,11 +104,12 @@ export function VolumeSection({ d }: { d: ProgressData }) {
           <ChartFigure title={t('progress.volumeChartTitle', { type: t(b.long), unit })} summary={volSummary} table={{ headers: [t('progress.week'), t('progress.volumeUnit', { unit })], rows: volData.map((x) => [weekLabel(x.week), fmtInt(x.value)]) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={volData} margin={{ top: 8, right: 4, bottom: 0, left: -8 }}>
+                {fills.defs}
                 <CartesianGrid vertical={false} {...gridProps(c)} />
                 <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis {...axisProps(c)} width={56} tickFormatter={(v: number) => (v >= 1000 ? `${num(round(v / 1000, 1))}k` : num(v))} />
-                <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => `${fmtInt(v)} ${unit}`} />} />
-                <Bar dataKey="value" name={t(b.label)} fill={bucket === 'freeWeightKg' ? c.series[0] : bucket === 'machineKg' ? c.series[1] : c.series[2]} radius={[4, 4, 0, 0]} isAnimationActive={chartAnimation()} />
+                <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => `${fmtInt(v)} ${unit}`} />} />
+                <Bar dataKey="value" name={t(b.label)} {...fills.bar(bucket === 'freeWeightKg' ? 0 : bucket === 'machineKg' ? 1 : 2)} isAnimationActive={chartAnimation()} />
               </BarChart>
             </ResponsiveContainer>
           </ChartFigure>
@@ -116,15 +118,15 @@ export function VolumeSection({ d }: { d: ProgressData }) {
 
       <Notice>
         <div className="flex items-center gap-2 font-medium mb-1.5">
-          <Info className="size-4 text-accent" aria-hidden /> {t('progress.calculationHelpTitle')}
+          <Info className="size-4 text-info" aria-hidden /> {t('progress.calculationHelpTitle')}
         </div>
-        <ul className="list-disc pl-5 space-y-1 text-xs text-muted">
+        <ul className="list-disc pl-5 space-y-1 type-support text-muted">
           {volumeConventions(language).map((line) => (
             <li key={line}>{line}</li>
           ))}
           <li>{t('progress.volumeDisclaimer')}</li>
         </ul>
       </Notice>
-    </Card>
+    </div>
   );
 }

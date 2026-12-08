@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Drumstick, History, Minus, Pencil, Plus, RefreshCw, Scale, Settings2, ShoppingCart, Shuffle, Trash2 } from 'lucide-react';
 import {
-  Button, Card, ChipGroup, ConfirmDialog, EmptyState, IconButton, ListRow, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Sheet, Spinner,
+  Button, ChipGroup, ConfirmDialog, EmptyState, IconButton, ListRow, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Sheet, Spinner,
 } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
@@ -121,7 +121,7 @@ export default function MealPlanPage() {
         >
           {day.date === today ? t('nav.today') : formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'short' })}
         </SectionTitle>
-        <Card>
+        <div className="-mx-4 border-y border-line" data-flat="list">
           {day.items.length === 0 ? (
             <p className="px-4 py-3 text-sm text-muted">{t('nutrition.mealPlan.no_meals_planned')}</p>
           ) : (
@@ -136,15 +136,15 @@ export default function MealPlanPage() {
                   return (
                     <li key={it.id} className="flex items-center gap-1 pl-4 pr-1 py-2 min-h-16">
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs text-muted">{mealLabel(it.slot, language)}</div>
+                        <div className="text-[0.875rem] leading-5 text-muted break-words">{mealLabel(it.slot, language)}</div>
                         {/* The item's ingredient swaps travel with the link, so removed ingredients stay removed. */}
-                        <Link to={recipeLink(r.id, it.swaps)} className="text-[15px] font-medium hover:underline block truncate">
+                        <Link to={recipeLink(r.id, it.swaps)} className="text-[1rem] leading-6 font-medium underline-offset-4 hover:underline block break-words">
                           {name}
                         </Link>
                         {it.extras?.length ? (
-                          <div className="text-xs text-accent">+ {it.extras.map((e) => extraText(e, undefined, language)).join(', ')}</div>
+                          <div className="text-[0.875rem] leading-5 text-ink break-words">+ {it.extras.map((e) => extraText(e, undefined, language)).join(', ')}</div>
                         ) : null}
-                        <div className="text-xs text-muted">
+                        <div className="text-[0.875rem] leading-5 text-muted break-words">
                           {tp('nutrition.mealPlan.item_meta', it.servings, { protein: displayMacro(m.protein, 'protein'), kcal: displayMacro(m.kcal, 'kcal') })}
                           {it.swaps?.length ? ` · ${t('nutrition.mealPlan.with_swaps')}` : ''}
                         </div>
@@ -160,8 +160,8 @@ export default function MealPlanPage() {
                 })}
             </ul>
           )}
-          <div className="px-4 py-2.5 border-t border-line text-xs text-muted tabular">
-            <span className={st.state === 'on_target' ? 'text-accent font-medium' : st.state === 'short' || st.state === 'over' ? 'text-warn font-medium' : ''}>
+          <div className="px-4 py-2.5 border-t border-line text-[0.875rem] leading-5 text-muted tabular">
+            <span className={st.state === 'on_target' ? 'text-success font-semibold' : st.state === 'short' || st.state === 'over' ? 'text-warn font-medium' : ''}>
               {st.state === 'on_target' && <CheckCircle2 className="inline size-4 mr-1 -mt-0.5" aria-hidden />}
               {st.proteinTarget != null
                 ? t('nutrition.mealPlan.day_total_target', { protein: displayMacro(n.protein, 'protein'), target: st.proteinTarget })
@@ -175,7 +175,7 @@ export default function MealPlanPage() {
             {t('nutrition.mealPlan.day_carbs_fat', { carbs: displayMacro(n.carbs, 'carbs'), fat: displayMacro(n.fat, 'fat') })}
           </div>
           {st.message && <DayGap status={st} onBalance={st.balanced ? () => save(replacePlanDay(plan, st.balanced!)) : undefined} />}
-        </Card>
+        </div>
       </section>
     );
   };
@@ -211,7 +211,7 @@ export default function MealPlanPage() {
               : weekStart === addDays(thisWeek, 7)
                 ? t('format.relative.nextWeek')
                 : t('nutrition.mealPlan.week_of_x', { date: formatDate(weekStart) })}</div>
-          <div className="text-xs text-muted">
+          <div className="text-[0.875rem] leading-5 text-muted break-words">
             {formatDate(weekStart, { day: 'numeric', month: 'short' })} – {formatDate(addDays(weekStart, 6), { day: 'numeric', month: 'short' })}
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function MealPlanPage() {
       {plan === undefined ? (
         <Spinner />
       ) : plan === null ? (
-        <Card>
+        <div className="-mx-4 border-y border-line" data-flat="list">
           <EmptyState
             illustration={<NoMealPlanArt />}
             title={t('nutrition.mealPlan.no_plan_for_this_week')}
@@ -249,7 +249,7 @@ export default function MealPlanPage() {
               </div>
             }
           />
-        </Card>
+        </div>
       ) : (
         <>
           {status && prefs.proteinTarget != null && status.withTarget > 0 && (
@@ -265,7 +265,7 @@ export default function MealPlanPage() {
                   tp('nutrition.mealPlan.days_count', status.withTarget, { done: status.onTarget }),
                 )}
               </p>
-              {!energyTarget && <p className="text-xs text-muted mt-1">{t('nutrition.mealPlan.youre_tracking_protein_only_so_calories')}</p>}
+              {!energyTarget && <p className="type-support text-muted mt-1">{t('nutrition.mealPlan.youre_tracking_protein_only_so_calories')}</p>}
               {canBalanceAll && (
                 <Button className="mt-2" icon={<Scale className="size-4" />} onClick={() => save(balancePlan(plan, prefs))}>
                   {t('nutrition.mealPlan.balance_all_days')}
@@ -279,7 +279,7 @@ export default function MealPlanPage() {
             </Notice>
           ))}
           <div className="flex gap-2">
-            <Link to={`/nutrition/shopping?week=${weekStart}`} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 rounded-xl ember-fill font-semibold px-4">
+            <Link to={`/nutrition/shopping?week=${weekStart}`} className="flex-1 inline-flex items-center justify-center gap-2 min-h-12 rounded-sm ember-fill font-semibold px-4">
               <ShoppingCart className="size-4" aria-hidden /> {t('nutrition.mealPlan.shopping_list')}
             </Link>
             <IconButton label={t('nutrition.mealPlan.proteins')} className="border border-line" onClick={() => setProteinsOpen(true)}>
@@ -295,14 +295,14 @@ export default function MealPlanPage() {
               type="button"
               aria-expanded={showEarlier}
               onClick={() => setShowEarlier((v) => !v)}
-              className="mt-4 w-full flex items-center justify-between gap-2 min-h-11 px-4 rounded-xl border border-line text-sm font-medium hover:bg-surface-2"
+              className="mt-4 w-full flex items-center justify-between gap-2 min-h-12 px-4 rounded-sm border-2 border-line-input text-sm font-semibold hover:bg-surface-2"
             >
               <span>{tp('nutrition.mealPlan.earlier_days', earlier.length)}</span>
               <ChevronDown className={`size-4 text-muted transition-transform${showEarlier ? ' rotate-180' : ''}`} aria-hidden />
             </button>
           )}
           {showEarlier && earlier.map((dayIdx) => renderDay(dayIdx))}
-          <p className="text-xs text-muted mt-4 px-1">{t('nutrition.mealPlan.plans_are_a_starting_point_built')}</p>
+          <p className="type-support text-muted mt-4 px-1">{t('nutrition.mealPlan.plans_are_a_starting_point_built')}</p>
           <AllergenNote className="mt-2 px-1" />
         </>
       )}
@@ -429,7 +429,7 @@ function DayGap({ status, onBalance }: { status: PlanDayStatus; onBalance?: () =
     <div className="px-4 py-3 border-t border-line bg-warn-soft text-sm" role="status">
       <p>{status.message}</p>
       {status.suggestions.length > 0 && (
-        <ul className="mt-2 list-disc pl-5 text-xs text-muted space-y-1">
+        <ul className="mt-2 list-disc pl-5 type-support text-muted space-y-1">
           {status.suggestions.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -494,7 +494,7 @@ function ItemEditor({
       </div>
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">{t('nutrition.mealPlan.protein_sides')}</h3>
-        {extras.length === 0 && <p className="text-xs text-muted">{t('nutrition.mealPlan.none_add_one_to_raise_this')}</p>}
+        {extras.length === 0 && <p className="type-support text-muted">{t('nutrition.mealPlan.none_add_one_to_raise_this')}</p>}
         {extras.map((e, i) => {
           const amounts = PROTEIN_ADDONS.find((a) => a.ingredientId === e.ingredientId)?.amounts ?? [e.grams];
           const down = [...amounts].reverse().find((g) => g < e.grams);
@@ -540,7 +540,7 @@ function ItemEditor({
             </Button>
           </div>
         ) : (
-          <p className="text-xs text-muted">{t('nutrition.mealPlan.no_protein_sides_fit_your_allergy')}</p>
+          <p className="type-support text-muted">{t('nutrition.mealPlan.no_protein_sides_fit_your_allergy')}</p>
         )}
       </div>
       {swappable.length > 0 && (
@@ -710,7 +710,7 @@ function PrefsForm({ onDone }: { onDone: () => void }) {
               <button
                 key={id}
                 type="button"
-                className="min-h-9 px-3 rounded-full border border-line text-sm inline-flex items-center gap-1 hover:bg-surface-2"
+                className="min-h-12 px-3 rounded-sm border-2 border-line-input text-sm inline-flex items-center gap-1 hover:bg-surface-2"
                 onClick={() => setD({ ...d, dislikedIngredientIds: d.dislikedIngredientIds.filter((x) => x !== id) })}
                 aria-label={t('nutrition.mealPlan.remove_x', { item: ingName(id) })}
               >
@@ -725,15 +725,15 @@ function PrefsForm({ onDone }: { onDone: () => void }) {
           placeholder={t('nutrition.mealPlan.search_ingredients')}
           value={dislikeQuery}
           onChange={(e) => setDislikeQuery(e.target.value)}
-          className="w-full min-h-11 rounded-xl bg-field border border-line-input px-3 text-[16px] text-ink placeholder:text-faint focus:border-accent"
+          className="w-full min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint focus:border-ink"
         />
         {dislikeMatches.length > 0 && (
-          <ul className="rounded-xl border border-line divide-y divide-line">
+          <ul className="rounded-sm border border-line divide-y divide-line">
             {dislikeMatches.map((i) => (
               <li key={i.id}>
                 <button
                   type="button"
-                  className="w-full text-left px-3 min-h-11 text-sm hover:bg-surface-2"
+                  className="w-full text-left px-3 min-h-12 text-sm break-words hover:bg-surface-2"
                   onClick={() => {
                     setD({ ...d, dislikedIngredientIds: [...d.dislikedIngredientIds, i.id] });
                     setDislikeQuery('');

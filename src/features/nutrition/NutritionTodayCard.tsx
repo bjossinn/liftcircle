@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight, Plus, Utensils } from 'lucide-react';
-import { Card } from '@/components/ui';
 import { useApp } from '@/state/app';
 import { todayISO } from '@/lib/dates';
 import { dayTotals } from '@/domain/nutrition/log';
@@ -21,12 +20,12 @@ export function NutritionTodayCard() {
   const t = account.nutrition;
   const hasTargets = t.proteinG != null || (t.mode !== 'protein_only' && t.calories != null);
   return (
-    <Card as="section" className="p-4" aria-labelledby="today-nutrition">
-      <div className="flex items-center justify-between gap-2 mb-3">
+    <section className="border-t-2 border-line-input pt-4" aria-labelledby="today-nutrition" data-testid="today-nutrition">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 mb-3">
         <h2 id="today-nutrition" className="flex items-center gap-2 type-section">
           <Utensils className="size-4 text-muted" aria-hidden /> {tr('today.nutrition')}
         </h2>
-        <Link to="/nutrition" className="inline-flex items-center gap-0.5 text-sm text-muted hover:text-ink min-h-11 min-w-11 px-1">
+        <Link to="/nutrition" className="inline-flex items-center gap-1 text-[0.875rem] leading-5 text-ink underline underline-offset-4 decoration-line-input min-h-12 min-w-12">
           {tr('today.nutritionDetails')} <ChevronRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -35,7 +34,7 @@ export function NutritionTodayCard() {
       ) : hasTargets ? (
         <MacroProgress totals={totals} targets={t} compact />
       ) : (
-        <p className="text-[15px] leading-[22px] text-muted">
+        <p className="text-[1rem] leading-6 text-muted">
           {totals.entries
             ? tr(totals.missing.kcal ? 'today.nutritionLoggedMinimum' : 'today.nutritionLogged', { kcal: totals.kcal, protein: displayMacro(totals.protein, 'protein') })
             : tr('today.nutritionEmpty')}
@@ -43,10 +42,10 @@ export function NutritionTodayCard() {
       )}
       <Link
         to={`/nutrition/log?date=${today}`}
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-surface-2 border border-line text-[15px] font-medium hover:bg-surface-3 pressable"
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 min-h-12 px-4 rounded-sm border-2 border-line-input text-[1rem] leading-6 font-semibold hover:bg-surface-2 pressable"
       >
-        <Plus className="size-4" aria-hidden /> {tr('today.logFood')}
+        <Plus className="size-5" aria-hidden /> {tr('today.logFood')}
       </Link>
-    </Card>
+    </section>
   );
 }

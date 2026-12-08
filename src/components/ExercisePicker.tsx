@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, Plus, Search, Star } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, Star } from 'lucide-react';
 import type { Equipment, Exercise, ID, MovementPattern, MuscleGroup } from '@/domain/types';
 import { Button, EmptyState, Input, Sheet, Spinner, cx } from '@/components/ui';
 import { ExerciseThumb } from '@/components/ExerciseVisual';
@@ -22,14 +22,16 @@ export const hasFilters = (f: ExerciseFilterValue) => !!(f.muscle || f.equipment
 function ChipSelect<T extends string>({ label, anyLabel, value, options, onChange }: { label: string; anyLabel: string; value: T | undefined; options: Record<T, string>; onChange: (v: T | undefined) => void }) {
   const active = !!value;
   return (
-    <label className="relative shrink-0">
+    <label className="relative min-w-0 max-w-full">
       <span className="sr-only">{label}</span>
       <select
         value={value ?? ''}
         onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}
         className={cx(
-          'appearance-none min-h-11 rounded-full border pl-3.5 pr-8 text-sm transition-colors focus-visible:border-accent',
-          active ? 'bg-accent-soft border-accent text-accent font-medium' : 'bg-surface-2 border-line text-ink',
+          // Workshop filter: a rectangular 48 px select with a 2 px boundary. Set = ink border, raised fill, semibold
+          // label and a check (never colour alone); unset = the field surface with the control border.
+          'appearance-none min-h-12 max-w-full rounded-sm border-2 pr-8 text-[1rem] leading-6 transition-colors',
+          active ? 'bg-surface-2 border-ink text-ink font-semibold pl-8' : 'bg-field border-line-input text-ink pl-3',
         )}
       >
         <option value="">{anyLabel}</option>
@@ -39,7 +41,8 @@ function ChipSelect<T extends string>({ label, anyLabel, value, options, onChang
           </option>
         ))}
       </select>
-      <ChevronDown className={cx('pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-4', active ? 'text-accent' : 'text-muted')} aria-hidden />
+      {active && <Check className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-ink" aria-hidden />}
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted" aria-hidden />
     </label>
   );
 }
@@ -48,12 +51,13 @@ function ChipSelect<T extends string>({ label, anyLabel, value, options, onChang
 export function ExerciseFilterBar({ value, onChange, className }: { value: ExerciseFilterValue; onChange: (v: ExerciseFilterValue) => void; className?: string }) {
   const { t } = useT();
   return (
-    <div role="group" aria-label={t('workout.picker.filters')} className={cx('flex items-center gap-2 overflow-x-auto -mx-1 px-1 py-1', className)}>
+    // Filters wrap onto more lines at larger text instead of scrolling sideways.
+    <div role="group" aria-label={t('workout.picker.filters')} className={cx('flex flex-wrap items-center gap-2 py-1', className)}>
       <ChipSelect label={t('workout.picker.muscle')} anyLabel={t('workout.picker.anyMuscle')} value={value.muscle} options={MUSCLE_LABELS} onChange={(muscle) => onChange({ ...value, muscle })} />
       <ChipSelect label={t('workout.picker.equipment')} anyLabel={t('workout.picker.anyEquipment')} value={value.equipment} options={EQUIPMENT_LABELS} onChange={(equipment) => onChange({ ...value, equipment })} />
       <ChipSelect label={t('workout.picker.movement')} anyLabel={t('workout.picker.anyMovement')} value={value.pattern} options={PATTERN_LABELS} onChange={(pattern) => onChange({ ...value, pattern })} />
       {hasFilters(value) && (
-        <Button size="sm" variant="ghost" className="shrink-0 min-h-11" onClick={() => onChange({})}>
+        <Button variant="ghost" className="shrink-0" onClick={() => onChange({})}>
           {t('common.clear')}
         </Button>
       )}
@@ -69,20 +73,21 @@ export function ExerciseRowContent({ ex, favorite, right }: { ex: Exercise; favo
       <ExerciseThumb ex={ex} />
       <span className="min-w-0 flex-1 text-left">
         <span className="flex items-center gap-1.5">
-          <span className="min-w-0 text-[16px] leading-[22px] font-semibold line-clamp-2 break-words" data-testid="exercise-row-name">{exerciseDisplayName(ex)}</span>
-          {/* Accent is kept for actions; a favourite is a gold star. */}
-          {favorite && <Star strokeWidth={1.75} className="size-4 shrink-0 fill-current text-celebrate" aria-label={t('workout.picker.favourite')} />}
-          {ex.custom && <span className="shrink-0 rounded-full bg-surface-3 px-2 py-px text-[12px] font-medium text-muted">{t('exercise.customBadge')}</span>}
+          <span className="min-w-0 text-[1rem] leading-6 font-medium break-words" data-testid="exercise-row-name">{exerciseDisplayName(ex)}</span>
+          {/* A favourite is a filled star in text colour (no gold, no accent: selection is not decoration). */}
+          {favorite && <Star strokeWidth={1.75} className="size-4 shrink-0 fill-current text-ink" aria-label={t('workout.picker.favourite')} />}
+          {ex.custom && <span className="shrink-0 rounded-sm bg-surface-2 px-2 py-px text-xs font-semibold text-muted">{t('exercise.customBadge')}</span>}
         </span>
-        {/* Muscle · equipment metadata: 13 px and up to two lines, never cut mid-word. */}
-        <span className="block text-[13px] leading-[18px] text-muted line-clamp-2 break-words mt-0.5" data-testid="exercise-row-meta">{exerciseSubtitle(ex, language)}</span>
+        {/* Muscle · equipment metadata below the name: 14/20, wraps in full (never clipped or cut mid-word). */}
+        <span className="block text-[0.875rem] leading-5 text-muted break-words mt-0.5" data-testid="exercise-row-meta">{exerciseSubtitle(ex, language)}</span>
       </span>
       {right && <span className="shrink-0 text-muted">{right}</span>}
     </>
   );
 }
 
-export const exerciseRowClass = 'flex items-center gap-3 w-full px-3 py-3 min-h-16 hover:bg-surface-2 ease-ui focus-visible:bg-surface-2';
+/** An open, ruled browsing row (the container draws the rules): glyph, name over metadata, optional chevron. */
+export const exerciseRowClass = 'flex items-center gap-3 w-full px-4 py-3 min-h-16 hover:bg-surface-2 ease-ui focus-visible:bg-surface-2';
 
 function PickRow({ ex, favorite, onPick }: { ex: Exercise; favorite: boolean; onPick: (ex: Exercise) => void }) {
   return (
@@ -97,11 +102,11 @@ function PickRow({ ex, favorite, onPick }: { ex: Exercise; favorite: boolean; on
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `picker-${title.replace(/\W+/g, '-').toLowerCase()}`;
   return (
-    <section aria-labelledby={id} className="mt-4 first:mt-2">
-      <h3 id={id} className="px-1 mb-1 text-[13px] font-semibold uppercase tracking-wide text-muted">
+    <section aria-labelledby={id} className="mt-6 first:mt-3">
+      <h3 id={id} className="mb-2 text-[0.875rem] leading-5 font-semibold text-muted">
         {title}
       </h3>
-      <ul className="rounded-2xl border border-line divide-y divide-line overflow-hidden">{children}</ul>
+      <ul className="-mx-5 border-y border-line divide-y divide-line">{children}</ul>
     </section>
   );
 }
@@ -176,7 +181,7 @@ function PickerBody({ onClose, onPick, suggestIds, excludeIds, fits, fitsNote, o
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 bg-surface pb-2 -mx-5 px-5">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-5 text-muted" aria-hidden />
           <Input
             type="search"
             aria-label={t('workout.picker.search')}
@@ -185,12 +190,12 @@ function PickerBody({ onClose, onPick, suggestIds, excludeIds, fits, fitsNote, o
             onChange={(e) => setQuery(e.target.value)}
             enterKeyHint="search"
             autoComplete="off"
-            className="pl-9"
+            className="pl-10"
           />
         </div>
         <ExerciseFilterBar value={filters} onChange={setFilters} className="mt-2" />
         {fits && (
-          <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[0.875rem] leading-5 text-muted">
             <span className="flex-1">{showAll ? t('workout.picker.showingAll') : fitsNote ?? t('workout.picker.showingFits')}</span>
             {(showAll || hiddenCount > 0) && (
               <Button size="sm" variant="ghost" className="shrink-0" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>
@@ -234,7 +239,7 @@ function PickerBody({ onClose, onPick, suggestIds, excludeIds, fits, fitsNote, o
           </Button>
         </div>
       ) : (
-        onlyNote && <p className="mt-4 text-xs text-muted">{onlyNote}</p>
+        onlyNote && <p className="mt-4 type-support text-muted">{onlyNote}</p>
       )}
 
       <CustomExerciseForm open={creating} onClose={() => setCreating(false)} defaultName={query.trim() || undefined} onSaved={(ex) => pick(ex)} />

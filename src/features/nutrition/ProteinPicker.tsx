@@ -63,7 +63,7 @@ export function ProteinPicker({
   return (
     <div className="flex flex-col gap-2">
       {hint && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="type-support text-muted">
           {hint}
         </p>
       )}
@@ -162,7 +162,7 @@ export function ProteinsForm({ hasPlan, busy, onRebuild, onDone }: { hasPlan: bo
   return (
     <div className="flex flex-col gap-4">
       <ProteinPicker value={value} onChange={setValue} />
-      <p className="text-xs text-muted">{t('nutrition.protein.not_for_me_proteins_never_appear')}</p>
+      <p className="type-support text-muted">{t('nutrition.protein.not_for_me_proteins_never_appear')}</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
           {t('common.cancel')}

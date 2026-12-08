@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Card, Stat } from '@/components/ui';
+import { Stat } from '@/components/ui';
 import { proteinDays, weekStarts } from '@/domain/stats';
 import { formatDate, startOfWeek } from '@/lib/dates';
 import { round } from '@/domain/units';
-import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel } from './charts';
+import { ChartFigure, ChartTip, Legend, PeriodEmpty, axisProps, chartAnimation, gridProps, num, shortDate, useChartColors, weekLabel , cursorProps, useSeriesFills } from './charts';
 import { inRange, type ProgressData } from './shared';
 import { proteinView } from './visibility';
 import { useT } from '@/i18n';
@@ -16,6 +16,7 @@ import { useT } from '@/i18n';
  */
 export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; proteinTargetG?: number }) {
   const c = useChartColors();
+  const fills = useSeriesFills(c);
   const { t, tp } = useT();
   const ws = d.settings.weekStart;
   const rangeLogs = useMemo(() => d.rangeFoodLogs ?? inRange(d.foodLogs, d.from, d.to), [d.rangeFoodLogs, d.foodLogs, d.from, d.to]);
@@ -25,18 +26,18 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
 
   if (view === 'none')
     return (
-      <Card className="p-4">
+      <div data-progress-body>
         <PeriodEmpty onShowAll={d.onShowAll} />
-      </Card>
+      </div>
     );
   if (view === 'unknown')
     return (
-      <Card className="p-4 flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-2" data-progress-body>
         <p className="text-sm text-muted">{t('progress.proteinUnknown')}</p>
-        <Link to="/nutrition/log" className="text-sm text-accent font-medium min-h-11 inline-flex items-center">
+        <Link to="/nutrition/log" className="text-sm text-ink font-semibold underline underline-offset-4 decoration-line-input min-h-12 inline-flex items-center">
           {t('today.logFood')}
         </Link>
-      </Card>
+      </div>
     );
 
   const logged = days.filter((x) => x.proteinG != null);
@@ -47,8 +48,8 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
     const summary = t('progress.proteinTrendWithoutTarget', { logged: logged.length, average: avg, noData });
     const points = logged.map((x) => ({ date: x.date, value: round(x.proteinG!, 1) }));
     return (
-      <Card className="p-4 flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-6" data-progress-body>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
           <Stat label={t('progress.loggedDays')} value={logged.length} />
           <Stat label={t('progress.average')} value={`${num(avg)} g`} />
         </div>
@@ -58,12 +59,12 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
               <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="date" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps(c)} width={48} tickFormatter={(v: number) => num(v)} />
-              <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => `${num(v)} g`} />} />
-              <Bar dataKey="value" name={t('progress.loggedProtein')} fill={c.accent} radius={[4, 4, 0, 0]} isAnimationActive={chartAnimation()} />
+              <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} labelFmt={(l) => formatDate(l)} valueFmt={(v) => `${num(v)} g`} />} />
+              <Bar dataKey="value" name={t('progress.loggedProtein')} {...fills.bar(0)} isAnimationActive={chartAnimation()} />
             </BarChart>
           </ResponsiveContainer>
         </ChartFigure>
-      </Card>
+      </div>
     );
   }
 
@@ -80,8 +81,8 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
   const summary = t('progress.proteinTrend', { target, met, logged: logged.length, average: avg, noData });
 
   return (
-    <Card className="p-4 flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-3">
+    <div className="flex flex-col gap-6" data-progress-body>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.targetMet')} value={`${met}/${logged.length}`} sub={t('progress.loggedDays')} />
         <Stat label={t('progress.average')} value={`${num(avg)} g`} sub={t('progress.proteinTargetValue', { target })} />
         <Stat label={t('progress.noData')} value={tp('progress.dayCount', noData)} />
@@ -89,22 +90,23 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
       <div>
         <ChartFigure
           title={t('progress.proteinDaysWeek')}
-          legend={<Legend items={[{ label: t('progress.targetMet'), color: c.accent }, { label: t('progress.proteinBelow'), color: c.faint }]} />}
+          legend={<Legend items={[{ label: t('progress.targetMet'), color: c.series[0], series: 0, bar: true }, { label: t('progress.proteinBelow'), color: c.series[1], series: 1, bar: true }]} />}
           summary={summary}
           table={{ headers: [t('progress.week'), t('progress.targetMet'), t('progress.proteinBelow'), t('progress.noData')], rows: weeks.map((w) => [weekLabel(w.week), w.met, w.notMet, w.noData]) }}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={weeks} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
+              {fills.defs}
               <CartesianGrid vertical={false} {...gridProps(c)} />
               <XAxis dataKey="week" tickFormatter={shortDate} {...axisProps(c)} interval="preserveStartEnd" minTickGap={16} />
               <YAxis allowDecimals={false} domain={[0, 7]} {...axisProps(c)} width={48} />
-              <Tooltip cursor={{ fill: c.accentSoft }} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => tp('progress.dayCount', round(v, 0))} />} />
-              <Bar dataKey="met" name={t('progress.targetMet')} stackId="p" fill={c.accent} stroke={c.surface} strokeWidth={1} isAnimationActive={chartAnimation()} />
-              <Bar dataKey="notMet" name={t('progress.proteinBelow')} stackId="p" fill={c.faint} stroke={c.surface} strokeWidth={1} radius={[4, 4, 0, 0]} isAnimationActive={chartAnimation()} />
+              <Tooltip cursor={cursorProps(c)} content={(p) => <ChartTip {...p} labelFmt={weekLabel} valueFmt={(v) => tp('progress.dayCount', round(v, 0))} />} />
+              <Bar dataKey="met" name={t('progress.targetMet')} stackId="p" {...fills.bar(0)} isAnimationActive={chartAnimation()} />
+              <Bar dataKey="notMet" name={t('progress.proteinBelow')} stackId="p" {...fills.bar(1)} isAnimationActive={chartAnimation()} />
             </BarChart>
           </ResponsiveContainer>
         </ChartFigure>
       </div>
-    </Card>
+    </div>
   );
 }

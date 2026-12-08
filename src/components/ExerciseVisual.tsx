@@ -45,11 +45,11 @@ export function ExerciseIllustration({ ex, compact, className }: { ex: Exercise;
       )}
       {cues.length > 0 && (
         <div className={clsx(showImage && 'mt-3', compact ? 'mx-auto max-w-72' : 'mx-auto max-w-sm')}>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{t('exercise.visual.cuesTitle')}</h3>
-          <ol className="mt-1.5 flex flex-col gap-1 text-sm leading-snug" data-testid="exercise-cues">
+          <h3 className="text-[0.875rem] leading-5 font-semibold text-muted">{t('exercise.visual.cuesTitle')}</h3>
+          <ol className="mt-1.5 flex flex-col divide-y divide-line border-y border-line text-[1rem] leading-6" data-testid="exercise-cues">
             {cues.map((key, i) => (
-              <li key={key} className="flex gap-2">
-                <span className="tabular w-4 shrink-0 text-right font-semibold text-accent" aria-hidden>
+              <li key={key} className="flex gap-3 py-2">
+                <span className="tabular w-5 shrink-0 text-right font-semibold text-muted" aria-hidden>
                   {i + 1}
                 </span>
                 <span>{t(key)}</span>

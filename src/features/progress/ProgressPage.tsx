@@ -51,8 +51,9 @@ function readRange(): RangeKey {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="scroll-mt-[calc(env(safe-area-inset-top)+6.5rem)]" data-progress-section={id}>
-      <SectionTitle id={id}>{title}</SectionTitle>
+    // An open section: a 2 px top rule and an 18/24 heading; charts and metrics sit on the canvas (no card).
+    <section aria-labelledby={id} className="scroll-mt-[calc(env(safe-area-inset-top)+6.5rem)] mt-8 border-t-2 border-line-input" data-progress-section={id}>
+      <SectionTitle id={id} variant="heading">{title}</SectionTitle>
       {children}
     </section>
   );
@@ -72,52 +73,52 @@ function AddRecordMenu({ onMeasurement, onGoal, open: alwaysOpen }: { onMeasurem
   const { t } = useT();
   const [expanded, setExpanded] = useState(false);
   const shown = alwaysOpen || expanded;
-  const item = 'flex items-center gap-3 w-full min-h-11 px-4 py-2 text-left text-[15px] hover:bg-surface-2 rounded-xl';
+  const item = 'flex items-center gap-3 w-full min-h-12 px-4 py-2 text-left text-[1rem] leading-6 hover:bg-surface-2';
   const list = (
-    <ul id="progress-add-menu" className="flex flex-col py-1" aria-label={t('progress.actions')}>
+    <ul id="progress-add-menu" className="flex flex-col divide-y divide-line border-t border-line" aria-label={t('progress.actions')}>
       <li>
         <Link to="/train" className={item}>
-          <Dumbbell className="size-4 text-accent" aria-hidden /> {t('train.historyLog')}
+          <Dumbbell className="size-5 text-muted" aria-hidden /> {t('train.historyLog')}
         </Link>
       </li>
       <li>
         <Link to="/train/activity/new" className={item}>
-          <Activity className="size-4 text-accent" aria-hidden /> {t('progress.logActivity')}
+          <Activity className="size-5 text-muted" aria-hidden /> {t('progress.logActivity')}
         </Link>
       </li>
       <li>
         <Link to="/nutrition/log" className={item}>
-          <Utensils className="size-4 text-accent" aria-hidden /> {t('today.logFood')}
+          <Utensils className="size-5 text-muted" aria-hidden /> {t('today.logFood')}
         </Link>
       </li>
       <li>
         <button type="button" className={item} onClick={onMeasurement}>
-          <Ruler className="size-4 text-accent" aria-hidden /> {t('progress.addMeasurementGeneric')}
+          <Ruler className="size-5 text-muted" aria-hidden /> {t('progress.addMeasurementGeneric')}
         </button>
       </li>
       <li>
         <button type="button" className={item} onClick={onGoal}>
-          <Flag className="size-4 text-accent" aria-hidden /> {t('progress.addGoal')}
+          <Flag className="size-5 text-muted" aria-hidden /> {t('progress.addGoal')}
         </button>
       </li>
     </ul>
   );
   if (alwaysOpen) return <div className="w-full max-w-xs text-left">{list}</div>;
   return (
-    <Card className="mt-3 p-1">
+    <div className="mt-3 border-y border-line">
       <button
         type="button"
         aria-expanded={shown}
         aria-controls="progress-add-menu"
         onClick={() => setExpanded((x) => !x)}
-        className="flex items-center gap-2 w-full min-h-11 px-3 text-sm font-semibold rounded-xl hover:bg-surface-2"
+        className="flex items-center gap-2 w-full min-h-12 px-4 text-[1rem] leading-6 font-semibold hover:bg-surface-2"
       >
-        <Plus className="size-4 text-accent" aria-hidden />
+        <Plus className="size-5" aria-hidden />
         <span className="flex-1 text-left">{t('progress.actions')}</span>
         <ChevronDown className={cx('size-4 transition-transform motion-reduce:transition-none', shown && 'rotate-180')} aria-hidden />
       </button>
       {shown && list}
-    </Card>
+    </div>
   );
 }
 
@@ -261,9 +262,9 @@ export default function ProgressPage() {
 
   return (
     <Page {...header}>
-      <div className="sticky top-safe z-10 -mx-4 px-4 py-2 bg-bg/95 backdrop-blur" data-testid="progress-range-bar">
+      <div className="sticky top-safe z-10 -mx-4 px-4 py-2 bg-bg border-b border-line" data-testid="progress-range-bar">
         <Segmented label={t('progress.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.value, label: t(r.label) }))} />
-        <p className="text-xs text-muted mt-1.5 px-1">
+        <p className="type-support text-muted mt-1.5">
           {formatDate(from, { day: 'numeric', month: 'short', year: 'numeric' })} – {formatDate(today, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
           {t('progress.weeks_start_on_x', { day: t(settings.weekStart === 1 ? 'settings.monday' : 'settings.sunday') })}
         </p>
@@ -271,18 +272,18 @@ export default function ProgressPage() {
 
       {obs.length > 0 && (
         // The first deterministic observation leads (larger, on the hero card); any others follow as a short list.
-        <Card as="section" variant="hero" tint="2" aria-labelledby="obs-title" className="mt-3" data-testid="progress-observations">
-          <h2 id="obs-title" className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+        <Card as="section" variant="hero" aria-labelledby="obs-title" className="mt-4" data-testid="progress-observations">
+          <h2 id="obs-title" className="text-[0.875rem] leading-5 font-semibold text-muted">
             {t('progress.thisWeek')}
           </h2>
-          <p className="text-[18px] leading-[26px] font-semibold mt-1.5 break-words" data-testid="progress-lead-observation">
+          <p className="type-section mt-1.5 break-words" data-testid="progress-lead-observation">
             {obs[0]}
           </p>
           {obs.length > 1 && (
-            <ul className="flex flex-col gap-1.5 text-[15px] leading-[22px] mt-3 pt-3 border-t border-line">
+            <ul className="flex flex-col divide-y divide-line text-[1rem] leading-6 mt-3 border-t border-line">
               {obs.slice(1).map((o) => (
-                <li key={o} className="flex gap-2">
-                  <span className="mt-2.5 size-1.5 rounded-full bg-accent-2 shrink-0" aria-hidden />
+                <li key={o} className="flex gap-2 py-2">
+                  <span className="mt-2.5 size-1.5 bg-faint shrink-0" aria-hidden />
                   <span className="min-w-0 break-words">{o}</span>
                 </li>
               ))}

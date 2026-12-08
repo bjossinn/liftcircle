@@ -395,6 +395,13 @@ test('human-coach thread at 360×640 and 200 %: the field gets its own full-widt
     expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
     expect(await outsideViewport(page, 'form button, form textarea'), at).toEqual([]);
     expect(await hitFailures(page, '[data-testid="thread-composer-row"] button, [data-testid="remove-photo"]'), at).toEqual([]);
+    // Remove photo really removes it (by its accessible name, as a user would), then attaching again brings it back.
+    await page.getByRole('button', { name: t['coaching.messages.remove_photo_x'].replace('{{n}}', '1') }).click();
+    await expect(page.getByTestId('remove-photo')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: t['coaching.messages.photo_x_to_send'].replace('{{n}}', '1') })).toHaveCount(0);
+    expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
+    await page.locator('form input[type="file"]').setInputFiles({ name: 'squat-2.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByTestId('remove-photo')).toHaveCount(1);
     // Send (keyboard dismissed first, as in sendMessage above): the message joins the thread and the composer clears.
     await field.blur();
     await expect(send).toBeEnabled();
