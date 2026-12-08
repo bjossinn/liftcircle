@@ -544,14 +544,6 @@ h1,
 .set-pop {
   animation: set-pop 160ms cubic-bezier(0.2, 0, 0, 1);
 }
-@media (prefers-reduced-motion: reduce) {
-  .set-pop,
-  .hero-enter,
-  .record-reveal,
-  .msg-in {
-    animation: none;
-  }
-}
 /* Workout summary hero (just finished): a 200 ms settle, opacity and 6 px rise only. CSS only, so nothing waits on it. */
 @keyframes hero-enter {
   from {
@@ -608,6 +600,17 @@ h1,
 }
 .msg-in {
   animation: msg-in 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* Reduced motion: the entrances are removed outright. This must come after the animation declarations above: the
+   selectors have equal specificity, so an earlier rule would lose to them. */
+@media (prefers-reduced-motion: reduce) {
+  .set-pop,
+  .hero-enter,
+  .record-reveal,
+  .rest-ready,
+  .msg-in {
+    animation: none;
+  }
 }
 /* Disclosure chevrons and list rows: the shared 120 ms state-colour change. */
 .ease-ui {

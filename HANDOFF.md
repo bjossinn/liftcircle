@@ -5,6 +5,11 @@ Supabase project **LiftCircle** (display name, unchanged: renaming it is an owne
 
 ## 8 Dec 2026: Workshop PR 1 — foundation and the training loop — v1.0.17
 
+**Review round 1 (still 1.0.17):** bordered controls are real 48 px boxes (pseudo-element extensions ignored the 2 px
+border); the set table wraps RIR to a second line and the rest controls under the readout at larger text instead of
+squeezing; only the session's current exercise marks a current set; "Up next" skips finished exercises; Today puts Start
+right after the session meta; the reduced-motion rule follows the entrance declarations. See the spec's "Review round 1".
+
 A complete visual overhaul starts here: "Workshop" (docs/specs/workshop.md, committed with this PR) replaces the rounded
 card look with ruled sections, 0–2 px corners, no shadows or washes, Inter tabular readouts and ember only for the next
 action. Presentation only: behaviour, handlers, drafts, persistence, progression, record detection, safe areas, the

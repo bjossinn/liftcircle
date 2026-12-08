@@ -79,10 +79,12 @@ test('the logger thumbnail expands the illustration and the viewed images work o
   // Compact row: the Direction B pattern tile, not the photo thumbnail.
   await expect(thumb.getByTestId('exercise-glyph-tile').locator('svg[data-pattern="horizontal_push"][data-glyph="bench_press"]')).toBeVisible();
   await expect(thumb.locator('img')).toHaveCount(0);
-  // Fixed-size thumbnail: no layout shift when it loads.
+  // Fixed-size thumbnail (no layout shift when it loads): a 44 px tile inside a real 48 px button (Workshop targets).
   const box = await thumb.boundingBox();
-  expect(Math.round(box!.width)).toBe(44);
-  expect(Math.round(box!.height)).toBe(44);
+  expect(Math.round(box!.width)).toBe(48);
+  expect(Math.round(box!.height)).toBe(48);
+  const tile = await thumb.getByTestId('exercise-glyph-tile').boundingBox();
+  expect(Math.round(tile!.width)).toBe(44);
 
   await thumb.click();
   await expect(page.getByRole('button', { name: 'Hide how to do Barbell bench press' })).toHaveAttribute('aria-expanded', 'true');

@@ -149,8 +149,8 @@ export default function TodayPage() {
 
       {!active && program && (
         next ? (
-          // The next workout as an open section: label, name (Barlow 28/32), duration and count, a ruled preview of its
-          // exercises, this week's evidence, then the one full-width Start.
+          // The next workout as an open section: label, name (Barlow 28/32), duration and count, then the one full-width
+          // Start, then a ruled preview of its exercises and this week's evidence.
           <section className="mt-6 border-t-2 border-line-input pt-4" data-card="hero" data-testid="today-hero" aria-labelledby="today-next">
             <p className="type-support font-semibold">{next.date === today ? t('today.todaysSession') : t('today.nextSession')}</p>
             <h2 id="today-next" className="type-page mt-1">{displaySessionName(next.template)}</h2>
@@ -167,12 +167,18 @@ export default function TodayPage() {
                 <PlanOwnerBadge program={program} />
               </div>
             )}
+            <Button variant="primary" size="lg" block className="mt-4" onClick={() => void startTemplate(next.template, { program, plannedDate: next.date })}>
+              <span>{next.template.kind === 'lifting' || nextExercises.length > 0 ? t('today.startWorkout') : t('today.logThisActivity')}</span>
+              <ArrowRight aria-hidden />
+            </Button>
+            {next.date !== today && <p className="type-support mt-2">{t('today.startEarly')}</p>}
+            {/* The ruled preview and this week's evidence follow the action, so Start is in view on first paint. */}
             {nextExercises.length > 0 && (
-              <ol className="mt-4 border-t border-line" data-testid="today-exercises">
+              <ol className="mt-5 border-t border-line" data-testid="today-exercises">
                 {nextExercises.map((e, idx) => {
                   const ex = byId.get(e.exerciseId);
                   return (
-                    <li key={e.id} className="flex items-baseline gap-3 min-h-11 py-2.5 border-b border-line">
+                    <li key={e.id} className="flex items-baseline gap-3 py-2.5 border-b border-line">
                       <span className="w-6 shrink-0 text-[0.875rem] leading-5 text-muted tabular" aria-hidden>
                         {String(idx + 1).padStart(2, '0')}
                       </span>
@@ -200,11 +206,6 @@ export default function TodayPage() {
                 </div>
               </div>
             )}
-            <Button variant="primary" size="lg" block className="mt-5" onClick={() => void startTemplate(next.template, { program, plannedDate: next.date })}>
-              <span>{next.template.kind === 'lifting' || nextExercises.length > 0 ? t('today.startWorkout') : t('today.logThisActivity')}</span>
-              <ArrowRight aria-hidden />
-            </Button>
-            {next.date !== today && <p className="type-support mt-2">{t('today.startEarly')}</p>}
           </section>
         ) : (
           <section className="mt-6 border-t-2 border-line-input pt-4">

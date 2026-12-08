@@ -23,15 +23,13 @@ export { clsx as cx };
 export const ACTION_LINK = 'inline-flex items-center gap-1 min-h-12 min-w-12 font-medium underline underline-offset-2 text-left';
 
 /**
- * Invisible touch-target extension: compact controls keep their look but get a ≥ 44 px hit area
- * (the ::after box belongs to the element, so taps on it activate the control).
+ * Invisible touch-target extension, used only by borderless segmented choices inside their padded track (an ::after
+ * box is positioned from the padding box, so it would come up short by the border width on a bordered control). Every
+ * bordered control is a real ≥ 48 px box instead.
  */
 const hit = {
-  y4: "relative after:absolute after:inset-x-0 after:-inset-y-1", // 40 px → 48 px tall
-  y6: "relative after:absolute after:inset-x-0 after:-inset-y-2", // 32 px → 48 px tall
-  y2: "relative after:absolute after:inset-x-0 after:-inset-y-1", // 40 px → 48 px tall
-  all4: "relative after:absolute after:-inset-1", // 40×40 → 48×48
-  sw: "relative after:absolute after:inset-x-0 after:-inset-y-2.5", // 28 px switch → 48 px tall
+  y4: "relative after:absolute after:inset-x-0 after:-inset-y-1", // borderless 40 px → 48 px tall
+  y6: "relative after:absolute after:inset-x-0 after:-inset-y-2", // borderless 32 px → 48 px tall
 };
 
 /* --------------------------------------------------------------- Button */
@@ -56,9 +54,9 @@ const variants: Record<Variant, string> = {
 };
 const sizes: Record<Size, string> = {
   // Direction B: the `icon` is 16 px on sm/md buttons and 20 px on the large primary CTA (sized here, not by callers).
-  // sm draws 40 px and extends its hit box to 48 px; md is a real 48 px; lg (the primary CTA) is 56 px and grows with a
-  // wrapped label. Labels 16/24 Inter 600 (sm 14 px). 2 px corners.
-  sm: `min-h-10 px-3 text-sm rounded-sm gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0 ${hit.y4}`,
+  // sm and md are real 48 px boxes (sm only has a smaller label and padding); lg (the primary CTA) is 56 px and grows
+  // with a wrapped label. Labels 16/24 Inter 600 (sm 14 px). 2 px corners.
+  sm: 'min-h-12 px-3 text-sm rounded-sm gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0',
   md: 'min-h-12 px-4 text-[1rem] leading-6 rounded-sm gap-2 [&>svg]:size-4 [&>svg]:shrink-0',
   lg: 'min-h-14 px-5 py-2 text-[1rem] leading-6 rounded-sm gap-2 [&>svg]:size-5 [&>svg]:shrink-0',
 };
@@ -88,7 +86,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 });
 
 /**
- * Icon-only button: always a ≥ 48×48 px hit area (`md` is 48 px; `sm` draws 40 px and extends its hit box to 48 px).
+ * Icon-only button: always a real 48×48 px box (`sm` is kept for compatibility and is the same size).
  * The Lucide child is sized automatically (Direction B): `iconSize` md = 20 px (default), lg = 24 px (back chevrons).
  */
 export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm' | 'md'; iconSize?: 'md' | 'lg' }>(
@@ -101,7 +99,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
         title={label}
         className={clsx(
           'pressable inline-flex shrink-0 items-center justify-center rounded-sm text-ink hover:bg-surface-2 disabled:text-disabled-ink disabled:hover:bg-transparent',
-          size === 'md' ? 'size-12' : `size-10 ${hit.all4}`,
+          'size-12',
           iconSize === 'lg' ? '[&>svg]:size-6' : '[&>svg]:size-5',
           '[&>svg]:shrink-0',
           className,
@@ -347,10 +345,12 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={clsx('shrink-0 h-7 w-12 rounded-sm transition-colors duration-[120ms] border-2 solid-disabled', hit.sw, checked ? 'bg-ember border-edge' : 'bg-surface-2 border-line-input')}
+        className="group shrink-0 inline-flex items-center justify-center h-12 w-14 -mr-1 rounded-sm disabled:cursor-not-allowed"
       >
-        {/* Flat rectangular switch; the thumb's position is the non-colour cue. */}
-        <span className={clsx('absolute left-0 top-0.5 size-5 rounded-[1px] transition-transform duration-[120ms]', checked ? 'translate-x-6 bg-accent-ink' : 'translate-x-0.5 bg-ink')} />
+        {/* A real 48 px box holding the flat rectangular switch; the thumb's position is the non-colour cue. */}
+        <span aria-hidden className={clsx('relative block h-7 w-12 rounded-sm transition-colors duration-[120ms] border-2 group-disabled:bg-disabled group-disabled:border-disabled', checked ? 'bg-ember border-edge' : 'bg-surface-2 border-line-input')}>
+          <span className={clsx('absolute left-0 top-0.5 size-5 rounded-[1px] transition-transform duration-[120ms]', checked ? 'translate-x-6 bg-accent-ink' : 'translate-x-0.5 bg-ink')} />
+        </span>
       </button>
     </div>
   );
@@ -398,8 +398,7 @@ export function ChipGroup<T extends string | number>({ values, onChange, options
             aria-checked={on}
             onClick={() => onChange(single ? [o.value] : on ? values.filter((v) => v !== o.value) : [...values, o.value])}
             className={clsx(
-              'pressable min-h-10 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
-              hit.y2,
+              'pressable min-h-12 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
               on ? 'bg-accent-soft border-accent text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
             )}
           >

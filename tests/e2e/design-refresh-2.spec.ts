@@ -97,11 +97,12 @@ test('logger in Icelandic, dark: the next-set row and 15 px next target read; no
   await useTheme(page, 'dark');
   await page.locator('button[aria-label^="Byrja: "]').first().click();
   await page.waitForURL(/\/train\/session\//);
-  // One marked next set per exercise (the existing per-exercise "next" rule), never more.
+  // Workshop review: one current set in the whole session (the first exercise with pending work), not one per exercise.
   await expect(page.locator('[role="row"].set-row').first()).toBeVisible();
   const tables = await page.locator('[role="table"]').count();
-  expect(tables).toBeGreaterThan(0);
-  await expect(page.locator('[role="row"][data-next="true"]')).toHaveCount(tables);
+  expect(tables).toBeGreaterThan(1);
+  await expect(page.locator('[role="row"][data-next="true"]')).toHaveCount(1);
+  await expect(page.locator('[role="table"]').first().locator('[role="row"][data-next="true"]')).toHaveCount(1);
   const target = page.getByTestId('logger-next-target').first();
   if (await target.count()) expect(await target.evaluate((e) => getComputedStyle(e).fontSize)).toBe('15px');
   for (const h of await page.getByTestId('logger-exercise-name').all()) expect(await h.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);

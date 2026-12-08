@@ -393,8 +393,13 @@ export default function SessionPage() {
   };
   const appliedLines = applied ? adjustRecordLines(applied) : [];
   const withSetsLeft = session.exercises.filter((e) => e.sets.some((x) => !x.completed && x.type !== 'warmup'));
-  // The exercise being worked on (its first pending set is the current set); it names the one after it ("Up next").
-  const currentIdx = session.exercises.findIndex((e) => e.sets.some((x) => !x.completed));
+  // The exercise being worked on: its first pending set is the session's one current set. "Up next" names the next
+  // exercise after it that still has pending work (skipping ones already finished out of order).
+  const hasPending = (e: SessionExercise) => e.sets.some((x) => !x.completed);
+  const currentIdx = session.exercises.findIndex(hasPending);
+  const upNextIdx = currentIdx < 0 ? -1 : session.exercises.findIndex((e, j) => j > currentIdx && hasPending(e));
+  const upNextEx = upNextIdx >= 0 ? get(session.exercises[upNextIdx].exerciseId) : undefined;
+  const upNextName = upNextIdx < 0 ? undefined : upNextEx ? exerciseDisplayName(upNextEx) : t('workout.exerciseFallback');
 
   return (
     <DraftRegistryContext.Provider value={registry}>
@@ -461,7 +466,8 @@ export default function SessionPage() {
         {session.exercises.map((se, i) => (
           <ExerciseBlock
             key={se.id}
-            upNext={i === currentIdx && session.exercises[i + 1] ? (get(session.exercises[i + 1].exerciseId) ? exerciseDisplayName(get(session.exercises[i + 1].exerciseId)!) : t('workout.exerciseFallback')) : undefined}
+            current={i === currentIdx}
+            upNext={i === currentIdx ? upNextName : undefined}
             se={se}
             ex={get(se.exerciseId)}
             index={i}
@@ -647,6 +653,8 @@ type FieldErrors = Partial<Record<SetField, string>>;
 
 function ExerciseBlock(props: {
   upNext?: string;
+  /** This is the session's current exercise: only here is the first pending set marked as the current set. */
+  current?: boolean;
   se: SessionExercise;
   ex: Exercise | undefined;
   index: number;
@@ -685,7 +693,8 @@ function ExerciseBlock(props: {
   const showLoad = usesLoad(ex);
   let normalIdx = 0;
   const rx = se.prescription;
-  const nextPendingId = se.sets.find((x) => !x.completed)?.id;
+  // One current set per session: other exercises' sets stay fully editable and completable, just not marked.
+  const nextPendingId = props.current ? se.sets.find((x) => !x.completed)?.id : undefined;
   const timedRx = !!rx?.durationSec && (ex?.tracking === 'duration' || ex?.tracking === 'distance_time');
 
   /** Change a set. Completed sets are re-validated so a correction can't turn them into invalid work. */
@@ -706,7 +715,7 @@ function ExerciseBlock(props: {
           (hasIllustration(ex) ? (
             <button
               type="button"
-              className="pressable mt-0.5 flex shrink-0 rounded-sm"
+              className="pressable -m-0.5 flex size-12 shrink-0 items-center justify-center rounded-sm"
               aria-expanded={showVisual}
               aria-controls={`vis-${se.id}`}
               aria-label={t(showVisual ? 'exercise.visual.hide' : 'exercise.visual.show', { exercise: exerciseDisplayName(ex) })}
@@ -785,20 +794,23 @@ function ExerciseBlock(props: {
 
       {/* A ruled set table: header labels in sentence case, one row per set, rules between rows. */}
       <div role="table" aria-label={t('workout.setsFor', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} className="mt-3 border-t border-line">
-        <div role="row" className="flex items-center gap-2 pl-4 pr-4 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line">
-          <span role="columnheader" className="w-12 text-left">{t('workout.set')}</span>
+        <div role="row" className="flex items-center gap-2 pl-4 pr-4 py-1.5 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line">
+          <span role="columnheader" className="w-12 shrink-0 text-left">{t('workout.set')}</span>
+          {/* The value columns use the set rows' exact widths, so header and fields wrap together (SET_FIELDS). */}
+          <div className={SET_FIELDS}>
           {showLoad && (
-            <span role="columnheader" className="flex-1 text-center">
+            <span role="columnheader" className={clsx(COL_WIDE, 'text-center')}>
               {ex?.tracking === 'assisted' ? t('workout.assistanceUnit', { unit }) : ex?.tracking === 'bodyweight_plus' ? `+${unit}` : unit}
             </span>
           )}
-          {ex?.tracking === 'distance_time' && <span role="columnheader" className="flex-1 text-center">{t('workout.metres')}</span>}
+          {ex?.tracking === 'distance_time' && <span role="columnheader" className={clsx(COL_WIDE, 'text-center')}>{t('workout.metres')}</span>}
           {ex?.tracking === 'duration' || ex?.tracking === 'distance_time' ? (
-            <span role="columnheader" className="flex-1 text-center">{t('workout.seconds')}</span>
+            <span role="columnheader" className={clsx(COL_WIDE, 'text-center')}>{t('workout.seconds')}</span>
           ) : (
-            <span role="columnheader" className="flex-1 text-center">{ex?.unilateral ? t('workout.repsPerSide') : t('workout.reps')}</span>
+            <span role="columnheader" className={clsx(COL_REPS, 'text-center')}>{ex?.unilateral ? t('workout.repsPerSide') : t('workout.reps')}</span>
           )}
-          {settings.workout.showRir && ex?.tracking !== 'duration' && <span role="columnheader" className="w-14 text-center">{t('workout.rir')}</span>}
+          {settings.workout.showRir && ex?.tracking !== 'duration' && <span role="columnheader" className={clsx(COL_RIR, 'text-center')}>{t('workout.rir')}</span>}
+          </div>
           <span role="columnheader" className="w-12 shrink-0 text-center">
             <span className="sr-only">{t('workout.done')}</span>
             <Check className="size-4 inline" aria-hidden />
@@ -1065,6 +1077,17 @@ function compactSet(st: LoggedSet, ex: Exercise, unit: WeightUnit): string {
   return `${n(w)}×${n(st.reps)}`;
 }
 
+/**
+ * Set table columns, shared by the header and every row so they line up and wrap together. Widths are in rem, so they
+ * grow with the text size: a load or time column fits "102,5" in the 20 px set value, reps fit three digits and RIR two.
+ * Load + reps always fit beside the set label and ✓ at 360 px with 125 % text; RIR wraps to a second line before any
+ * field is squeezed.
+ */
+const SET_FIELDS = 'flex-1 min-w-0 flex flex-wrap gap-2';
+const COL_WIDE = 'flex-1 basis-[4.5rem] min-w-[4.5rem]';
+const COL_REPS = 'flex-1 basis-[3.5rem] min-w-[3.5rem]';
+const COL_RIR = 'flex-none w-14';
+
 export function SetRow(props: {
   set: LoggedSet;
   sessionId: string;
@@ -1103,7 +1126,7 @@ export function SetRow(props: {
         aria-current={next ? 'step' : undefined}
         className={clsx(
           // .set-row: the rail changes over 160 ms, together with the ✓'s .set-pop. Nothing collapses or scrolls.
-          'set-row relative flex items-center gap-2 pl-4 pr-4 py-2 min-h-16 border-b border-line',
+          'set-row relative flex items-start gap-2 pl-4 pr-4 py-2 min-h-16 border-b border-line',
           next && 'before:absolute before:left-0 before:inset-y-0 before:w-0.5 before:bg-accent',
         )}
       >
@@ -1116,8 +1139,11 @@ export function SetRow(props: {
           {props.label}
           {next && <span className="sr-only"> · {t('workout.currentSet')}</span>}
         </button>
+        {/* Value fields keep a minimum width that fits a value like 102,5 at any text size; when the row is too narrow
+            the later fields (RIR first) wrap onto a second line instead of squeezing. */}
+        <div className={SET_FIELDS}>
         {props.showLoad && (
-          <div role="cell" className="flex-1 min-w-0">
+          <div role="cell" className={COL_WIDE}>
             <DraftNumberField
               ariaLabel={t(ex?.tracking === 'assisted' ? 'workout.setAssistanceAria' : 'workout.setLoadAria', { label: props.label, unit })}
               value={set.weightKg == null ? null : displayWeight(set.weightKg, unit, set.entered)}
@@ -1132,7 +1158,7 @@ export function SetRow(props: {
           </div>
         )}
         {ex?.tracking === 'distance_time' && (
-          <div role="cell" className="flex-1 min-w-0">
+          <div role="cell" className={COL_WIDE}>
             <DraftNumberField
               ariaLabel={t('workout.setDistanceAria', { label: props.label })}
               value={set.distanceM ?? null}
@@ -1146,7 +1172,7 @@ export function SetRow(props: {
             />
           </div>
         )}
-        <div role="cell" className="flex-1 min-w-0">
+        <div role="cell" className={timed ? COL_WIDE : COL_REPS}>
           {timed ? (
             <DraftNumberField
               ariaLabel={t('workout.setDurationAria', { label: props.label })}
@@ -1176,10 +1202,11 @@ export function SetRow(props: {
           )}
         </div>
         {props.showRir && ex?.tracking !== 'duration' && (
-          <div role="cell" className="w-14">
+          <div role="cell" className={COL_RIR}>
             <DraftNumberField ariaLabel={t('workout.setRirAria', { label: props.label })} value={set.rir ?? null} decimals={false} max={10} draftKey={key('rir')} setId={set.id} error={errors?.rir} onCommit={(v) => props.onChange({ rir: v })} inputClassName={cls} />
           </div>
         )}
+        </div>
         <div role="cell" className="w-12 shrink-0 flex justify-center">
           <button
             onClick={props.onComplete}
@@ -1367,13 +1394,16 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
       <div className="h-0.5 bg-surface-2" aria-hidden>
         <div className="h-full bg-muted transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mx-auto max-w-2xl flex items-end gap-2 px-4 pt-2 pb-2">
+      {/* The readout keeps room for "10:00" at any text size; when the row can't hold it beside the controls (narrow
+          screen, larger text), the controls wrap onto their own line under it instead of squeezing it. */}
+      <div className="mx-auto max-w-2xl flex flex-wrap items-end gap-2 px-4 pt-2 pb-2">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOptionsOpen(true)}
           aria-label={t('workout.restTimerOptions')}
-          className="flex-1 min-w-0 min-h-12 text-left rounded-sm hover:bg-surface"
+          data-testid="rest-readout"
+          className="flex-1 basis-[7.5rem] min-w-[7.5rem] min-h-12 text-left rounded-sm hover:bg-surface break-words"
         >
           <span className="block text-[0.875rem] leading-5 font-semibold text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
           {/* Rest end: one switch to Ready (remounts once → a single 180 ms fade, .rest-ready); no blinking. */}
@@ -1382,6 +1412,7 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
           </span>
         </button>
         <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />
+        <div className="ml-auto flex shrink-0 items-end gap-2" data-testid="rest-actions">
         {!over && (
           <>
             <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
@@ -1398,6 +1429,7 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
         <IconButton className="border-2 border-line-input" label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={() => void update((s) => ops.skipRest(s))}>
           <SkipForward className="size-5" />
         </IconButton>
+        </div>
       </div>
       <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={t('workout.restTimerOptions')}>
         <div className="flex flex-col -mx-1">

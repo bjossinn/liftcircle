@@ -33,7 +33,7 @@ function mount(node: React.ReactNode, language: 'en' | 'is' = 'en') {
 }
 
 describe('Workshop primitives', () => {
-  it('buttons: md 48 px, the primary CTA 56 px and growing with a wrapped label, sm 40 px with a 48 px hit box; 2 px corners', () => {
+  it('buttons: md and sm are real 48 px boxes (no pseudo-element hit extension, which would ignore the 2 px border), the primary CTA 56 px and growing with a wrapped label; 2 px corners', () => {
     const c = mount(
       createElement('div', null, [
         createElement(Button, { key: 1, children: 'md' }),
@@ -48,16 +48,16 @@ describe('Workshop primitives', () => {
     expect(lg.className).toContain('min-h-14');
     expect(lg.className).toContain('ember-fill');
     expect(lg.className).not.toMatch(/(^|\s)h-14(\s|$)/); // min-height, so a wrapped label grows the button
-    expect(sm.className).toContain('min-h-10');
-    expect(sm.className).toContain('after:-inset-y-1');
+    expect(sm.className).toContain('min-h-12');
+    expect(sm.className).not.toContain('after:');
   });
 
-  it('icon buttons are real 48 px targets (sm extends 40 → 48)', () => {
+  it('icon buttons are real 48 px boxes at both sizes', () => {
     const c = mount(createElement('div', null, [createElement(IconButton, { key: 1, label: 'Add', children: createElement(Plus) }), createElement(IconButton, { key: 2, size: 'sm', label: 'Add', children: createElement(Plus) })]));
     const [md, sm] = [...c.querySelectorAll('button')];
     expect(md.className).toContain('size-12');
-    expect(sm.className).toContain('size-10');
-    expect(sm.className).toContain('after:-inset-1');
+    expect(sm.className).toContain('size-12');
+    expect(sm.className).not.toContain('after:');
   });
 
   it('fields: opaque field surface, 2 px functional border, 48 px, persistent label', () => {
@@ -103,9 +103,15 @@ describe('Workshop primitives', () => {
     expect(selected.className).toContain('font-semibold');
     const chip = c.querySelector('[role="checkbox"][aria-checked="true"]')!;
     expect(chip.querySelector('svg')).not.toBeNull();
+    // Chips and the switch are real 48 px boxes; the switch draws its flat track inside that box.
+    expect(chip.className).toContain('min-h-12');
+    expect(chip.className).not.toContain('after:');
     const sw = c.querySelector('[role="switch"]')!;
-    expect(sw.className).toContain('rounded-sm');
-    expect(sw.className).not.toContain('rounded-full');
+    expect(sw.className).toContain('h-12');
+    expect(sw.className).not.toContain('after:');
+    const track = sw.querySelector('span')!;
+    expect(track.className).toContain('rounded-sm');
+    expect(track.className).not.toContain('rounded-full');
   });
 });
 
@@ -160,7 +166,7 @@ describe('Workshop logger row', () => {
 
 describe('Workshop strings (EN/IS)', () => {
   it.each([
-    ['today.weekSessionsDone', { done: 2, planned: 3 }, '2 of 3 sessions done', '2 af 3 æfingum lokið'],
+    ['today.weekSessionsDone', { done: 2, planned: 3 }, '2 of 3 sessions done', 'Lokið: 2 af 3'],
     ['today.rxReps', { sets: 3, reps: '6–8' }, '3 × 6–8', '3 × 6–8'],
     ['today.rxTimed', { sets: 2, seconds: 20 }, '2 × 20 s', '2 × 20 sek.'],
     ['workout.exercisePosition', { index: 1, count: 5 }, 'Exercise 1 of 5', 'Æfing 1 af 5'],
@@ -170,5 +176,19 @@ describe('Workshop strings (EN/IS)', () => {
   ] as const)('%s', (key, vars, en, is) => {
     expect(t(key, vars as never, 'en')).toBe(en);
     expect(t(key, vars as never, 'is')).toBe(is);
+  });
+});
+
+describe('Workshop motion', () => {
+  it('the reduced-motion rule that removes entrances comes after every entrance declaration (equal specificity: last wins)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    const decl = (cls: string) => css.search(new RegExp(`\\n\\.${cls} \\{\\n  animation: ${cls} `));
+    const off = css.search(/@media \(prefers-reduced-motion: reduce\) \{\n  \.set-pop,\n  \.hero-enter,\n  \.record-reveal,\n  \.rest-ready,\n  \.msg-in \{\n    animation: none;/);
+    expect(off).toBeGreaterThan(0);
+    for (const cls of ['set-pop', 'hero-enter', 'record-reveal', 'rest-ready', 'msg-in']) {
+      expect(decl(cls), cls).toBeGreaterThan(0);
+      expect(off, cls).toBeGreaterThan(decl(cls));
+    }
   });
 });

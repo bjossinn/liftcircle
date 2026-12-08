@@ -28,19 +28,71 @@ const toIcelandic = async (page: Page) => {
   await page.getByRole('radio', { name: 'Íslenska' }).click();
   await expect(page.getByRole('heading', { name: 'Tungumál og birting' })).toBeVisible();
 };
-/** Smallest box among the visible controls matched by `selector` (the hit area includes a ::after extension). */
+/**
+ * Smallest hit box among the visible controls matched by `selector`. An ::after extension is positioned from the
+ * padding box, so the element's own borders are subtracted before its offsets are added back.
+ */
 const minTarget = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) =>
     els
       .filter((e) => (e as HTMLElement).offsetParent !== null)
       .map((e) => {
         const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e);
         const a = getComputedStyle(e, '::after');
-        const ext = a.content !== 'none' && a.position === 'absolute' ? { h: r.height - parseFloat(a.top || '0') - parseFloat(a.bottom || '0'), w: r.width - parseFloat(a.left || '0') - parseFloat(a.right || '0') } : { h: r.height, w: r.width };
-        return Math.min(Math.max(r.height, ext.h), Math.max(r.width, ext.w));
+        if (!(a.content !== 'none' && a.position === 'absolute')) return Math.min(r.height, r.width);
+        const padH = r.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+        const padW = r.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+        const h = padH - parseFloat(a.top || '0') - parseFloat(a.bottom || '0');
+        const w = padW - parseFloat(a.left || '0') - parseFloat(a.right || '0');
+        return Math.min(Math.max(r.height, h), Math.max(r.width, w));
       })
       .reduce((m, v) => Math.min(m, v), Infinity),
   );
+/**
+ * Real pointer hit test: for every visible control matched by `selector`, the browser's own hit testing
+ * (elementFromPoint) must land on that control at the edges of a 48×48 px square around its centre (inset 1 px), so
+ * the target is really 48 px and no neighbour covers part of it. Returns the failures, labelled.
+ */
+const hitFailures = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) => {
+    const bad: string[] = [];
+    for (const e of els as HTMLElement[]) {
+      if (e.offsetParent === null) continue;
+      e.scrollIntoView({ block: 'center', inline: 'nearest' });
+      const r = e.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d = 23;
+      const pts = [[cx, cy - d], [cx, cy + d], [cx - d, cy], [cx + d, cy]];
+      for (const [x, y] of pts) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(hit === e || e.contains(hit))) {
+          bad.push(`${e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 24)} @${Math.round(x - cx)},${Math.round(y - cy)} → ${hit?.tagName ?? 'none'}${hit?.getAttribute('aria-label') ? ` "${hit.getAttribute('aria-label')}"` : ''}`);
+          break;
+        }
+      }
+    }
+    return bad;
+  });
+/** Pairs of boxes (by label) among `selector`'s visible matches that overlap by more than half a pixel. */
+const overlaps = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) => {
+    const boxes = (els as HTMLElement[]).filter((e) => e.offsetParent !== null).map((e) => ({ n: e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16) ?? e.tagName, r: e.getBoundingClientRect() }));
+    const out: string[] = [];
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].r;
+        const b = boxes[j].r;
+        const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ix > 0.5 && iy > 0.5) out.push(`${boxes[i].n} × ${boxes[j].n}`);
+      }
+    return out;
+  });
+/** Inputs whose text doesn't fit (the value is clipped). */
+const clipped = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) => (els as HTMLInputElement[]).filter((e) => e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.getAttribute('aria-label')} "${e.value}" ${e.scrollWidth}>${e.clientWidth}`));
 
 test('Today: compact header, a 40/44 Barlow "Today", an open next-workout section with a ruled preview and a 56 px Start (EN/IS, light/dark, 3 widths)', async ({ page }) => {
   await completeOnboarding(page);
@@ -69,6 +121,7 @@ test('Today: compact header, a 40/44 Barlow "Today", an open next-workout sectio
       await expect(tab.getByTestId('tab-indicator')).toHaveCount(1);
       expect(await page.getByTestId('tab-bar').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba\(.*, 0\.\d+\)/); // opaque
       expect(await minTarget(page, '[data-testid="today-utilities"] a'), at).toBeGreaterThanOrEqual(48);
+      expect(await hitFailures(page, '[data-testid="today-utilities"] a, [data-testid="today-header"] a, [data-testid="today-header"] button'), at).toEqual([]);
       expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
     }
   }
@@ -112,6 +165,8 @@ test('logger: a ruled set table with one current-set rail, 48 px fields and ✓,
         expect(await readout.evaluate((e) => getComputedStyle(e).fontSize), at).toBe('40px');
         expect(await minTarget(page, '[data-testid="rest-controls"] button'), at).toBeGreaterThanOrEqual(48);
       }
+      // Real pointer hits: every set-table control, the exercise header controls and the rest strip.
+      expect(await hitFailures(page, '[role="row"].set-row input, [role="row"].set-row button, [data-exercise-section] [data-testid="exercise-thumb"], [data-testid="rest-controls"] button'), at).toEqual([]);
       const finish = page.getByTestId('workout-finish');
       expect((await finish.boundingBox())!.height, at).toBeGreaterThanOrEqual(56);
       expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
@@ -141,6 +196,125 @@ test('larger text (125 %) and landscape: logger inputs stay ≥ 48 px and reacha
   await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
   expect(await page.locator('h1').first().evaluate((e) => getComputedStyle(e).fontSize)).toBe('50px'); // rem: scales with text size
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+});
+
+test('larger text (125 %) at 360 px with RIR on and rest running: the readout and controls never overlap, set fields keep their width (RIR wraps), no value is clipped (EN/IS)', async ({ page }) => {
+  await completeOnboarding(page);
+  await useKg(page);
+  await page.goto('/settings?section=training');
+  const rir = page.getByRole('switch', { name: 'Show reps-in-reserve column' });
+  await rir.click();
+  await expect(rir).toHaveAttribute('aria-checked', 'true');
+  await startEmptyWithBench(page);
+  const url = page.url();
+  await page.getByLabel('Set 1 load in kg').fill('102.5');
+  await page.getByLabel('Set 1 reps', { exact: true }).fill('12');
+  await page.getByLabel('Set 1 reps in reserve').fill('2');
+  await page.getByRole('button', { name: 'Mark set 1 done' }).click();
+  // Completing set 1 carries its values into set 2 (asynchronously); wait for that rather than racing it with typing.
+  await expect(page.getByLabel('Set 2 load in kg')).toHaveValue('102.5');
+  await expect(page.getByLabel('Set 2 reps', { exact: true })).toHaveValue('12');
+  for (const lang of ['en', 'is'] as const) {
+    if (lang === 'is') await toIcelandic(page);
+    for (const [w, h, scale] of [[360, 800, 125], [390, 844, 100], [360, 800, 100], [844, 390, 125]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(url);
+      await page.addStyleTag({ content: `html { font-size: ${scale}% !important; }` });
+      const at = `${lang} ${w}x${h} @${scale}%`;
+      const rows = page.locator('[role="row"].set-row');
+      await expect(rows).toHaveCount(3);
+      await expect(page.getByLabel(lang === 'en' ? 'Set 2 load in kg' : 'Þyngd í setti 2, í kg')).toHaveValue(lang === 'en' ? '102.5' : '102,5');
+      // Rest is running (set 1 was just completed).
+      const rest = page.getByTestId('rest-controls');
+      await expect(rest.getByTestId('rest-readout')).toBeVisible();
+      await expect(rest.getByTestId('rest-actions').locator('button')).toHaveCount(4);
+      expect(await overlaps(page, '[data-testid="rest-readout"], [data-testid="rest-actions"] button'), at).toEqual([]);
+      const ro = (await rest.getByTestId('rest-readout').locator('.type-readout').boundingBox())!;
+      const readoutText = await rest.getByTestId('rest-readout').locator('.type-readout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
+      expect(readoutText, `${at}: readout fits`).toBe(true);
+      expect(ro.width, at).toBeGreaterThanOrEqual(7.5 * 16 * (scale / 100) - 1);
+      expect(await minTarget(page, '[data-testid="rest-controls"] button'), at).toBeGreaterThanOrEqual(48);
+      expect(await hitFailures(page, '[data-testid="rest-controls"] button'), at).toEqual([]);
+      // Set rows: cells never overlap, no value is clipped, load/reps keep their minimum widths.
+      for (let i = 0; i < 2; i++) {
+        const row = rows.nth(i);
+        await row.scrollIntoViewIfNeeded();
+        expect(await overlaps(page, `[role="row"].set-row >> nth=${i} >> [role="cell"]`), `${at} row ${i + 1}`).toEqual([]);
+      }
+      expect(await clipped(page, '[role="row"].set-row input'), at).toEqual([]);
+      const loadW = (await page.getByLabel(lang === 'en' ? 'Set 1 load in kg' : 'Þyngd í setti 1, í kg').first().boundingBox())!.width;
+      expect(loadW, at).toBeGreaterThanOrEqual(4.5 * 16 * (scale / 100) - 1);
+      expect(await minTarget(page, '[role="row"].set-row input, [role="row"].set-row button'), at).toBeGreaterThanOrEqual(48);
+      // Pointer hits on the rows in portrait (in a 390 px tall landscape view the dock covers most of the list).
+      if (h > w) expect(await hitFailures(page, '[role="row"].set-row input, [role="row"].set-row button'), at).toEqual([]);
+      expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('multi-exercise workout: exactly one current set and one ember ✓ in the whole session; other exercises stay editable and completable; Up next skips finished exercises', async ({ page }) => {
+  await completeOnboarding(page);
+  await useKg(page);
+  await startEmptyWithBench(page);
+  for (const name of ['Barbell back squat', 'Conventional deadlift']) {
+    await page.getByRole('button', { name: 'Add exercise' }).last().click();
+    await page.getByRole('dialog').getByRole('searchbox').fill(name);
+    await page.getByRole('dialog').getByText(name, { exact: true }).first().click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  }
+  const sections = page.locator('[data-exercise-section]');
+  await expect(sections).toHaveCount(3);
+  const current = page.locator('[role="row"][aria-current="step"]');
+  await expect(current).toHaveCount(1);
+  await expect(sections.first().locator('[role="row"][aria-current="step"]')).toHaveCount(1);
+  await expect(page.locator('[data-exercise-section] .ember-fill')).toHaveCount(1);
+  await expect(page.getByText('Current set', { exact: false })).toHaveCount(1);
+  await expect(sections.first().getByTestId('logger-up-next')).toContainText('Barbell back squat');
+  // A set in another exercise is still editable and completable, without becoming "current".
+  const squat = sections.nth(1);
+  await squat.getByLabel('Set 1 load in kg').fill('80');
+  await squat.getByLabel('Set 1 reps', { exact: true }).fill('5');
+  await squat.getByRole('button', { name: 'Mark set 1 done' }).click();
+  await expect(squat.getByRole('button', { name: /Set 1 done/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(current).toHaveCount(1);
+  await expect(sections.first().locator('[role="row"][aria-current="step"]')).toHaveCount(1);
+  await expect(page.locator('[data-exercise-section] .ember-fill')).toHaveCount(1);
+  // Finish every squat set: Up next (from bench) now skips squat and names deadlift.
+  const squatRows = squat.locator('[role="row"].set-row');
+  const n = await squatRows.count();
+  for (let i = 1; i < n; i++) {
+    await squat.getByLabel(`Set ${i + 1} load in kg`).fill('80');
+    await squat.getByLabel(`Set ${i + 1} reps`).fill('5');
+    await squat.getByRole('button', { name: `Mark set ${i + 1} done` }).click();
+    await expect(squat.getByRole('button', { name: new RegExp(`Set ${i + 1} done`) })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(sections.first().getByTestId('logger-up-next')).toContainText('Conventional deadlift');
+  await expect(current).toHaveCount(1);
+});
+
+test('Today: Start is in view on first paint with a six-exercise plan in Icelandic, above the preview and this week', async ({ page }) => {
+  await completeOnboarding(page);
+  await toIcelandic(page);
+  for (const [w, h] of [[360, 640], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    const hero = page.getByTestId('today-hero');
+    await expect(hero.getByTestId('today-exercises').locator('li')).toHaveCount(6);
+    const start = hero.locator('button.ember-fill');
+    await expect(start, `${w}x${h}`).toBeInViewport({ ratio: 1 });
+    const sy = (await start.boundingBox())!.y;
+    expect((await hero.getByTestId('today-exercises').boundingBox())!.y).toBeGreaterThan(sy);
+    expect((await hero.getByTestId('today-week-evidence').boundingBox())!.y).toBeGreaterThan(sy);
+    await expect(hero.getByTestId('today-week-evidence')).toContainText(/Lokið: \d+ af \d+/);
+  }
+});
+
+test('switches and chips are real 48 px targets that pointer hits land on', async ({ page }) => {
+  await completeOnboarding(page);
+  await page.goto('/settings?section=training');
+  await expect(page.getByRole('switch').first()).toBeVisible();
+  expect(await minTarget(page, '[role="switch"]')).toBeGreaterThanOrEqual(48);
+  expect(await hitFailures(page, '[role="switch"]')).toEqual([]);
 });
 
 test('summary: "Workout complete" 40/44, three metrics between rules, a flat record band with the value in primary text (EN/IS, light/dark)', async ({ page }) => {
@@ -195,5 +369,28 @@ test('reduced motion: the summary, logger and Today have no entrance animation o
   expect(parseFloat(await start.evaluate((e) => getComputedStyle(e).transitionDuration))).toBeLessThan(0.01);
   await start.dispatchEvent('pointerdown');
   expect(await start.evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+  // Every entrance class is removed outright under reduced motion (the rule must come after the declarations).
+  const names = await page.evaluate(() => {
+    const out: Record<string, string> = {};
+    for (const c of ['set-pop', 'hero-enter', 'record-reveal', 'rest-ready', 'msg-in']) {
+      const el = document.createElement('div');
+      el.className = c;
+      document.body.appendChild(el);
+      out[c] = getComputedStyle(el).animationName;
+      el.remove();
+    }
+    return out;
+  });
+  expect(names).toEqual({ 'set-pop': 'none', 'hero-enter': 'none', 'record-reveal': 'none', 'rest-ready': 'none', 'msg-in': 'none' });
+  // The real summary entrance (fresh finish): no animation.
+  await useKg(page);
+  await startEmptyWithBench(page);
+  await page.getByLabel('Set 1 load in kg').fill('60');
+  await page.getByLabel('Set 1 reps').fill('8');
+  await page.getByRole('button', { name: 'Mark set 1 done' }).click();
+  await finishWorkout(page);
+  const hero = page.getByTestId('summary-hero');
+  await expect(hero).toBeVisible();
+  expect(await hero.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
   await ctx.close();
 });

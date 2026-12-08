@@ -7535,7 +7535,7 @@ export const CLIENT_IS: { readonly [K in keyof typeof CLIENT_EN]: string } = {
   "today.weekCompleted": "Styrktaræfingar þessa vikuna. Áætlaðar: {{planned}}. Lokið: {{done}}.",
   "today.weekCompletedAria": "Áætlaðar æfingar sem lokið er í þessari viku",
   "today.weekDays": "Dagar þessarar viku",
-  "today.weekSessionsDone": "{{done}} af {{planned}} æfingum lokið",
+  "today.weekSessionsDone": "Lokið: {{done}} af {{planned}}",
   "today.welcome": "Gaman að sjá þig í {{brand}}",
   "today.workouts": "Æfingar",
   "train.blockMeta.one": "{{weeks}} viku tímabil · endurskoðun í viku {{reviewWeek}}",

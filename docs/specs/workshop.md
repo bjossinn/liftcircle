@@ -347,3 +347,23 @@ The result should feel like the same Hard Earned brand, built with a different c
   `aria-current` + spoken "Current set" on the current row whose ✓ is the one ember action, neutral rest strip with a
   40/44 readout, 56 px Finish in the measured dock), Summary (✓ + 40/44 headline, three metrics between rules, a flat
   record band only for detected records, engine next targets as their own ruled list, existing Share/Done).
+
+### Review round 1 (same version)
+
+- **Targets are real boxes.** An `::after` hit extension is positioned from the padding box, so on a control with a 2 px
+  border it came up 4 px short (a 40 px bordered button reached 44 px, not 48). Every bordered control is now a real
+  ≥ 48 px box: Button `sm`, IconButton `sm`, chips, and the switch (a 48 px button that draws its flat track inside).
+  Only borderless segmented choices inside their padded track keep an extension. The logger's illustration toggle is
+  48 px. E2E checks pointer hits with `elementFromPoint` at the edges of a 48 px square, so a neighbour covering part of a
+  target fails too.
+- **Enlarged text.** Set-table columns share rem-based minimum widths between the header and rows (load/time 4.5rem,
+  reps 3.5rem, RIR 3.5rem fixed); the value fields sit in a wrapping group, so RIR moves to a second line before
+  anything is squeezed, and "102,5" never clips. The rest readout keeps 7.5rem; when the controls don't fit beside it
+  they wrap onto their own line under it.
+- **One current set per session.** Only the session's current exercise (the first with a pending set) marks its first
+  pending set as current (rail, `aria-current`, spoken cue, ember ✓). Every other set stays editable and completable.
+  "Up next" names the next exercise after it that still has pending work.
+- **Today order.** Label, name, meta, then Start (in view on first paint at 360×640 with a six-exercise Icelandic plan),
+  then the ruled preview and this week's evidence.
+- **Reduced motion.** The rule that removes the entrances now follows their declarations (equal specificity: the last
+  rule wins), and also covers `.rest-ready`.
