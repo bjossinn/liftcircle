@@ -291,7 +291,9 @@ export default function TodayPage() {
             );
           })}
         </div>
-        <dl className="grid grid-cols-3 mt-4 border-t border-line divide-x divide-line">
+        {/* Auto-fit, not three fixed columns: at 175–200 % text a 3-up row leaves ~85 px a column, and an unbreakable label
+            word ("hreyfingu") overflowed its track and widened the mobile layout viewport (Workshop PR 3, follow-up a). */}
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-3 mt-4 border-t border-line" data-testid="today-week-stats">
           <Mini label={t('today.workouts')} value={String(weekSessions.length)} />
           <Mini label={t('today.activities')} value={String(weekActs.length)} />
           <Mini label={t('today.activeTime')} value={formatMinutes(weekMinutes * 60)} />
@@ -337,9 +339,9 @@ export default function TodayPage() {
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 first:pl-0 pt-3">
-      <dt className="type-support">{label}</dt>
-      <dd className="text-[1.25rem] leading-6 font-semibold tabular">{value}</dd>
+    <div className="pt-3 min-w-0">
+      <dt className="type-support break-words">{label}</dt>
+      <dd className="text-[1.25rem] leading-6 font-semibold tabular break-words">{value}</dd>
     </div>
   );
 }

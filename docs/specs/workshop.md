@@ -446,3 +446,35 @@ The result should feel like the same Hard Earned brand, built with a different c
   to an older message first, then streams six chunks and checks after each that the older message hasn't moved, and that
   the preview really grew.
 
+
+## Implementation notes — PR 3 (v1.0.19)
+
+- **Charts.** `ChartColors` carries the five canonical series (`--c-chart-1..5`) plus status colours (`info`, `warn`,
+  `danger`) as separate fields; `seriesColor(i)` is `series[i]` with no override, so series 2 is `--c-chart-2` with its
+  square marker and `8 4` dash, and the information blue never identifies a series. Bars get `useSeriesFills`: per-chart
+  SVG patterns (series 1 solid, 2 diagonal hatch, 3 dots, 4 cross-hatch, 5 horizontal) with a 1 px surface stroke, and
+  the legend's bar swatches use the same patterns, so all five series are distinguishable without colour. Grid solid
+  (`--c-line`), tooltip flat on `surface-2`, cursor `surface-2`. Values and aggregation untouched.
+- **Progress.** Sections are open (`mt-8 border-t-2 border-line-input`, `SectionTitle variant="heading"`); metric grids
+  are ruled `auto-fit minmax(6.5rem)`; goals, body entries and records are ruled lists with wrapping text. Sections and
+  their availability rules are unchanged; the Sections sheet lists exactly the rendered sections (E2E).
+- **Library/picker/detail.** Ruled lists bleeding to the screen edge (`-mx-4 border-y divide-y`); names 16/24, metadata
+  14/20, both wrap in full; filter chips 48 px with `border-ink` + check when on. Detail: `type-page` title, open
+  sections under rules, load note as a ruled `surface-2` block with an `info` edge. `ExerciseGlyph` untouched.
+- **History/session/templates.** Calendar cells 48 px with 2 px corners; workout mark a dot, activity mark a square.
+  Session detail: one ruled section per exercise, set rows wrap (`basis-[6.5rem]` fields), actions auto-fit.
+- **Nutrition.** `Card` removed from every nutrition screen: padded cards became open sections (`border-t-2
+  border-line-input pt-4`, `data-flat="section"`), list cards became ruled lists (`-mx-4 border-y`, `data-flat="list"`).
+  Chips, inputs and links are 48 px with 2 px corners; accent-soft icon wells and `rounded-xl/2xl` removed; checked
+  items in the ingredient and shopping checklists use `surface-2 + border-ink + check` instead of ember. Two/three/four
+  column grids became `auto-fit` so they reflow at 200 %.
+- **Follow-up (a), cold-load overflow.** Root cause: Today's week stats were `grid-cols-3`; at 175–200 % the third
+  column (~85 px) was narrower than the Icelandic word "hreyfingu" ("Tími í hreyfingu"), whose text overflowed its
+  `dt`. With mobile emulation Chrome widens the layout viewport to contain overflow (`innerWidth` 379 vs visual 360), so
+  every full-width fixed element (tab bar, toasts, header scrim) grew with it. It reproduced when the text scale applied
+  to a fresh load while the web fonts were still loading (a frame-by-frame probe caught the spilled text at that moment
+  and the viewport stayed wide afterwards); the exact interplay with font swap was not pinned down further. Fix: `auto-fit minmax(min(100%,6rem),1fr)` with `break-words` as a last resort. The regression test opens Today
+  in a fresh context, scales while fonts load and asserts `innerWidth` = 360 and no spilled `dt`/`dd`.
+- **Follow-up (b).** `src/app/tabLabels.ts` holds the soft-hyphenated labels per language and translation key; an entry
+  is used only while its text (minus U+00AD) equals the current translation.
+- **Follow-up (c).** The composer test clicks "Remove photo 1", expects the preview and button gone, re-attaches, then sends.

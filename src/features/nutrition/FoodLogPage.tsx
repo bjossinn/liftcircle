@@ -237,7 +237,7 @@ function QuickProtein({ onLog, pending, onOther }: { onLog: LogFn; pending: bool
   return (
     <section aria-labelledby="quick-protein-title" className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
       <div>
-        <h2 id="quick-protein-title" className="text-sm font-semibold">
+        <h2 id="quick-protein-title" className="type-section">
           {t('foodLog.quickProtein.title')}
         </h2>
         <p className="type-support text-muted mt-0.5">{t('foodLog.quickProtein.help')}</p>
