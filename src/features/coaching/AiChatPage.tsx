@@ -201,6 +201,10 @@ function ChatShell({ children, menu }: { children: ReactNode; menu?: ReactNode }
     // Embedded: the page reserves the tab bar's (measured) height below the sticky composer, so at full scroll the composer
     // rests above the tab bar instead of being pulled up over the end of the conversation (its height grows with text size).
     <div className={cx('flex flex-col min-h-dvh', embedded && 'pb-[var(--chrome-tabbar)]')}>
+      {/* This route owns the top inset (Shell renders no status-bar scrim here). When the short header scrolls away, a
+          fixed, background-only scrim keeps the conversation out from under the notch / translucent status bar. It adds
+          no layout inset: the header's own `pt-safe` is still the only spacing. */}
+      {short && <div aria-hidden data-testid="ai-top-scrim" className="fixed top-0 inset-x-0 z-50 pt-safe bg-bg pointer-events-none" />}
       <header className={cx(short ? 'relative' : 'sticky top-0', 'z-30 bg-bg border-b border-line pt-safe')} data-testid="ai-header">
         <div className={cx('mx-auto max-w-2xl flex items-center gap-1 min-h-14 py-1', embedded ? 'pl-4 pr-2' : 'px-2')}>
           {!embedded && <BackButton />}

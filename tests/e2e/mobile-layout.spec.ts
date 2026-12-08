@@ -183,7 +183,6 @@ test('tab bar: 12 px labels, 56 px targets; four tabs and a five-tab Icelandic b
   // The feed is a build-time flag (off here): lay out the five-tab bar with the same classes and the longest label.
   await nav.evaluate((n) => {
     const ul = n.querySelector('ul')!;
-    ul.classList.replace('grid-cols-4', 'grid-cols-5');
     const li = ul.lastElementChild!.cloneNode(true) as HTMLElement;
     const a = li.querySelector('a')!;
     a.setAttribute('href', '/feed');

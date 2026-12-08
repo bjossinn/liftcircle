@@ -1,6 +1,7 @@
 /**
  * Harness: a scripted training assistant. History is seeded by main.tsx (older messages plus one of each action card);
- * sends stream two phases and a short reply. `?slow=1` keeps a reply running until Stop; `?fail=1` makes sends fail.
+ * sends stream two phases and a short reply. `?slow=1` keeps a reply running (and streaming on
+ * demand, window.harnessStream) until Stop; `?fail=1` makes sends fail.
  */
 import { AiError, type AiChatMessage, type SendResult, type StreamHandlers } from '../../../src/backend/ai';
 import type { AiSettings } from '../../../src/backend/coachingContract';
@@ -36,6 +37,9 @@ async function run(input: { id: string; text: string }, handlers: StreamHandlers
   await wait(250, signal);
   handlers.onPhase?.('writing');
   handlers.onText?.('Got it');
+  // Slow mode: the reply keeps streaming whenever the test calls window.harnessStream(text) (so chunks can arrive at a
+  // chosen moment, e.g. after scrolling back to older messages), and only ends with Stop.
+  (window as unknown as { harnessStream?: (t: string) => void }).harnessStream = (t: string) => handlers.onText?.(t);
   await wait(q.get('slow') === '1' ? 600_000 : 400, signal);
   const r = reply(input.text);
   harness.history.push({ id: input.id, role: 'user', content: input.text, createdAt: new Date().toISOString(), status: 'sent', proposalId: null, grounding: [] }, r.reply);

@@ -5,6 +5,12 @@ Supabase project **LiftCircle** (display name, unchanged: renaming it is an owne
 
 ## 8 Dec 2026: Workshop PR 2 — Coach conversation and actionable proposals — v1.0.18
 
+**Review round 1 (still 1.0.18):** the short-viewport Coach header no longer takes the status-bar protection with it
+(a fixed, background-only safe-area scrim; no second inset); the human-coach composer reflows like the AI one (field on
+its own line at large text); tab labels follow text size with no cap (0.75rem → 24 px at 200 %), wrap only between
+words, and tabs borrow width from short labels (only the five-tab Icelandic bar at 200 % breaks long words, at marked
+compound points); the streaming test now streams after the scroll-back. See the spec's "PR 2 review round 1".
+
 Workshop styling for the Coach tab (docs/specs/workshop.md "PR 2"; notes at the end of the spec). Presentation and
 layout only: consent, transport/streaming, prompts, Edge Functions, action resolvers, Apply/Undo, drafts and pending
 messages are unchanged.
@@ -15,7 +21,7 @@ messages are unchanged.
 - Fixes found by the new real-browser tests: the sticky composer covered the end of the conversation by the tab bar's
   height (the embedded chat now reserves it); at large text the field takes its own row, the header scrolls away on short
   viewports (`useShortViewport`, shared with the logger's compact dock), and Segmented (`wrap`), Toggle, Button, Notice,
-  the tab bar (labels capped at 18 px), consent and settings no longer overflow 360 px at 200 %.
+  the tab bar, consent and settings no longer overflow 360 px at 200 %.
 - P3 from PR 1 review: sheet titles wrap between words ("Stillingar hvíldartíma" at 200 %), asserted in E2E.
 - No new i18n keys.
 - Tests: `tests/e2e/workshop-coach.spec.ts` runs against a coach harness (`tests/harness`, port 4176): the real app with

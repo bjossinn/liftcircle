@@ -414,8 +414,8 @@ The result should feel like the same Hard Earned brand, built with a different c
   keeps its left/right layout with flat 2 px blocks, a 2 px field and a 48 px remove-photo target.
 - **Primitives touched for reflow:** `Segmented wrap` (48 px options with a 5.5rem basis that wrap; used by coach style,
   recipe meal and meal-plan conflict choices), `Toggle` (text basis 10rem, the switch wraps under it), `Button` and
-  `Notice` (`overflow-wrap: anywhere` so a single long Icelandic word can't overflow), the tab bar (cells shrink, labels
-  capped at 18 px so whole words fit at 200 %).
+  `Notice` (`overflow-wrap: anywhere` so a single long Icelandic word can't overflow), the tab bar (see review round 1
+  below).
 - **E2E harness** (`tests/harness`): a second Vite build that aliases `@/backend/ai`, `@/backend/coaching`,
   `@/state/app` (signed-in view of the real provider), `@/sync/engine` and the PWA register to scripted fakes, and seeds a
   plan, today's workout, nutrition targets and a conversation with all four action cards (`/coach?seed=1`; `&slow=1`,
@@ -423,3 +423,26 @@ The result should feel like the same Hard Earned brand, built with a different c
   while a reply streams, Send/Stop above a simulated keyboard, Apply/Undo for workout/week/meal, sheet transitions and
   focus return, 175/200 % reflow including 360×640, failed messages and consent/settings. Hit tests take the sticky
   header/composer/tab bar into account (`hitFailures(..., chrome)`).
+
+### PR 2 review round 1 (still v1.0.18)
+- **Status bar on the short Coach screen (P2-1).** `/coach` and `/coaching/ai` own the top inset, so Shell renders no
+  status-bar scrim there. When the header is non-sticky (short viewport) ChatShell renders its own fixed, background-only
+  scrim (`pt-safe`, opaque `bg`, `pointer-events: none`, `data-testid="ai-top-scrim"`) — no second layout inset. E2E: a
+  simulated 44 px inset at 360×640/200 %, header content starts at 44 px once, the scrim covers y 0–44 after scrolling
+  while transcript items pass under it, and a tall screen keeps the sticky header without a scrim.
+- **Human-coach composer (P2-2).** The thread's photo/field/Send row is an `@container` that wraps: below 17rem the field
+  takes a full line and photo and Send sit below it (Send at the end), with the one-line placeholder. The harness gains a
+  working human thread (relationship `rel-1`, in-memory messages, `sendMessage`/`uploadMessageMedia`; the thread route
+  uses its own signed-in account database so the real draft → outbox path runs). E2E at 360×640/200 % (EN/IS): full-width
+  field, readable measure, attach a photo (48 px remove), Send, the message joins the thread.
+- **Tab labels (P2-3).** No cap: labels are 0.75rem (24 px at 200 %), `leading-4`, and wrap only between words. Tabs are
+  `flex: 1 1 0` with `min-width: auto`, so they are equal when everything fits and a tab is never narrower than its
+  longest word (short labels lend width; the four-tab Icelandic bar keeps every word whole at 200 %). Only if even that
+  can't fit (`data-tight`: the five-tab Icelandic bar at 200 % on 360 px) do long words break, and then only at marked
+  compound/syllable points (soft hyphens, `TAB_BREAKS`). `overflow-x: clip` on the bar stops a frame of overflow while
+  the web font loads from widening the page. The bar's measured height (`--chrome-tabbar`) follows the wrapped labels.
+  E2E: Icelandic at 100 % and 200 %, four and five tabs (the harness can turn the Feed flag on per device).
+- **Streaming test (P3).** In `&slow=1` the fake reply streams on demand (`window.harnessStream`); the test scrolls back
+  to an older message first, then streams six chunks and checks after each that the older message hasn't moved, and that
+  the preview really grew.
+

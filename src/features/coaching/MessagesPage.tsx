@@ -328,27 +328,31 @@ export default function MessagesPage() {
               {sendError}
             </p>
           )}
-          <div className="flex items-end gap-1.5 pb-2">
-            <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void addFiles(e.target.files)} />
-            <IconButton label={t('coaching.messages.add_photos')} className="border-2 border-line-input" onClick={() => fileRef.current?.click()} disabled={photos.length + preparing >= MAX_PHOTOS}>
-              <ImagePlus className="size-5" />
-            </IconButton>
-            <label className="flex-1 min-w-0">
-              <span className="sr-only">{t('coaching.messages.message_x', { name: other?.name ?? '' })}</span>
-              <textarea
-                value={body}
-                readOnly={!draft.ready}
-                onChange={(e) => setBody(e.target.value)}
-                onKeyDown={onKeyDown}
-                maxLength={MESSAGE_MAX}
-                rows={1}
-                placeholder={online ? t('coaching.messages.message') : t('coaching.messages.message_sends_when_youre_back_online')}
-                className="w-full min-h-12 max-h-40 resize-none rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-faint focus:border-ink transition-[border-color] duration-[120ms] [field-sizing:content]"
-              />
-            </label>
-            <IconButton label={t('coaching.messages.send_message')} type="submit" className={(!body.trim() && photos.length === 0) || preparing > 0 ? 'border-2 border-line-input' : 'ember-fill'} disabled={(!body.trim() && photos.length === 0) || preparing > 0}>
-              <Send className="size-5" />
-            </IconButton>
+          {/* Same reflow as the AI composer: when the row is narrow (large text on a small phone) the field takes a full
+              line of its own and the photo and Send buttons sit on the line below, so typing never gets squeezed. */}
+          <div className="@container">
+            <div className="flex flex-wrap items-end gap-1.5 pb-2" data-testid="thread-composer-row">
+              <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void addFiles(e.target.files)} />
+              <IconButton label={t('coaching.messages.add_photos')} className="border-2 border-line-input" onClick={() => fileRef.current?.click()} disabled={photos.length + preparing >= MAX_PHOTOS}>
+                <ImagePlus className="size-5" />
+              </IconButton>
+              <label className="flex-1 min-w-0 @max-[17rem]:order-first @max-[17rem]:basis-full">
+                <span className="sr-only">{t('coaching.messages.message_x', { name: other?.name ?? '' })}</span>
+                <textarea
+                  value={body}
+                  readOnly={!draft.ready}
+                  onChange={(e) => setBody(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  maxLength={MESSAGE_MAX}
+                  rows={1}
+                  placeholder={online ? t('coaching.messages.message') : t('coaching.messages.message_sends_when_youre_back_online')}
+                  className="w-full min-h-12 max-h-40 resize-none rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-faint focus:border-ink transition-[border-color] duration-[120ms] [field-sizing:content] placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
+                />
+              </label>
+              <IconButton label={t('coaching.messages.send_message')} type="submit" className={cx('@max-[17rem]:ml-auto', (!body.trim() && photos.length === 0) || preparing > 0 ? 'border-2 border-line-input' : 'ember-fill')} disabled={(!body.trim() && photos.length === 0) || preparing > 0}>
+                <Send className="size-5" />
+              </IconButton>
+            </div>
           </div>
           {body.length > MESSAGE_MAX - 200 && <p className="text-xs text-muted pb-1 text-right">{body.length}/{MESSAGE_MAX}</p>}
         </form>

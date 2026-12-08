@@ -5,7 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
  *
  * Top: the notch / status-bar inset (env(safe-area-inset-top)) is applied exactly once. Routes listed in
  * TOP_INSET_OWNERS render their own sticky header with `pt-safe`, so Shell renders neither its spacer nor its status-bar
- * scrim there. Every other route gets Shell's spacer (initial position) plus a fixed scrim over the inset (scrolled
+ * scrim there (a header that can scroll away, like the short-viewport Coach header, renders its own background-only
+ * scrim). Every other route gets Shell's spacer (initial position) plus a fixed scrim over the inset (scrolled
  * position); their sticky regions stick below it with `top-safe` (styles.css).
  *
  * Bottom: fixed bars measure themselves (useChromeHeight) into CSS variables on <html>, and everything that has to clear
