@@ -30,6 +30,10 @@ recipe exclusions/substitutions and meal-plan swaps, the data layer and Edge Fun
   sideways-scrolling row (library tabs, history filter, progress range/metrics, nutrition). Food Log's ways-to-log tabs
   wrap; the storage banner's dismiss button lost its negative margin (it widened the page at 200 %); Progress's range
   bar and the recipe's action stack are sticky only on tall viewports (`useShortViewport`).
+  The shared `Page` header wraps (title basis 9rem) so a long title moves to its own line at 200 % instead of breaking
+  mid-word; the recipe action stack is opaque while sticky.
+- Known, pre-existing, left for PR 4 (outside this PR's files): at 200 % the local-storage health banner keeps its icon
+  and 48 px dismiss beside the text, so the message wraps into a narrow column and fills a 360×640 screen until dismissed.
 - No new i18n keys.
 - Tests: `tests/e2e/workshop-library.spec.ts` (main app, history seeded by a generated Strong CSV) and
   `tests/e2e/workshop-nutrition.spec.ts` (coach harness `?seed=1`). Obsolete appearance assertions (13 px clamped

@@ -386,7 +386,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
 
       {/* Sticky above the tab bar only when there's room: at large text on a short screen the three actions would
           cover most of the recipe (Workshop PR 3), so they sit at the end of the page instead. */}
-      <div className={cx('flex flex-col gap-2 mt-4', !shortViewport && 'sticky bottom-[calc(var(--chrome-bottom)+0.75rem)]')} data-testid="recipe-actions">
+      <div className={cx('flex flex-col gap-2 mt-4', !shortViewport && 'sticky bottom-[calc(var(--chrome-bottom)+0.75rem)] -mx-4 px-4 pt-2 bg-bg')} data-testid="recipe-actions">
         <Button variant="primary" size="lg" block icon={<NotebookPen className="size-5" />} onClick={() => setLogOpen(true)}>
           {t('nutrition.recipe.log_this_meal')}
         </Button>

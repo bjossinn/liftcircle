@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { completeOnboarding } from './helpers';
-import { hitFailures, minTarget, noSideScroll, outsideViewport, toIcelandic, useTheme } from './workshop-helpers';
+import { brokenWords, hitFailures, minTarget, noSideScroll, outsideViewport, toIcelandic, useTheme } from './workshop-helpers';
 
 /**
  * Workshop PR 3 (1.0.19, docs/specs/workshop.md "PR 3"): library, history, progress and nutrition in a real browser.
@@ -98,6 +98,8 @@ test('exercise library and detail: ruled list, wrapping rows, a clear detail hie
       if (pct !== 100) await scaleText(page, pct);
       const at = `library ${lang}/${theme} @${pct}%`;
       await sweep(page, at, 'main a[href^="/train/exercises/"], main [aria-pressed], main input:not([type="file"])');
+      // The page title moves to its own line rather than breaking mid-word ("Æfingar" beside back and + at 200 %).
+      expect(await brokenWords(page.locator('main h1').first()), at).toEqual([]);
       // Names and metadata wrap in full: nothing truncated or clamped.
       const cut = await list.locator('[data-testid="exercise-row-name"], [data-testid="exercise-row-meta"]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).webkitLineClamp !== 'none').length);
       expect(cut, at).toBe(0);

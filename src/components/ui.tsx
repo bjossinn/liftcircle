@@ -572,9 +572,11 @@ export function Page({ title, back, actions, children, className }: { title?: Re
   return (
     <div className={clsx('mx-auto w-full max-w-2xl px-4 pb-6', className)}>
       {(title || actions || back) && (
-        <header className="flex items-center gap-2 pt-3 pb-2 min-h-14">
+        // Wraps at large text (Workshop PR 3): the title keeps a 9rem basis, so beside a 48 px back button and header
+        // actions it moves to its own line instead of breaking mid-word ("Æf/ing/ar" at 200 %).
+        <header className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 pb-2 min-h-14">
           {back}
-          {title && <h1 className="type-page flex-1 min-w-0 break-words">{title}</h1>}
+          {title && <h1 className="type-page flex-1 basis-[9rem] min-w-0 break-words">{title}</h1>}
           {actions && <div className="flex items-center gap-1 ml-auto">{actions}</div>}
         </header>
       )}

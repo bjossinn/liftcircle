@@ -481,6 +481,11 @@ The result should feel like the same Hard Earned brand, built with a different c
   label; the storage health banner's dismiss button no longer has `-mr-2` (it pushed past the edge at 200 % and widened
   the layout viewport); Progress's range bar and the recipe action stack are sticky only when `useShortViewport()` is
   false, so at 175–200 % on 360×640 they don't cover the content.
+- **Page header.** `Page`'s header wraps (`flex-wrap`, title `flex-1 basis-[9rem]`): one row at 100 %, the title on its
+  own line at large text rather than broken mid-word (asserted with `brokenWords` on the library title at 175/200 %).
+- **Known, left for PR 4.** The local-storage health banner (`src/pwa/HealthBanner.tsx`, not a PR 3 file) keeps its
+  icon and 48 px dismiss beside the text at 200 %, so the message wraps into a ~136 px column and fills a 360×640 screen
+  until dismissed. Only its dismiss button's overflow (`-mr-2`) is fixed here.
 - **Follow-up (b).** `src/app/tabLabels.ts` holds the soft-hyphenated labels per language and translation key; an entry
   is used only while its text (minus U+00AD) equals the current translation.
 - **Follow-up (c).** The composer test clicks "Remove photo 1", expects the preview and button gone, re-attaches, then sends.
