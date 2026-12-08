@@ -377,7 +377,7 @@ describe('Coach chat as an ordinary conversation (v1.0.12)', () => {
     // No second chip row in the composer: check-in review and suggested questions are in the "+" sheet.
     expect(within(composer()).queryByText('Check-in review')).toBeNull();
     const plus = within(composer()).getByRole('button', { name: 'Suggested questions' });
-    expect(plus.className).toContain('size-11');
+    expect(plus.className).toContain('size-12'); // Workshop: 48 px icon targets
     fireEvent.click(plus);
     const sheet = await waitFor(() => {
       const d = [...document.querySelectorAll('dialog[open]')].find((x) => x.textContent?.includes('Check-in review'));

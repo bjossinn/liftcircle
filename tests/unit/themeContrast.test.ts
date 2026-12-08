@@ -28,6 +28,15 @@ function block(selectorStart: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/--c-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 }
 const THEMES = { dark: block(":root,\n[data-theme='dark']"), light: block("[data-theme='light'] {") };
+/** The canonical --he-* tokens of one theme block (Workshop adapter, 1.0.17). */
+function heBlock(theme: 'dark' | 'light'): Record<string, string> {
+  const sel = theme === 'dark' ? ":root,\n[data-theme='dark']" : "[data-theme='light'] {";
+  const i = css.indexOf(sel);
+  const body = css.slice(css.indexOf('{', i) + 1, css.indexOf('\n}', i));
+  return Object.fromEntries([...body.matchAll(/--he-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+}
+/** Kit role (contrast-matrix.json) → canonical token name where they differ. */
+const HE_NAME: Record<string, string> = { text_secondary: 'text-secondary', text_muted: 'text-muted', border_subtle: 'border-subtle', border_control: 'border-control', accent_hover: 'accent-hover', accent_pressed: 'accent-pressed', on_accent: 'on-accent', accent_ink: 'accent-ink', selected_surface: 'selected-surface', disabled_surface: 'disabled-surface', disabled_text: 'disabled-text', danger_fill: 'danger-fill', danger_hover: 'danger-hover', danger_pressed: 'danger-pressed', on_danger: 'on-danger', chart_1: 'chart-1', chart_2: 'chart-2', chart_3: 'chart-3', chart_4: 'chart-4', chart_5: 'chart-5' };
 
 /** App token → kit role. */
 const KIT_ROLE: Record<string, string> = {
@@ -148,25 +157,25 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
     for (const s of [1, 2, 3, 4, 5]) expect(ratio(c(`chart-${s}`), c(bg)), `chart-${s}`).toBeGreaterThanOrEqual(3);
   });
 
-  // Selective tints (design refresh, 1.0.14): corner washes over a card. Text must still pass where the wash is
-  // strongest (its first colour stop), composited over the card surface.
-  it.each(['tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak'])('%s: a restrained wash; text and accent text over its strongest point ≥ 4.5:1', (tint) => {
-    const value = t[tint];
-    expect(value, tint).toMatch(/^radial-gradient\(/);
-    const stops = [...value.matchAll(/rgba\([^)]+\)/g)].map((m) => parse(m[0]));
-    expect(stops.length, tint).toBeGreaterThanOrEqual(2);
-    expect(stops.at(-1)![3], `${tint} fades out`).toBe(0);
-    expect(stops[0][3], `${tint} stays restrained`).toBeLessThanOrEqual(0.22);
-    const strongest = over(stops[0], c('surface'));
-    for (const fg of ['text', 'muted', 'accent', 'celebrate', 'success']) expect(ratio(c(fg), strongest), `${fg} on ${tint}`).toBeGreaterThanOrEqual(4.5);
+  // Workshop (1.0.17, docs/specs/workshop.md §2): no decorative washes or surface shadows; status/supporting "soft"
+  // fills are opaque (the raised surface), with semantic colour on the icon, label or edge.
+  it('no tints or shadows; every soft fill is an opaque surface', () => {
+    for (const role of ['tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak', 'card-shadow', 'hero-shadow']) expect(t[role], role).toBe('none');
+    for (const soft of ['danger-soft', 'warn-soft', 'success-soft', 'accent-2-soft', 'celebrate-soft', 'streak-soft']) expect(t[soft], soft).toBe(t['surface-2']);
+    expect(t['surface-3'], 'surface-3 is the raised surface').toBe(t['surface-2']);
   });
 
-  // Logger next-set row (design refresh 2, 1.0.15): accent-soft at 60 % over the card or page. The set label, values
-  // (muted on completed rows too), warm-up/drop labels and the accent ✓ outline must still read.
-  it.each(['bg', 'surface'])('next-set row wash over %s: text, muted, warn, info and accent ≥ 4.5:1', (bg) => {
-    const soft = c('accent-soft');
-    const wash = over([soft[0], soft[1], soft[2], 0.6], c(bg));
-    for (const fg of ['text', 'muted', 'warn', 'info', 'accent']) expect(ratio(c(fg), wash), fg).toBeGreaterThanOrEqual(4.5);
+  it('canonical --he-* tokens equal the kit and their app aliases', () => {
+    const he = heBlock(theme);
+    for (const [app, kit] of Object.entries(KIT_ROLE)) expect(he[HE_NAME[kit] ?? kit], kit).toBe(t[app]);
+    expect(he['primary-border']).toBe('#17191b');
+  });
+
+  it('the modal scrim is charcoal at 60 %', () => expect(t.backdrop).toBe('rgba(23, 25, 27, 0.6)'));
+
+  // The logger's current set: a 2 px accent-ink rail on the page/surface must read as a required state graphic.
+  it.each(['bg', 'surface'])('current-set rail (accent ink) on %s ≥ 3:1', (bg) => {
+    expect(ratio(c('accent'), c(bg))).toBeGreaterThanOrEqual(3);
   });
 
   it('the 2 px charcoal outline separates the ember fill from its surroundings ≥ 3:1', () => {

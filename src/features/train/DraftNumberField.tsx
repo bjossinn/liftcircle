@@ -152,7 +152,9 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
       aria-invalid={!!error || undefined}
       title={error ?? undefined}
       className={clsx(
-        'w-full min-h-11 rounded-xl bg-field border border-line-input px-3 text-[16px] text-ink placeholder:text-faint focus:border-accent aria-[invalid=true]:border-danger tabular text-center',
+        // Workshop field: opaque field surface, 2 px functional border, 2 px corners, 48 px tall. Callers may add a type
+        // role (.type-set-value) for the logger's 20/24 values.
+        'w-full min-h-12 rounded-sm bg-field border-2 border-line-input px-2 text-[1rem] text-ink placeholder:text-faint focus:border-ink aria-[invalid=true]:border-danger tabular text-center',
         props.inputClassName,
       )}
       value={text}
@@ -195,7 +197,7 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
       <div className={props.className}>
         {input}
         {localError && (
-          <p role="alert" className="text-[11px] leading-tight text-danger mt-0.5">
+          <p role="alert" className="text-[0.75rem] leading-4 text-danger mt-0.5">
             {localError}
           </p>
         )}

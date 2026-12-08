@@ -393,20 +393,22 @@ export default function SessionPage() {
   };
   const appliedLines = applied ? adjustRecordLines(applied) : [];
   const withSetsLeft = session.exercises.filter((e) => e.sets.some((x) => !x.completed && x.type !== 'warmup'));
+  // The exercise being worked on (its first pending set is the current set); it names the one after it ("Up next").
+  const currentIdx = session.exercises.findIndex((e) => e.sets.some((x) => !x.completed));
 
   return (
     <DraftRegistryContext.Provider value={registry}>
     {/* Bottom padding clears the workout dock (Finish + rest timer), which measures itself (src/lib/chrome.ts). */}
     <div className="min-h-dvh pb-[calc(var(--chrome-bottom)+1.5rem)]">
       {/* Header: minimise · name and time · ⋮ (pause/resume, rename and cheers are in the options sheet; Finish is in the dock). */}
-      <header className="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line pt-safe">
+      <header className="sticky top-0 z-30 bg-bg border-b border-line pt-safe">
         <div className="mx-auto max-w-2xl flex items-center gap-1 px-2 min-h-14">
           <IconButton label={t('workout.minimise')} onClick={() => (registry.flushAll(), nav('/train'))}>
             <ChevronDown className="size-6" />
           </IconButton>
           <div className="flex-1 min-w-0 px-1" data-testid="workout-title">
-            <div className="font-semibold truncate">{workoutDisplayName(session)}</div>
-            <div className="text-xs text-muted tabular">
+            <div className="text-[1rem] leading-6 font-semibold truncate">{workoutDisplayName(session)}</div>
+            <div className="text-[0.75rem] leading-4 text-muted tabular">
               {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
             </div>
           </div>
@@ -417,9 +419,9 @@ export default function SessionPage() {
       </header>
       <ShellBannerSlot />
 
-      <div ref={listRef} className="mx-auto max-w-2xl px-3 pt-3 space-y-3">
+      <div ref={listRef} className="mx-auto max-w-2xl px-4 pt-3 space-y-4">
         {saveError && (
-          <div role="alert" className="rounded-xl bg-danger-soft border border-danger/30 px-4 py-3 text-sm flex items-center gap-3">
+          <div role="alert" className="rounded-sm bg-surface-2 border-l-[3px] border-danger px-4 py-3 text-sm flex items-center gap-3">
             <AlertTriangle className="size-4 text-danger shrink-0" aria-hidden />
             <span className="flex-1">{t('workout.saveErrorNotice')}</span>
             <Button size="sm" onClick={saveError.retry}>
@@ -428,7 +430,7 @@ export default function SessionPage() {
           </div>
         )}
         {paused && (
-          <div className="rounded-xl bg-warn-soft border border-warn/30 px-4 py-3 text-sm flex items-center gap-3">
+          <div className="rounded-sm bg-surface-2 border-l-[3px] border-warn px-4 py-3 text-sm flex items-center gap-3">
             <Pause className="size-4 text-warn" aria-hidden />
             <span className="flex-1">{t('workout.pausedNotice')}</span>
             <Button size="sm" onClick={() => void update((s) => ops.resumeSession(s, Date.now()))}>
@@ -437,8 +439,8 @@ export default function SessionPage() {
           </div>
         )}
         {applied && (
-          <div role="status" className="rounded-xl bg-accent-soft border border-accent/40 px-4 py-3 text-sm flex items-center gap-3">
-            <Bot className="size-4 text-accent shrink-0" aria-hidden />
+          <div role="status" className="rounded-sm bg-surface-2 border-l-[3px] border-line-input px-4 py-3 text-sm flex items-center gap-3">
+            <Bot className="size-4 text-muted shrink-0" aria-hidden />
             <span className="flex-1">
               {appliedLines.length ? t('workout.adjustmentBannerWithChanges', { changes: appliedLines.join(', ') }) : t('workout.adjustmentBanner')}
             </span>
@@ -459,6 +461,7 @@ export default function SessionPage() {
         {session.exercises.map((se, i) => (
           <ExerciseBlock
             key={se.id}
+            upNext={i === currentIdx && session.exercises[i + 1] ? (get(session.exercises[i + 1].exerciseId) ? exerciseDisplayName(get(session.exercises[i + 1].exerciseId)!) : t('workout.exerciseFallback')) : undefined}
             se={se}
             ex={get(se.exerciseId)}
             index={i}
@@ -643,6 +646,7 @@ function LoggerFallback({ children }: { children: React.ReactNode }) {
 type FieldErrors = Partial<Record<SetField, string>>;
 
 function ExerciseBlock(props: {
+  upNext?: string;
   se: SessionExercise;
   ex: Exercise | undefined;
   index: number;
@@ -695,13 +699,14 @@ function ExerciseBlock(props: {
   };
 
   return (
-    <section ref={sectionRef} aria-labelledby={`ex-${se.id}`} className={clsx('rounded-2xl bg-surface border border-line', props.prevInSuperset && '-mt-1 rounded-t-md border-t-0', props.nextInSuperset && 'rounded-b-md')}>
+    // Workshop: an open section (no card, no shadow); exercises are separated by a 2 px rule, supersets by a 1 px one.
+    <section ref={sectionRef} aria-labelledby={`ex-${se.id}`} data-exercise-section className={clsx('-mx-4 pb-1', props.prevInSuperset ? 'border-t border-dashed border-line-input -mt-3' : 'border-t-2 border-line-input')}>
       <div className="flex items-start gap-2 px-4 pt-3">
         {ex &&
           (hasIllustration(ex) ? (
             <button
               type="button"
-              className="pressable mt-0.5 flex shrink-0 rounded-xl"
+              className="pressable mt-0.5 flex shrink-0 rounded-sm"
               aria-expanded={showVisual}
               aria-controls={`vis-${se.id}`}
               aria-label={t(showVisual ? 'exercise.visual.hide' : 'exercise.visual.show', { exercise: exerciseDisplayName(ex) })}
@@ -716,6 +721,7 @@ function ExerciseBlock(props: {
             </span>
           ))}
         <div className="flex-1 min-w-0">
+          <p className="text-[0.875rem] leading-5 text-muted tabular">{t('workout.exercisePosition', { index: props.index + 1, count: props.count })}</p>
           <div className="flex items-center gap-2 flex-wrap">
             {se.supersetGroup && (props.nextInSuperset || props.prevInSuperset) && (
               <Badge tone="info">
@@ -728,24 +734,24 @@ function ExerciseBlock(props: {
               </Badge>
             )}
           </div>
-          <h2 id={`ex-${se.id}`} className="text-[18px] font-semibold leading-6 mt-0.5 break-words">
+          <h2 id={`ex-${se.id}`} className="type-section break-words">
             {ex ? (
               // A ≥ 44 px target for the name (the illustration thumbnail and ⋮ stay separate controls).
-              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-11 min-w-11 hover:underline" data-testid="logger-exercise-name">
+              <Link to={`/train/exercises/${ex.id}`} className="inline-flex items-center min-h-12 min-w-12 hover:underline" data-testid="logger-exercise-name">
                 {exerciseDisplayName(ex)}
               </Link>
             ) : (
               t('workout.unknownExercise')
             )}
           </h2>
-          <p className="text-xs text-muted mt-0.5">
+          <p className="text-[0.875rem] leading-5 text-muted">
             {rx
               ? timedRx
                 ? t('workout.prescriptionTimed', { sets: rx.sets, seconds: rx.durationSec ?? 0, rest: formatDuration(rx.restSec) })
                 : t('workout.prescriptionReps', { sets: rx.sets, reps: rx.repMin === rx.repMax ? rx.repMin : `${rx.repMin}–${rx.repMax}`, rir: rx.targetRir, rest: formatDuration(rx.restSec) })
               : t('workout.freeLogging')}
           </p>
-          {note && <p className="text-xs text-faint mt-0.5">{note}</p>}
+          {note && <p className="text-[0.75rem] leading-4 text-faint mt-0.5">{note}</p>}
         </div>
         <IconButton label={t('workout.exerciseOptions', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} onClick={() => setMenu(true)}>
           <MoreHorizontal className="size-5" />
@@ -759,7 +765,7 @@ function ExerciseBlock(props: {
       )}
 
       {lastWorking.length > 0 && ex && (
-        <p className="px-4 mt-1 text-xs text-muted">{t('workout.lastTime', { sets: lastWorking.map((st) => compactSet(st, ex, unit)).join(', ') })}</p>
+        <p className="px-4 mt-1 text-[0.875rem] leading-5 text-muted">{t('workout.lastTime', { sets: lastWorking.map((st) => compactSet(st, ex, unit)).join(', ') })}</p>
       )}
       {suggestion && ex && suggestion.action !== 'hold' && (
         <ProgressionCard
@@ -777,9 +783,10 @@ function ExerciseBlock(props: {
         />
       )}
 
-      <div role="table" aria-label={t('workout.setsFor', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} className="px-2 pt-2 pb-1">
-        <div role="row" className="flex items-center gap-1.5 px-1 text-[11px] uppercase tracking-wide text-faint">
-          <span role="columnheader" className="w-11 text-center">{t('workout.set')}</span>
+      {/* A ruled set table: header labels in sentence case, one row per set, rules between rows. */}
+      <div role="table" aria-label={t('workout.setsFor', { exercise: (ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')) })} className="mt-3 border-t border-line">
+        <div role="row" className="flex items-center gap-2 pl-4 pr-4 min-h-9 text-[0.75rem] leading-4 font-medium text-muted border-b border-line">
+          <span role="columnheader" className="w-10 text-left">{t('workout.set')}</span>
           {showLoad && (
             <span role="columnheader" className="flex-1 text-center">
               {ex?.tracking === 'assisted' ? t('workout.assistanceUnit', { unit }) : ex?.tracking === 'bodyweight_plus' ? `+${unit}` : unit}
@@ -792,7 +799,7 @@ function ExerciseBlock(props: {
             <span role="columnheader" className="flex-1 text-center">{ex?.unilateral ? t('workout.repsPerSide') : t('workout.reps')}</span>
           )}
           {settings.workout.showRir && ex?.tracking !== 'duration' && <span role="columnheader" className="w-14 text-center">{t('workout.rir')}</span>}
-          <span role="columnheader" className="w-12 text-center">
+          <span role="columnheader" className="w-12 shrink-0 text-center">
             <span className="sr-only">{t('workout.done')}</span>
             <Check className="size-4 inline" aria-hidden />
           </span>
@@ -822,7 +829,7 @@ function ExerciseBlock(props: {
           );
         })}
       </div>
-      <div className="flex items-center gap-1 px-3 pb-3 pt-1">
+      <div className="flex items-center gap-1 px-2 pb-2 pt-1">
         <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => void update((s) => ops.addSet(s, se.id, ex?.tracking === 'duration' || ex?.tracking === 'distance_time' ? 'timed' : 'normal'))}>
           {t('workout.addSet')}
         </Button>
@@ -831,7 +838,7 @@ function ExerciseBlock(props: {
             <IconButton size="sm" label={t('workout.decreaseRemainingLoad', { amount: incUnit, unit })} onClick={() => void update((s) => ops.adjustPendingLoad(s, se.id, -inc, (kg) => enteredFor(kg, unit)))}>
               <Minus className="size-4" />
             </IconButton>
-            <span className="text-xs text-muted tabular w-12 text-center">
+            <span className="text-[0.75rem] text-muted tabular w-12 text-center">
               {numberText(incUnit)} {unit}
             </span>
             <IconButton size="sm" label={t('workout.increaseRemainingLoad', { amount: incUnit, unit })} onClick={() => void update((s) => ops.adjustPendingLoad(s, se.id, inc, (kg) => enteredFor(kg, unit)))}>
@@ -840,7 +847,13 @@ function ExerciseBlock(props: {
           </div>
         )}
       </div>
-      {se.notes && <p className="px-4 pb-3 -mt-1 text-xs text-muted whitespace-pre-wrap">{t('workout.noteText', { note: se.notes })}</p>}
+      {props.upNext && (
+        <div className="px-4 py-3 border-t border-line" data-testid="logger-up-next">
+          <p className="text-[0.875rem] leading-5 text-muted">{t('workout.upNext')}</p>
+          <p className="text-[1rem] leading-6 font-semibold break-words">{props.upNext}</p>
+        </div>
+      )}
+      {se.notes && <p className="px-4 pb-3 -mt-1 text-[0.875rem] leading-5 text-muted whitespace-pre-wrap">{t('workout.noteText', { note: se.notes })}</p>}
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={(ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback'))}>
         <div className="flex flex-col">
@@ -981,10 +994,11 @@ function ProgressionCard(props: {
   // The next action itself (first-time calibration, discomfort/recovery safety) stays visible; rationale is expandable.
   const inlineReason = sg.action === 'calibrate' || warn;
   const askEffort = (sg.effortBasis === 'not_recorded' || sg.effortBasis === 'partial') && (sg.action === 'increase_load' || sg.action === 'reduce_assistance');
-  const btn = (active: boolean) => clsx('min-h-11 px-3 rounded-xl text-xs font-medium border', active ? 'bg-accent-soft text-ink border-accent font-semibold' : 'bg-surface border-line-input text-ink hover:bg-surface-2');
+  const btn = (active: boolean) => clsx('min-h-12 px-3 rounded-sm text-[0.875rem] font-medium border-2', active ? 'bg-accent-soft text-ink border-accent font-semibold' : 'bg-surface border-line-input text-ink hover:border-ink');
 
   return (
-    <div className={clsx('mx-4 mt-2 rounded-xl px-3 py-2 text-[13px] leading-[18px]', warn ? 'bg-warn-soft' : 'bg-surface-2')} aria-label={t('progression.suggestion')} role="group">
+    // The engine's next target: a flat neutral band; safety (warn) cases get a short warning edge.
+    <div className={clsx('mx-4 mt-3 rounded-sm bg-surface-2 px-3 py-2 text-[0.875rem] leading-5 border-l-[3px]', warn ? 'border-warn' : 'border-line-input')} aria-label={t('progression.suggestion')} role="group">
       <div className="flex gap-2 items-start">
         <Info className="size-4 shrink-0 mt-[3px]" aria-hidden />
         <div className="flex-1 min-w-0">
@@ -1013,7 +1027,7 @@ function ProgressionCard(props: {
             )}
           </div>
         </div>
-        <button className="text-muted underline min-h-11 px-1" onClick={() => setHidden(true)} aria-label={t('progression.hideAria')}>
+        <button className="text-muted underline min-h-12 px-1" onClick={() => setHidden(true)} aria-label={t('progression.hideAria')}>
           {t('progression.hide')}
         </button>
       </div>
@@ -1073,9 +1087,11 @@ export function SetRow(props: {
   const timed = ex?.tracking === 'duration' || ex?.tracking === 'distance_time';
   const loadPh = prev?.weightKg != null ? formatNumber(displayWeight(prev.weightKg, unit, prev.entered), language) : '';
   const key = (f: string) => draftKey(props.sessionId, set.id, f);
-  // Completed rows go quieter (no field chrome, muted values that still read clearly); the ✓ carries the state.
-  const cls = clsx('min-h-11 px-1', set.completed && 'bg-transparent border-transparent text-muted');
-  // The next set to do is marked across the whole row: a narrow ember rail and a soft accent wash.
+  // Values use the set-value role (20/24 Inter 600, tabular). Completed rows lose emphasis (no field fill, the subtle
+  // rule as their boundary, secondary-text values) but stay fully opaque and editable; the ✓ carries the state.
+  const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-muted');
+  // The current set: a 2 px accent-ink rail on the row, aria-current and a spoken "Current set"; its ✓ is the one
+  // local ember action. No wash.
   const next = !set.completed && !!props.isNext;
   const errText = errors ? Object.values(errors).filter(Boolean)[0] : undefined;
   return (
@@ -1084,19 +1100,21 @@ export function SetRow(props: {
         role="row"
         data-next={next ? 'true' : undefined}
         data-done={set.completed ? 'true' : undefined}
+        aria-current={next ? 'step' : undefined}
         className={clsx(
-          // .set-row: the tint changes over 160 ms, together with the ✓'s .set-pop. Nothing collapses or scrolls.
-          'set-row relative flex items-center gap-1.5 px-1 py-1 min-h-14 rounded-xl',
-          next && 'bg-accent-soft/60 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-ember',
+          // .set-row: the rail changes over 160 ms, together with the ✓'s .set-pop. Nothing collapses or scrolls.
+          'set-row relative flex items-center gap-2 pl-4 pr-4 py-2 min-h-16 border-b border-line',
+          next && 'before:absolute before:left-0 before:inset-y-0 before:w-0.5 before:bg-accent',
         )}
       >
         <button
           role="cell"
           onClick={props.onMenu}
           aria-label={set.type === 'warmup' ? t('workout.warmupOptionsAria', { label: props.label }) : t('workout.setOptionsAria', { label: props.label })}
-          className={clsx('w-11 min-h-11 rounded-lg text-sm font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : next ? 'text-ink' : 'text-muted')}
+          className={clsx('w-10 min-h-12 shrink-0 rounded-sm text-left text-[1.125rem] leading-6 font-semibold tabular hover:bg-surface-2', set.type === 'warmup' ? 'text-warn' : set.type === 'drop' ? 'text-info' : next ? 'text-ink' : 'text-muted')}
         >
           {props.label}
+          {next && <span className="sr-only"> · {t('workout.currentSet')}</span>}
         </button>
         {props.showLoad && (
           <div role="cell" className="flex-1 min-w-0">
@@ -1162,14 +1180,16 @@ export function SetRow(props: {
             <DraftNumberField ariaLabel={t('workout.setRirAria', { label: props.label })} value={set.rir ?? null} decimals={false} max={10} draftKey={key('rir')} setId={set.id} error={errors?.rir} onCommit={(v) => props.onChange({ rir: v })} inputClassName={cls} />
           </div>
         )}
-        <div role="cell" className="w-12 flex justify-center">
+        <div role="cell" className="w-12 shrink-0 flex justify-center">
           <button
             onClick={props.onComplete}
             aria-pressed={set.completed}
             aria-label={set.completed ? t('workout.setDoneAria', { label: props.label }) : t('workout.completeSetAria', { label: props.label })}
             className={clsx(
-              'size-12 rounded-xl flex items-center justify-center border transition-colors duration-[160ms]',
-              set.completed ? 'bg-success text-bg border-success' : next ? 'border-accent bg-surface text-accent' : 'border-line bg-surface-2 text-muted hover:text-ink',
+              // Done: a neutral box with a visible ✓ (the check is the cue, not colour). The current set's ✓ is the one
+              // ember action in the logger; other pending sets are plain outlined boxes.
+              'size-12 rounded-sm flex items-center justify-center transition-colors duration-[160ms]',
+              set.completed ? 'bg-surface-2 text-ink border-2 border-line-input' : next ? 'ember-fill' : 'border-2 border-line-input bg-transparent text-faint hover:text-ink',
             )}
           >
             {/* Remounts on completion so the ✓ settles in (styles.css → .set-pop). */}
@@ -1178,7 +1198,7 @@ export function SetRow(props: {
         </div>
       </div>
       {errText && (
-        <p role="alert" className="px-14 pb-1 text-xs text-danger">
+        <p role="alert" className="pl-16 pr-4 py-1 text-[0.75rem] leading-4 text-danger">
           {errText}
         </p>
       )}
@@ -1229,7 +1249,7 @@ function SetMenu(props: {
 }
 
 function MenuItem({ icon, label, sub, trailing, onClick, href, disabled, danger }: { icon: React.ReactNode; label: string; sub?: string; trailing?: React.ReactNode; onClick?: () => void; href?: string; disabled?: boolean; danger?: boolean }) {
-  const cls = clsx('flex items-center gap-3 min-h-12 px-2 rounded-xl text-left hover:bg-surface-2 disabled:text-disabled-ink disabled:hover:bg-transparent', danger && 'text-danger');
+  const cls = clsx('flex items-center gap-3 min-h-12 px-2 rounded-sm text-left text-[1rem] leading-6 hover:bg-surface-2 disabled:text-disabled-ink disabled:hover:bg-transparent', danger && 'text-danger');
   const body = sub || trailing ? (
     <>
       <span className="flex-1 min-w-0">
@@ -1280,7 +1300,7 @@ function WorkoutDock({ hidden, session, settings, update, now, onFinish }: { hid
     <DockFrame hidden={hidden}>
       <RestControls session={session} settings={settings} update={update} now={now} />
       <div className="mx-auto max-w-2xl px-3 pt-2 pb-2">
-        <Button variant="primary" size="lg" block className="min-h-12" onClick={onFinish} data-testid="workout-finish">
+        <Button variant="primary" size="lg" block onClick={onFinish} data-testid="workout-finish">
           {t('workout.finish')}
         </Button>
       </div>
@@ -1299,7 +1319,7 @@ function DockFrame({ hidden, children }: { hidden: boolean; children: React.Reac
       aria-hidden={hidden || undefined}
       inert={hidden || undefined}
       className={clsx(
-        'fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/95 backdrop-blur border-t border-line transition-transform duration-150',
+        'fixed bottom-0 inset-x-0 z-40 pb-safe bg-bg border-t border-line transition-transform duration-150',
         hidden && 'translate-y-full pointer-events-none',
       )}
     >
@@ -1341,39 +1361,41 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
   const over = remaining === 0 && !paused;
   const pct = r.durationMs > 0 ? Math.min(100, (1 - remaining / r.durationMs) * 100) : 100;
   return (
-    <div data-testid="rest-controls">
-      <div className="h-1 bg-surface-3" aria-hidden>
-        <div className="h-full bg-ember transition-[width] duration-200" style={{ width: `${pct}%` }} />
+    // A neutral rest strip: label above a 40/44 tabular readout, then bordered 48 px controls. A thin neutral line shows
+    // the elapsed share (no ring, no ember, no blinking).
+    <div data-testid="rest-controls" className="bg-surface-2">
+      <div className="h-0.5 bg-surface-2" aria-hidden>
+        <div className="h-full bg-muted transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mx-auto max-w-2xl flex items-center gap-1 px-3 pt-2">
+      <div className="mx-auto max-w-2xl flex items-end gap-2 px-4 pt-2 pb-2">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOptionsOpen(true)}
           aria-label={t('workout.restTimerOptions')}
-          className="flex-1 min-w-0 min-h-11 text-left rounded-xl px-1 hover:bg-surface-2"
+          className="flex-1 min-w-0 min-h-12 text-left rounded-sm hover:bg-surface"
         >
+          <span className="block text-[0.875rem] leading-5 font-semibold text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
           {/* Rest end: one switch to Ready (remounts once → a single 180 ms fade, .rest-ready); no blinking. */}
-          <span key={over ? 'ready' : 'resting'} className={clsx('block text-2xl font-bold tabular leading-none', over && 'text-success rest-ready')} data-testid={over ? 'rest-ready' : undefined}>
+          <span key={over ? 'ready' : 'resting'} className={clsx('block type-readout', over && 'text-success rest-ready')} data-testid={over ? 'rest-ready' : undefined}>
             {over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}
           </span>
-          <span className="block text-xs text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
         </button>
         <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />
         {!over && (
           <>
-            <Button variant="ghost" className="px-2.5" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
+            <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
               −15
             </Button>
-            <Button variant="ghost" className="px-2.5" onClick={() => void update((s) => ops.extendRest(s, Date.now(), 15000))} aria-label={t('workout.add15Seconds')}>
+            <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), 15000))} aria-label={t('workout.add15Seconds')}>
               +15
             </Button>
-            <IconButton label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={() => void update((s) => (paused ? ops.resumeRest(s, Date.now()) : ops.pauseRest(s, Date.now())))}>
+            <IconButton className="border-2 border-line-input" label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={() => void update((s) => (paused ? ops.resumeRest(s, Date.now()) : ops.pauseRest(s, Date.now())))}>
               {paused ? <Play className="size-5" /> : <Pause className="size-5" />}
             </IconButton>
           </>
         )}
-        <IconButton label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={() => void update((s) => ops.skipRest(s))}>
+        <IconButton className="border-2 border-line-input" label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={() => void update((s) => ops.skipRest(s))}>
           <SkipForward className="size-5" />
         </IconButton>
       </div>

@@ -56,7 +56,9 @@ describe('logger: completed rows with RIR (PR 2 review P3)', () => {
       onMenu: () => undefined,
     });
 
-  it('a completed row styles the RIR field like its load and reps (quiet, no field chrome)', () => {
+  // Workshop (1.0.17): completed fields lose emphasis (no fill, the subtle rule as boundary, secondary text) but keep a
+  // visible boundary, since they stay editable.
+  it('a completed row styles the RIR field like its load and reps (quiet, still identifiable)', () => {
     const c = mount(row(true));
     const inputs = [...c.querySelectorAll('input')];
     expect(inputs.map((i) => i.value)).toEqual(['80', '5', '2']);
@@ -64,7 +66,7 @@ describe('logger: completed rows with RIR (PR 2 review P3)', () => {
     for (const i of inputs) {
       expect(i.className, i.getAttribute('aria-label') ?? '').toContain('text-muted');
       expect(i.className).toContain('bg-transparent');
-      expect(i.className).toContain('border-transparent');
+      expect(i.className).toContain('border-line');
     }
     expect(rir.className).toBe(inputs[0].className);
   });
@@ -142,8 +144,8 @@ describe('quieter secondary rows', () => {
 
 describe('motion (styles.css)', () => {
   it('every UI transition and animation is 120–220 ms, except the documented long ones', () => {
-    // Long by design: the rest ring follows the 1 s timer tick; the record reveal matches the 900 ms celebration burst.
-    const allowed = new Set(['1s', '900ms']);
+    // Long by design: the rest ring follows the 1 s timer tick.
+    const allowed = new Set(['1s']);
     const durations = [...css.matchAll(/(?:transition|animation)\s*:[^;]*/g)].flatMap((m) => [...m[0].matchAll(/\b(\d+(?:\.\d+)?m?s)\b/g)].map((x) => x[1]));
     expect(durations.length).toBeGreaterThan(10);
     for (const d of durations) {
@@ -156,8 +158,8 @@ describe('motion (styles.css)', () => {
   });
   it('the new shared motions exist and reduced motion turns every animation and transition off', () => {
     expect(css).toMatch(/\.msg-in \{\s*animation: msg-in 180ms/);
-    expect(css).toMatch(/\.ease-ui \{\s*transition: color 150ms/);
-    expect(css).toMatch(/\.pressable \{\s*transition: transform 120ms/);
+    expect(css).toMatch(/\.ease-ui \{\s*transition: color 120ms/);
+    expect(css).toMatch(/\.pressable \{\s*transition: background-color 120ms/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*\*::before,\s*\*::after \{\s*animation-duration: 0\.01ms !important;[\s\S]*?transition-duration: 0\.01ms !important;/);
   });
 });

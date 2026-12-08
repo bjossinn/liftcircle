@@ -1,7 +1,9 @@
 /**
  * Shared accessible UI primitives. Every feature uses these so the app reads as one system.
- * Conventions: touch targets ≥ 44px, visible focus, labels on every input. Colours come from the Hard Earned tokens in
- * src/styles.css: one ember primary action per section (charcoal label, 2 px charcoal outline), solid disabled states.
+ * Workshop contract (docs/specs/workshop.md §4): touch targets ≥ 48 px (primary buttons 56 px), 2 px corners on
+ * controls and 0 px on sections, no shadows, 2 px functional borders on controls, visible focus, labels on every input.
+ * Ember marks only the next action (charcoal label, 2 px charcoal outline); disabled states are solid. Older props
+ * (Card tint, size="sm", …) still work so screens not yet migrated keep rendering.
  */
 import clsx from 'clsx';
 import {
@@ -18,18 +20,18 @@ export { clsx as cx };
  * A text action inside explanatory copy (Why?, Ask coach, Show all…): a real ≥ 44×44 px box, underlined, wrapping onto
  * its own line rather than crowding neighbours.
  */
-export const ACTION_LINK = 'inline-flex items-center gap-1 min-h-11 min-w-11 font-medium underline underline-offset-2 text-left';
+export const ACTION_LINK = 'inline-flex items-center gap-1 min-h-12 min-w-12 font-medium underline underline-offset-2 text-left';
 
 /**
  * Invisible touch-target extension: compact controls keep their look but get a ≥ 44 px hit area
  * (the ::after box belongs to the element, so taps on it activate the control).
  */
 const hit = {
-  y4: "relative after:absolute after:inset-x-0 after:-inset-y-1.5", // 36 px (34 inside a border) → ≥ 46 px tall
-  y6: "relative after:absolute after:inset-x-0 after:-inset-y-1.5", // 32 px → 44 px tall
-  y2: "relative after:absolute after:inset-x-0 after:-inset-y-1", // 40 px (38 inside its border) → ≥ 46 px tall
-  all4: "relative after:absolute after:-inset-1", // 36×36 → 44×44
-  sw: "relative after:absolute after:inset-x-0 after:-inset-y-2.5", // 28 px switch (26 px inside its border) → ≥ 44 px tall
+  y4: "relative after:absolute after:inset-x-0 after:-inset-y-1", // 40 px → 48 px tall
+  y6: "relative after:absolute after:inset-x-0 after:-inset-y-2", // 32 px → 48 px tall
+  y2: "relative after:absolute after:inset-x-0 after:-inset-y-1", // 40 px → 48 px tall
+  all4: "relative after:absolute after:-inset-1", // 40×40 → 48×48
+  sw: "relative after:absolute after:inset-x-0 after:-inset-y-2.5", // 28 px switch → 48 px tall
 };
 
 /* --------------------------------------------------------------- Button */
@@ -44,17 +46,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 const variants: Record<Variant, string> = {
   primary: 'ember-fill font-semibold',
-  secondary: 'bg-surface-2 text-ink hover:bg-surface-3 border border-line-input',
-  outline: 'border border-line-input text-ink hover:bg-surface-2',
-  ghost: 'text-ink hover:bg-surface-2',
+  // Neutral fill, primary text, a 2 px functional boundary (no coloured icon wells).
+  secondary: 'bg-surface-2 text-ink font-semibold hover:border-ink border-2 border-line-input',
+  outline: 'border-2 border-line-input text-ink font-semibold hover:border-ink',
+  // Visibly identifiable (semibold label) with a full target, no fill until hovered.
+  ghost: 'text-ink font-semibold hover:bg-surface-2',
   // Kit destructive fill: charcoal label in dark, white in light. Pair it with destructive wording.
   danger: 'danger-fill font-semibold',
 };
 const sizes: Record<Size, string> = {
   // Direction B: the `icon` is 16 px on sm/md buttons and 20 px on the large primary CTA (sized here, not by callers).
-  sm: `min-h-9 px-3 text-sm rounded-xl gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0 ${hit.y4}`,
-  md: 'min-h-11 px-4 text-[15px] rounded-xl gap-2 [&>svg]:size-4 [&>svg]:shrink-0',
-  lg: 'min-h-14 px-5 text-base rounded-xl gap-2 [&>svg]:size-5 [&>svg]:shrink-0',
+  // sm draws 40 px and extends its hit box to 48 px; md is a real 48 px; lg (the primary CTA) is 56 px and grows with a
+  // wrapped label. Labels 16/24 Inter 600 (sm 14 px). 2 px corners.
+  sm: `min-h-10 px-3 text-sm rounded-sm gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0 ${hit.y4}`,
+  md: 'min-h-12 px-4 text-[1rem] leading-6 rounded-sm gap-2 [&>svg]:size-4 [&>svg]:shrink-0',
+  lg: 'min-h-14 px-5 py-2 text-[1rem] leading-6 rounded-sm gap-2 [&>svg]:size-5 [&>svg]:shrink-0',
 };
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'secondary', size = 'md', loading, icon, block, className, children, disabled, type = 'button', ...rest },
@@ -82,7 +88,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 });
 
 /**
- * Icon-only button: always a ≥ 44×44 px hit area (`md` is 44 px; `sm` draws 36 px and extends its hit box to 44 px).
+ * Icon-only button: always a ≥ 48×48 px hit area (`md` is 48 px; `sm` draws 40 px and extends its hit box to 48 px).
  * The Lucide child is sized automatically (Direction B): `iconSize` md = 20 px (default), lg = 24 px (back chevrons).
  */
 export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; size?: 'sm' | 'md'; iconSize?: 'md' | 'lg' }>(
@@ -94,8 +100,8 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
         aria-label={label}
         title={label}
         className={clsx(
-          'pressable inline-flex shrink-0 items-center justify-center rounded-xl text-ink hover:bg-surface-2 disabled:text-disabled-ink disabled:hover:bg-transparent',
-          size === 'md' ? 'size-11' : `size-9 ${hit.all4}`,
+          'pressable inline-flex shrink-0 items-center justify-center rounded-sm text-ink hover:bg-surface-2 disabled:text-disabled-ink disabled:hover:bg-transparent',
+          size === 'md' ? 'size-12' : `size-10 ${hit.all4}`,
           iconSize === 'lg' ? '[&>svg]:size-6' : '[&>svg]:size-5',
           '[&>svg]:shrink-0',
           className,
@@ -110,20 +116,20 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
 
 /* ----------------------------------------------------------------- Card */
 /**
- * Card variants (design refresh, 1.0.14). Radii: cards 16 px, the hero 24 px, controls 12 px.
- *  - plain (default): the existing card, unchanged (16 px, 1 px border, the 1 px shadow).
- *  - grouped: a flat container for lists and grouped rows (no shadow).
- *  - hero: the one primary thing on a screen (Today's next workout): 24 px radius, 20 px padding, a soft lift in light
- *    (0 6px 20px rgba(23,25,27,.07)); in dark, surface contrast plus a subtle top edge.
- *  - achievement: important moments (finished workout, records): hero shape with the gold corner wash.
- * `tint` adds a selective corner wash (styles.css); a card with onClick presses down slightly.
+ * Card variants, Workshop (docs/specs/workshop.md §4). The API is unchanged; the construction is flat: 0 px corners, no
+ * shadow, no washes (`tint` is accepted and ignored by the tokens, which define every tint as none).
+ *  - plain (default): a flat surface with a 1 px subtle rule.
+ *  - grouped: ruled rows; the container is the same flat surface (rows divide themselves).
+ *  - hero: an open composition: no fill, a 2 px top rule and vertical rhythm; the heading carries the weight.
+ *  - achievement: a flat evidence band (raised surface) with a small accent-ink edge. No gold.
+ * A card with onClick gets colour press feedback.
  */
 export type CardVariant = 'plain' | 'grouped' | 'hero' | 'achievement';
 const CARD_VARIANTS: Record<CardVariant, string> = {
-  plain: 'rounded-2xl bg-surface border border-line card-shadow',
-  grouped: 'rounded-2xl bg-surface border border-line',
-  hero: 'rounded-3xl bg-surface border border-line hero-shadow p-5',
-  achievement: 'rounded-3xl bg-surface border border-line hero-shadow tint-celebrate p-5',
+  plain: 'rounded-none bg-surface border border-line',
+  grouped: 'rounded-none bg-surface border border-line',
+  hero: 'rounded-none border-t-2 border-line-input py-5',
+  achievement: 'rounded-none bg-surface-2 border-l-[3px] border-accent px-4 py-4',
 };
 export function Card({ className, children, as: As = 'div', tint, variant = 'plain', ...rest }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li'; tint?: 'accent' | '2' | 'celebrate' | 'streak'; variant?: CardVariant } & Record<string, unknown>) {
   return (
@@ -134,13 +140,13 @@ export function Card({ className, children, as: As = 'div', tint, variant = 'pla
 }
 
 /**
- * Section heading. `eyebrow` (default, unchanged): a short uppercase label. `heading`: sentence case, 17 px / 24 px
- * Inter semibold, for real section titles; long (Icelandic) titles wrap rather than shrink.
+ * Section heading. `eyebrow` (default): a short sentence-case label, 14/20 semibold secondary text (Workshop: no
+ * all-caps control panel). `heading`: 18/24 Inter semibold, for real section titles; long titles wrap, never shrink.
  */
 export function SectionTitle({ children, action, id, variant = 'eyebrow' }: { children: ReactNode; action?: ReactNode; id?: string; variant?: 'eyebrow' | 'heading' }) {
   return (
-    <div className={clsx('flex items-center justify-between gap-3 px-1', variant === 'heading' ? 'mt-7 mb-2.5' : 'mt-6 mb-2')}>
-      <h2 id={id} className={variant === 'heading' ? 'type-section min-w-0 break-words' : 'text-[13px] font-semibold uppercase tracking-wide text-muted'}>
+    <div className={clsx('flex items-center justify-between gap-3', variant === 'heading' ? 'mt-6 mb-3' : 'mt-6 mb-2')}>
+      <h2 id={id} className={variant === 'heading' ? 'type-section min-w-0 break-words' : 'text-[0.875rem] leading-5 font-semibold text-muted min-w-0 break-words'}>
         {children}
       </h2>
       {action}
@@ -150,20 +156,21 @@ export function SectionTitle({ children, action, id, variant = 'eyebrow' }: { ch
 
 export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'warn' | 'danger' | 'info'; className?: string }) {
   const tones = {
-    neutral: 'bg-surface-3 text-muted',
+    neutral: 'bg-surface-2 text-muted',
     accent: 'bg-accent-soft text-accent',
-    warn: 'bg-warn-soft text-warn',
-    danger: 'bg-danger-soft text-danger',
-    info: 'bg-surface-3 text-info',
+    warn: 'bg-surface-2 text-warn',
+    danger: 'bg-surface-2 text-danger',
+    info: 'bg-surface-2 text-info',
   };
-  return <span className={clsx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', tones[tone], className)}>{children}</span>;
+  // Compact rectangular label (2 px corners), semantic colour on the text only.
+  return <span className={clsx('inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-semibold', tones[tone], className)}>{children}</span>;
 }
 
 /* ----------------------------------------------------------------- Form */
 export function Field({ label, hint, error, children, htmlFor, className }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string; className?: string }) {
   return (
     <div className={clsx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+      <label htmlFor={htmlFor} className="text-[0.875rem] leading-5 font-semibold text-ink">
         {label}
       </label>
       {children}
@@ -178,7 +185,7 @@ export function Field({ label, hint, error, children, htmlFor, className }: { la
 }
 
 const inputBase =
-  'w-full min-h-11 rounded-xl bg-field border border-line-input px-3 text-[16px] text-ink placeholder:text-faint hover:border-muted focus:border-accent aria-[invalid=true]:border-danger disabled:bg-disabled disabled:text-disabled-ink disabled:border-disabled';
+  'w-full min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint hover:border-muted focus:border-ink aria-[invalid=true]:border-danger disabled:bg-disabled disabled:text-disabled-ink disabled:border-disabled';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode; error?: string | null; suffix?: ReactNode }>(
   function Input({ label, hint, error, suffix, className, id, ...rest }, ref) {
@@ -326,7 +333,7 @@ export function Select({ label, hint, error, className, id, children, ...rest }:
 export function Toggle({ checked, onChange, label, description, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; description?: ReactNode; disabled?: boolean }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 py-2 min-h-11">
+    <div className="flex items-center justify-between gap-4 py-2 min-h-12">
       <div className="min-w-0">
         <label htmlFor={id} className="text-[15px] text-ink">
           {label}
@@ -340,9 +347,10 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={clsx('shrink-0 h-7 w-12 rounded-full transition-colors duration-[120ms] border solid-disabled', hit.sw, checked ? 'bg-ember border-edge' : 'bg-surface-3 border-line-input')}
+        className={clsx('shrink-0 h-7 w-12 rounded-sm transition-colors duration-[120ms] border-2 solid-disabled', hit.sw, checked ? 'bg-ember border-edge' : 'bg-surface-2 border-line-input')}
       >
-        <span className={clsx('absolute left-0 top-0.5 size-6 rounded-full shadow transition-transform duration-[120ms]', checked ? 'translate-x-5.5 bg-accent-ink' : 'translate-x-0.5 bg-ink')} />
+        {/* Flat rectangular switch; the thumb's position is the non-colour cue. */}
+        <span className={clsx('absolute left-0 top-0.5 size-5 rounded-[1px] transition-transform duration-[120ms]', checked ? 'translate-x-6 bg-accent-ink' : 'translate-x-0.5 bg-ink')} />
       </button>
     </div>
   );
@@ -354,7 +362,7 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
  */
 export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md', scroll }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md'; scroll?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-xl bg-surface-2 border border-line gap-1', scroll && 'overflow-x-auto overscroll-x-contain', className)}>
+    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-sm bg-surface-2 border border-line gap-1', scroll && 'overflow-x-auto overscroll-x-contain', className)}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -363,9 +371,10 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'flex-1 rounded-lg px-2 font-medium transition-colors duration-[120ms]',
-            scroll ? 'min-h-11 text-sm shrink-0 whitespace-nowrap px-3' : size === 'md' ? `min-h-9 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
-            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_1.5px_var(--c-accent)]' : 'text-muted hover:text-ink',
+            'flex-1 rounded-sm px-2 font-medium transition-colors duration-[120ms]',
+            scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
+            // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
+            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
           )}
         >
           {o.label}
@@ -389,9 +398,9 @@ export function ChipGroup<T extends string | number>({ values, onChange, options
             aria-checked={on}
             onClick={() => onChange(single ? [o.value] : on ? values.filter((v) => v !== o.value) : [...values, o.value])}
             className={clsx(
-              'pressable min-h-10 px-3.5 rounded-full border text-sm inline-flex items-center gap-1.5',
+              'pressable min-h-10 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
               hit.y2,
-              on ? 'bg-accent-soft border-accent text-ink font-medium' : 'border-line-input text-ink hover:bg-surface-2',
+              on ? 'bg-accent-soft border-accent text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
             )}
           >
             {on && <Check className="size-4 text-accent shrink-0" aria-hidden />}
@@ -418,7 +427,7 @@ export function Spinner({ label }: { label?: string }) {
 export function EmptyState({ icon, illustration, title, body, action }: { icon?: ReactNode; illustration?: ReactNode; title: string; body?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center px-6 py-10 gap-3">
-      {illustration ? <div className="w-36 max-w-[60%]">{illustration}</div> : icon && <div className="size-12 rounded-2xl bg-accent-soft flex items-center justify-center text-accent">{icon}</div>}
+      {illustration ? <div className="w-36 max-w-[60%]">{illustration}</div> : icon && <div className="size-12 rounded-sm bg-surface-2 flex items-center justify-center text-muted">{icon}</div>}
       <h3 className="text-lg font-bold">{title}</h3>
       {body && <p className="text-sm text-muted max-w-xs">{body}</p>}
       {action}
@@ -443,8 +452,9 @@ export function ErrorState({ title, message, onRetry }: { title?: string; messag
 }
 
 export function Notice({ tone = 'info', children, className }: { tone?: 'info' | 'warn' | 'danger' | 'accent'; children: ReactNode; className?: string }) {
-  const t = { info: 'bg-surface-2 text-ink', warn: 'bg-warn-soft text-ink border-warn/30', danger: 'bg-danger-soft text-ink border-danger/30', accent: 'bg-success-soft text-ink border-success/40' };
-  return <div className={clsx('rounded-xl border border-line px-3.5 py-3 text-sm', t[tone], className)}>{children}</div>;
+  // Neutral, opaque surface; the tone is a short semantic edge (Workshop: no translucent washes).
+  const t = { info: 'border-l-line-input', warn: 'border-l-warn', danger: 'border-l-danger', accent: 'border-l-success' };
+  return <div className={clsx('rounded-sm bg-surface-2 text-ink border border-line border-l-[3px] px-3.5 py-3 text-sm', t[tone], className)}>{children}</div>;
 }
 
 /* ---------------------------------------------------------------- Sheet */
@@ -491,17 +501,17 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
       style={inset ? { marginBottom: inset, maxHeight: maxH } : undefined}
       className={clsx(
         'sheet m-0 mt-auto sm:m-auto w-full max-w-none sm:max-w-lg bg-surface text-ink border border-line p-0',
-        'rounded-t-3xl sm:rounded-3xl max-h-[92dvh] backdrop:backdrop-blur-[1px]',
+        'rounded-t-sm sm:rounded-sm max-h-[92dvh]',
         wide && 'sm:max-w-2xl',
       )}
     >
       {(open || mounted) && (
         <div className="flex flex-col max-h-[92dvh]" style={maxH ? { maxHeight: maxH } : undefined}>
-          <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
-            <h2 id={titleId} className="font-display text-lg font-bold min-w-0 break-words">
+          <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-3 pb-2">
+            <h2 id={titleId} className="type-sheet min-w-0 break-words">
               {title}
             </h2>
-            <IconButton label={tr('common.close')} onClick={onClose} size="sm" className="shrink-0">
+            <IconButton label={tr('common.close')} onClick={onClose} className="shrink-0">
               <X className="size-5" />
             </IconButton>
           </div>
@@ -553,7 +563,7 @@ export function Page({ title, back, actions, children, className }: { title?: Re
       {(title || actions || back) && (
         <header className="flex items-center gap-2 pt-3 pb-2 min-h-14">
           {back}
-          {title && <h1 className="text-[28px] leading-8 flex-1 min-w-0 break-words">{title}</h1>}
+          {title && <h1 className="type-page flex-1 min-w-0 break-words">{title}</h1>}
           {actions && <div className="flex items-center gap-1 ml-auto">{actions}</div>}
         </header>
       )}
@@ -567,13 +577,14 @@ export function ListRow({ title, subtitle, left, right, onClick, href, className
     <>
       {left && <div className="shrink-0">{left}</div>}
       <div className="min-w-0 flex-1 text-left">
-        <div className="text-[15px] font-medium truncate">{title}</div>
+        <div className="text-[1rem] leading-6 font-medium break-words">{title}</div>
         {subtitle && <div className="text-[13px] leading-[18px] text-muted truncate mt-0.5">{subtitle}</div>}
       </div>
       {right && <div className="shrink-0 text-muted">{right}</div>}
     </>
   );
-  const cls = clsx('flex items-center gap-3 w-full px-4 py-3 min-h-14 hover:bg-surface-2 transition-colors', (href || onClick) && 'pressable', className);
+  // An open row: rules come from the container (divide-y); 64 px when it shows a title and metadata.
+  const cls = clsx('flex items-center gap-3 w-full px-4 py-3 hover:bg-surface-2 transition-colors', subtitle ? 'min-h-16' : 'min-h-14', (href || onClick) && 'pressable', className);
   if (href)
     return (
       <a href={href} className={cls}>
@@ -602,8 +613,8 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 export function ProgressBar({ value, max, label, tone = 'accent' }: { value: number; max: number; label: string; tone?: 'accent' | 'warn' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} className="h-2 rounded-full bg-surface-3 overflow-hidden">
-      <div className={clsx('h-full rounded-full transition-[width] duration-200', tone === 'accent' ? 'bg-ember' : 'bg-warn')} style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} className="h-2 bg-surface-2 overflow-hidden">
+      <div className={clsx('h-full transition-[width] duration-200', tone === 'accent' ? 'bg-ember' : 'bg-warn')} style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -4,8 +4,9 @@
  * - at most one burst at a time (a second call while one is running is ignored);
  * - never with prefers-reduced-motion;
  * - callers check Settings → Workout → "Celebrations" (settings.workout.celebrations !== false).
- * Colours come from the current theme's tokens (ember, the text colour, gold). The canvas is aria-hidden and
- * never takes taps; the screen's own text says what happened.
+ * Workshop (1.0.17): the event and its guards are unchanged; the look is restrained to the brand: small square-cut
+ * chips in ember and the text colour only (no record gold, no confetti dots). The canvas is aria-hidden and never takes
+ * taps; the screen's own text says what happened.
  */
 const DURATION_MS = 900;
 let running = false;
@@ -38,8 +39,8 @@ export function celebrate(opts: { intensity?: 'small' | 'big' } = {}): boolean {
   ctx.scale(dpr, dpr);
 
   const css = getComputedStyle(document.documentElement);
-  const colors = ['--c-ember', '--c-text', '--c-celebrate'].map((v) => css.getPropertyValue(v).trim() || '#ff694f');
-  const count = opts.intensity === 'big' ? 36 : 20;
+  const colors = ['--c-ember', '--c-text'].map((v) => css.getPropertyValue(v).trim() || '#ff694f');
+  const count = opts.intensity === 'big' ? 28 : 16;
   const originY = h * 0.35;
   const parts = Array.from({ length: count }, (_, i) => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.7;
@@ -53,7 +54,6 @@ export function celebrate(opts: { intensity?: 'small' | 'big' } = {}): boolean {
       rot: Math.random() * Math.PI,
       vr: (Math.random() - 0.5) * 0.3,
       color: colors[i % colors.length],
-      round: i % 3 === 0,
     };
   });
 
@@ -72,11 +72,7 @@ export function celebrate(opts: { intensity?: 'small' | 'big' } = {}): boolean {
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
-      if (p.round) {
-        ctx.beginPath();
-        ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
       ctx.restore();
     }
     if (t < DURATION_MS) requestAnimationFrame(frame);

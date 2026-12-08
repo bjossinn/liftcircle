@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRight, Award, CheckCircle2, CircleHelp, Clock, Dumbbell, Layers, Repeat } from 'lucide-react';
+import { Award, Check, CheckCircle2, ChevronRight, Clock, Layers, Repeat } from 'lucide-react';
 import { useApp } from '@/state/app';
 import { alive } from '@/db/repo';
 import { Badge, Button, Card, EmptyState, Page, SectionTitle, Spinner, Stat } from '@/components/ui';
@@ -88,59 +88,56 @@ function WorkoutSummary({ id }: { id: string }) {
     return ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback');
   };
 
+  const withTargets = session.exercises.filter((se) => next.has(se.exerciseId));
+
   return (
     <Page>
-      <Card as="section" variant="hero" tint="accent" className={clsx('mt-3', fresh && 'hero-enter')} aria-labelledby="summary-headline" data-testid="summary-hero">
-        <div className="flex items-center gap-2 text-accent min-w-0">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden />
-          <span className="font-semibold min-w-0 break-words">{workoutDisplayName(session)}</span>
-        </div>
-        <h1 id="summary-headline" className="type-completion mt-2" data-testid="summary-headline">
-          {t('summary.complete')}
+      {/* Completion: a ✓ and "Workout complete" (Barlow 40/44), the workout's name, then three factual metrics between rules.
+          Just finished: a 200 ms entrance (CSS only; nothing waits on it). */}
+      <section className={clsx('pt-5', fresh && 'hero-enter')} aria-labelledby="summary-headline" data-card="hero" data-testid="summary-hero">
+        <h1 id="summary-headline" className="type-completion flex items-start gap-2" data-testid="summary-headline">
+          <Check className="size-9 shrink-0 mt-1" strokeWidth={2.5} aria-hidden />
+          <span className="min-w-0">{t('summary.complete')}</span>
         </h1>
-        <p className="type-meta mt-1">{formatDate(session.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <p className="text-[15px] leading-[22px] mt-2">{records.length > 0 ? t('summary.savedWithRecords') : t('summary.saved')}</p>
-        <dl className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-line" data-testid="summary-metrics">
+        <p className="type-section text-muted mt-1 break-words" data-testid="summary-workout-name">{workoutDisplayName(session)}</p>
+        <p className="type-support mt-1">
+          {formatDate(session.date, { weekday: 'long', day: 'numeric', month: 'long' })} · {records.length > 0 ? t('summary.savedWithRecords') : t('summary.saved')}
+        </p>
+        <dl className="grid grid-cols-3 mt-5 border-y border-line divide-x divide-line" data-testid="summary-metrics">
           <Metric label={t('summary.duration')} value={formatDuration(summary.durationSec)} />
           <Metric label={t('summary.workingSets')} value={summary.workingSets} sub={summary.warmupSets ? t('summary.warmupCount', { count: summary.warmupSets }) : undefined} />
           <Metric label={t('summary.exercises')} value={summary.exercisesDone} />
         </dl>
         {(vol.freeWeightKg > 0 || vol.machineKg > 0 || vol.addedBodyweightKg > 0) && (
-          <div className="mt-4 text-sm space-y-0.5">
+          <div className="mt-3 text-[0.875rem] leading-5 space-y-0.5">
             {vol.freeWeightKg > 0 && <div>{withValue(t('summary.freeWeightVolume', { volume: SLOT }), fmtVol(vol.freeWeightKg, unit))}</div>}
             {vol.machineKg > 0 && <div>{withValue(t('summary.machineVolume', { volume: SLOT }), fmtVol(vol.machineKg, unit))}</div>}
             {vol.addedBodyweightKg > 0 && <div>{withValue(t('summary.addedBodyweightVolume', { volume: SLOT }), fmtVol(vol.addedBodyweightKg, unit))}</div>}
-            <p className="text-xs text-faint">{volumeConventionShort(language)} {t('summary.volumeNotComparable')}</p>
+            <p className="text-[0.75rem] leading-4 text-faint">{volumeConventionShort(language)} {t('summary.volumeNotComparable')}</p>
           </div>
         )}
-      </Card>
+      </section>
 
       {spotlight && (
-        <Card as="section" variant="achievement" className="mt-4" aria-labelledby="summary-records" data-testid="record-spotlight">
-          <div className="flex items-center gap-2 text-celebrate">
-            <Award className="size-5 shrink-0" aria-hidden />
-            <h2 id="summary-records" className="text-[13px] font-semibold uppercase tracking-wide">
-              {t('summary.newRecords')}
-            </h2>
-          </div>
-          {/* One record promoted: exercise, then its value in record gold (revealed briefly when a real PR was just set). */}
-          <p className="text-[17px] font-semibold leading-6 mt-3 break-words">{exName(spotlight.exerciseId)}</p>
-          <p className={clsx('type-stat text-celebrate mt-1 break-words', celebrateNow && 'record-reveal')} data-testid="record-value">
+        // A flat record band, only when record detection found a real record: an accent-ink edge and label, the value in
+        // primary text (no gold, no wash). The value fades in once with the (unchanged) celebration event.
+        <Card as="section" variant="achievement" className="mt-5" aria-labelledby="summary-records" data-testid="record-spotlight">
+          <h2 id="summary-records" className="text-[0.875rem] leading-5 font-semibold text-accent flex items-center gap-1.5">
+            <Award className="size-4 shrink-0" aria-hidden />
+            {records.length > 1 ? t('summary.newRecords') : recordKindLabel(spotlight.kind, language)}
+          </h2>
+          <p className="text-[1rem] leading-6 font-semibold mt-1 break-words">{exName(spotlight.exerciseId)}</p>
+          <p className={clsx('type-readout text-ink break-words', celebrateNow && 'record-reveal')} data-testid="record-value">
             {spotlight.display}
           </p>
-          <p className="type-meta mt-0.5">{recordKindLabel(spotlight.kind, language)}</p>
+          {records.length > 1 && <p className="type-support">{recordKindLabel(spotlight.kind, language)}</p>}
           {moreRecords.length > 0 && (
-            <ul className="mt-4 pt-3 border-t border-line space-y-2.5" data-testid="record-rows">
+            <ul className="mt-3 border-t border-line divide-y divide-line" data-testid="record-rows">
               {moreRecords.map((r, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="size-8 rounded-full bg-celebrate-soft text-celebrate flex items-center justify-center shrink-0">
-                    <Award className="size-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-medium break-words">{exName(r.exerciseId)}</div>
-                    <div className="text-sm text-muted">
-                      <span className="tabular font-semibold text-ink">{r.display}</span> · {recordKindLabel(r.kind, language)}
-                    </div>
+                <li key={i} className="py-2">
+                  <div className="text-[1rem] leading-6 font-medium break-words">{exName(r.exerciseId)}</div>
+                  <div className="type-support">
+                    <span className="tabular font-semibold text-ink">{r.display}</span> · {recordKindLabel(r.kind, language)}
                   </div>
                 </li>
               ))}
@@ -149,51 +146,66 @@ function WorkoutSummary({ id }: { id: string }) {
         </Card>
       )}
 
+      {withTargets.length > 0 && (
+        <>
+          {/* Engine-derived next targets (the progression engine is the only source of next loads). */}
+          <SectionTitle>{t('summary.nextTargets')}</SectionTitle>
+          <ul className="-mx-4 border-y border-line divide-y divide-line">
+            {withTargets.map((se) => {
+              const ex = byId.get(se.exerciseId);
+              const target = next.get(se.exerciseId)!;
+              return (
+                <li key={se.id} className="px-4 py-3" data-testid="next-target">
+                  <div className="flex items-start gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="type-section break-words">{ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')}</p>
+                      <p className="text-[1rem] leading-6">
+                        <span className="tabular font-semibold">{target.text}</span>
+                        <span className="text-muted"> · {target.label}</span>
+                      </p>
+                    </div>
+                    {aiEntry && (
+                      <button
+                        type="button"
+                        className="shrink-0 inline-flex items-center gap-1 min-h-12 min-w-12 px-2 rounded-sm text-[0.875rem] font-semibold text-ink hover:bg-surface-2"
+                        aria-label={t('summary.explainTarget', { exercise: ex ? exerciseDisplayName(ex) : t('summary.thisExercise') })}
+                        onClick={() =>
+                          void openCoachWith(db, nav, { intent: 'explain', sessionId: session.id, focusId: se.id, shownTarget: `${target.text} (${target.label})`, userId: auth.userId })
+                        }
+                      >
+                        {t('summary.explain')} <ChevronRight className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                  {target.caveat && <p className="type-support mt-0.5">{target.caveat}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
       <SectionTitle>{t('summary.whatYouDid')}</SectionTitle>
-      <Card className="divide-y divide-line">
+      <ul className="-mx-4 border-y border-line divide-y divide-line">
         {session.exercises.map((se) => {
           const ex = byId.get(se.exerciseId);
-          const target = next.get(se.exerciseId);
           return (
-            <div key={se.id} className="px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Dumbbell className="size-4 text-muted" aria-hidden />
-                <span className="font-medium text-[15px] min-w-0 break-words">{(ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback'))}</span>
+            <li key={se.id} className="px-4 py-3">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-[1rem] leading-6 min-w-0 break-words">{ex ? exerciseDisplayName(ex) : t('workout.exerciseFallback')}</span>
                 {se.discomfort && <Badge tone="warn">{t('summary.discomfort')}</Badge>}
               </div>
-              <p className="text-[13px] text-muted mt-1">
+              <p className="type-support mt-0.5 tabular">
                 {se.sets.length === 0
                   ? t('summary.noCompletedSets')
                   : ex
                     ? se.sets.map((s) => `${s.type === 'warmup' ? `${t('workout.warmupMarker')} ` : ''}${formatLoggedSet(s, ex, unit, account.settings.units.distance, language)}${isValidCompletedSet(s, ex) ? '' : ` ${t('summary.notCounted')}`}`).join(' · ')
                     : t('summary.setCount', { count: se.sets.length })}
               </p>
-              {target && (
-                <div className="text-[14px] leading-5 mt-1.5" data-testid="next-target">
-                  <p className="flex items-center gap-1 flex-wrap">
-                    <ArrowRight className="size-4 text-accent shrink-0" aria-hidden />
-                    <span className="text-[15px] font-semibold tabular">{target.text}</span>
-                    <span className="text-muted">· {target.label}</span>
-                    {aiEntry && (
-                      <button
-                        type="button"
-                        className="ml-auto inline-flex items-center gap-1 min-h-11 min-w-11 px-2 rounded-lg text-accent font-medium hover:bg-surface-2"
-                        aria-label={t('summary.explainTarget', { exercise: ex ? exerciseDisplayName(ex) : t('summary.thisExercise') })}
-                        onClick={() =>
-                          void openCoachWith(db, nav, { intent: 'explain', sessionId: session.id, focusId: se.id, shownTarget: `${target.text} (${target.label})`, userId: auth.userId })
-                        }
-                      >
-                        <CircleHelp className="size-4" aria-hidden /> {t('summary.explain')}
-                      </button>
-                    )}
-                  </p>
-                  {target.caveat && <p className="text-muted mt-0.5 pl-[18px]">{target.caveat}</p>}
-                </div>
-              )}
-            </div>
+            </li>
           );
         })}
-      </Card>
+      </ul>
 
       <SectionTitle>{t('summary.share')}</SectionTitle>
       <SharePreview session={session} records={recordsForShare} />
@@ -215,13 +227,13 @@ function WorkoutSummary({ id }: { id: string }) {
   );
 }
 
-/** One of the hero's three metrics: label above, the value large and tabular (wraps rather than shrinks). */
+/** One of three metrics between rules: the value (28/32 Inter 700, tabular) over its label; wraps rather than shrinks. */
 function Metric({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="flex flex-col min-w-0">
-      <dt className="text-[13px] leading-[18px] text-muted break-words">{label}</dt>
-      <dd className="text-[22px] leading-7 font-semibold tabular">{value}</dd>
-      {sub && <dd className="text-xs text-muted">{sub}</dd>}
+    <div className="flex flex-col min-w-0 px-2 py-3 text-center">
+      <dt className="order-2 text-[0.875rem] leading-5 text-muted break-words">{label}</dt>
+      <dd className="order-1 type-metric tabular break-words">{value}</dd>
+      {sub && <dd className="order-3 text-[0.75rem] leading-4 text-muted">{sub}</dd>}
     </div>
   );
 }

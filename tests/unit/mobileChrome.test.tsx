@@ -103,7 +103,7 @@ describe('sheets and segmented choices', () => {
     const c = render(createElement(Segmented, { scroll: true, label: 'L', value: 'a', onChange: () => undefined, options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }));
     expect(c.querySelector('[role="radiogroup"]')!.className).toContain('overflow-x-auto');
     for (const r of c.querySelectorAll('[role="radio"]')) {
-      expect(r.className).toContain('min-h-11');
+      expect(r.className).toContain('min-h-12'); // Workshop: 48 px
       expect(r.className).not.toContain('after:');
     }
   });

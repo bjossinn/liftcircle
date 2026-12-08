@@ -129,11 +129,12 @@ describe('Today and Train show localized wizard session names', () => {
     expect(new Set(marks).size).toBe(marks.length);
   });
 
-  it('Today: the next session tile shows the Icelandic name and its session mark', async () => {
+  // Workshop (1.0.17): Today's next session is an open section with a ruled exercise preview; the mark tile stays on Train.
+  it('Today: the next session section shows the Icelandic name', async () => {
     const v = await seed();
     setLanguage('is');
     await render(createElement(TodayPage));
-    await waitFor(() => expect(el!.querySelector('[data-testid="session-mark"]')).not.toBeNull());
+    await waitFor(() => expect(el!.querySelector('[data-testid="today-hero"]')).not.toBeNull());
     const shown = el!.textContent ?? '';
     const localized = v.templates.map((x) => sessionDisplayName(x, 'is'));
     expect(localized.some((name) => shown.includes(name))).toBe(true);

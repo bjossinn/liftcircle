@@ -1,0 +1,349 @@
+# Hard Earned — Workshop
+
+Status: adopted 8 Dec 2026 (PR 1 of 4, v1.0.17). This is the design contract for the Workshop construction system,
+committed verbatim from the design review (tables converted to Markdown). Implementation notes for PR 1 are at the end.
+
+Precedence: the 4 Dec token CSS (`brand/hard-earned/hard-earned-tokens.css`) and `contrast-matrix.json` win over the prose
+guide's October neutrals; the **Workshop geometry amendment** (0 px sections, 2 px controls, no shadows) deliberately
+supersedes the guide's 8/12/16/24 px radii. The original guide did not specify it.
+
+The first Workshop palette was off-brand. Keep its precise construction, but make it unmistakably Hard Earned: charcoal and chalk, restrained ember, Inter readouts and Barlow Semi Condensed headings.
+
+The new mockup above shows Today, the live logger and the summary, all in dark mode with Icelandic UI. Treat it as the visual reference; the measurements and token mappings below are the implementation contract. Do not shrink controls to fit everything shown into one viewport.
+
+I reviewed main ec8dd4e, including the brand guide, token CSS, contrast matrix, approved icon and relevant components. GitHub was read-only.
+
+### Resolve these two specification differences explicitly
+
+Neutral palette: the prose guide lists the original October neutrals. The token CSS was refreshed on 4 December, and the contrast matrix matches it. Use that newer, coherent CSS/matrix palette below. Core Charcoal #17191B and Chalk #F3EFE7 remain the identity anchors, including button labels, text and approved artwork.
+Geometry: the guide specifies 8/12/16/24px radii. Your requested 0–2px corners and no shadows deliberately supersede those geometry rules. Document this as the Workshop amendment, rather than claiming the original guide already specified it.
+
+No new font is necessary. Inter with lining, tabular numerals replaces the proposed mono font. No yellow record styling, petrol timers or cyan decorative accents. Semantic warning, focus and chart colours remain available strictly for their defined purposes.
+
+## 1. Visual construction
+
+Workshop should resemble a well-designed training instrument, not a distressed workshop or technical dashboard.
+
+Open sections and ruled lists replace stacks of floating cards.
+Typography, alignment and spacing establish hierarchy before colour.
+Ember identifies the next action, selected navigation and occasional meaningful emphasis.
+Keep approximately 80–90% neutral composition. This is a design judgment, not a pixel-counting requirement.
+Major headings use Barlow Semi Condensed 700; exercise names, explanations, fields and numbers use Inter.
+Preserve the approved icon as an asset. Do not redraw it, add screws, create a new monogram or repeat its folded corner on every panel.
+Use sentence case. The wordmark remains HARD EARNED; ordinary labels should not become an all-caps control panel.
+
+### The three flagship screens
+
+| Screen | Composition |
+|---|---|
+| Today | Compact header; large “Í dag”; next workout presented as an open section; ruled exercise preview; one full-width Start/Continue action; compact weekly evidence and existing utilities below. Preserve Today’s existing data and Nutrition access. |
+| Live logger | Compact existing header; clear exercise heading; aligned set table; one current-set marker; separate readable inputs; neutral rest strip and full-width Finish in the existing measured dock. No surrounding exercise-card shadow or decorative timer ring. |
+| Summary | “Æfingu lokið”; three factual metrics separated by rules; a flat record band only when a real record exists; engine-derived next targets; existing Share/Done actions. No gold wash, invented trend or celebratory claim unsupported by the data. |
+
+
+## 2. Exact colour mapping
+
+The table uses the canonical --he-* names. Keep the existing application aliases compatible in src/styles.css.
+
+| Canonical token | Existing app alias | Dark | Light |
+|---|---|---|---|
+| --he-canvas | --c-bg | #141719 | #F7F5F0 |
+| --he-surface | --c-surface | #1E2326 | #FFFFFF |
+| --he-raised | --c-surface-2 | #2A3035 | #EEECE6 |
+| --he-field | --c-field | #141719 | #FFFFFF |
+| --he-text | --c-text | #F3EFE7 | #17191B |
+| --he-text-secondary | --c-muted | #B7BABB | #50595E |
+| --he-text-muted | --c-faint | #939A9D | #59636A |
+| --he-border-subtle | --c-border | #394249 | #DEDAD2 |
+| --he-border-control | --c-input-border | #7E888D | #6C767C |
+| --he-accent | --c-ember | #FF694F | #FF694F |
+| --he-accent-hover | --c-ember-hover | #FF806B | #FF806B |
+| --he-accent-pressed | --c-ember-pressed | #E9563D | #E9563D |
+| --he-on-accent | --c-accent-ink | #17191B | #17191B |
+| --he-primary-border | --c-edge | #17191B | #17191B |
+| --he-accent-ink | --c-accent | #FF806B | #A93623 |
+| --he-selected-surface | --c-accent-soft | #392B29 | #F8DBD4 |
+| --he-disabled-surface | --c-disabled | #303438 | #E1DDD6 |
+| --he-disabled-text | --c-disabled-ink | #9DA4A8 | #555E64 |
+| --he-focus | --c-focus | #AEE9DD | #086966 |
+
+
+Important naming trap: kit --he-accent-ink means accent-coloured text. Existing app --c-accent-ink means charcoal text on ember. Do not map these by matching their names.
+
+| Semantic role | Canonical token → app alias | Dark | Light |
+|---|---|---|---|
+| Success | --he-success → --c-success | #7FD4AB | #1E704F |
+| Warning | --he-warning → --c-warn | #E9C16C | #79520A |
+| Error | --he-error → --c-danger | #FF9C91 | #B32F2F |
+| Information | --he-info → --c-info | #9CCCF5 | #185D91 |
+| Destructive fill | --he-danger-fill → --c-danger-fill | #FF9C91 | #B32F2F |
+| Destructive hover | --he-danger-hover → --c-danger-fill-hover | #FFB5AC | #982727 |
+| Destructive pressed | --he-danger-pressed → --c-danger-fill-pressed | #EB8175 | #7E2020 |
+| Destructive label | --he-on-danger → --c-on-danger | #17191B | #FFFFFF |
+
+
+Use semantic colour on an icon, label or short edge, with a neutral surface beneath it. Warning gold is not an achievement colour; focus mint is not a secondary brand accent.
+
+| Chart series | Dark | Light | Required distinguishing cue |
+|---|---|---|---|
+| 1 | #FF694F | #A93623 | Circle, solid line |
+| 2 | #AEE9DD | #1D6A63 | Square, dashed |
+| 3 | #89BFFF | #245C99 | Triangle, dotted |
+| 4 | #C5A7F2 | #78409A | Diamond, dash-dot |
+| 5 | #E9C16C | #79520A | Plus, long dash |
+
+
+Map --he-chart-1…5 to --c-chart-1…5. Axis labels use secondary text; decorative grids use subtle borders; neutral reference lines use muted text.
+
+### Remove the extra decorative system carefully
+
+Replace surface-3 usage with the appropriate canonical surface or raised surface.
+Remove radial tint-* backgrounds and card/hero shadows.
+Remove decorative blue accent-2 and gold celebrate usage. Migrate chart consumers before removing their compatibility aliases.
+Replace translucent status washes with opaque neutral surfaces and semantic foregrounds.
+Preserve existing aliases until their consumers have migrated; do not leave charts reading undefined CSS variables.
+Keep exact token-parity tests. Tailwind configuration is in src/styles.css’s @theme inline, not a separate Tailwind config file.
+
+## 3. Typography, dimensions and rules
+
+Use the existing self-hosted Inter and Barlow Semi Condensed assets. No new font dependency.
+
+| Role | Typeface / weight | Size / line height |
+|---|---|---|
+| Major Today/Summary heading | Barlow Semi Condensed 700 | 40 / 44px |
+| Standard page heading | Barlow Semi Condensed 700 | 28 / 32px |
+| Sheet title | Barlow Semi Condensed 700 | 24 / 28px |
+| Section/exercise heading | Inter 600 | 18 / 24px |
+| Primary statistic/rest readout | Inter 700, tabular | 40 / 44px |
+| Set-field value | Inter 600, tabular | 20 / 24px |
+| Body/chat/exercise-list name | Inter 400–500 | 16 / 24px |
+| Button/field label | Inter 600 | 16 / 24px |
+| Supporting text/section label | Inter 400–600 | 14 / 20px |
+| Tab label/compact chart axis | Inter 500 | 12 / 16px minimum |
+
+
+Implement in rem; allow wrapping and text enlargement. Use font-variant-numeric: lining-nums tabular-nums. Units remain visible; values use existing locale/unit formatters.
+
+### Spacing
+
+Existing 4px scale: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64px.
+Page gutters: 16px on narrow phones; 20px when width permits.
+Section separation: 24px; heading-to-content: 12px.
+Panel padding: 16px; control gaps: 8px.
+Interactive targets: 48×48px minimum in the new system.
+Primary buttons: 56px minimum height, growing for wrapped labels.
+Set rows: 56px minimum height, normally 64px with comfortable padding.
+List rows: 64px minimum when showing title and metadata.
+
+### Geometry amendment
+
+Sections, tables and bands: 0px radius.
+Buttons, inputs, badges and chat containers: 2px radius.
+Sheets/dialogs: 2px radius; full-width phone sheets may have square lower corners.
+No surface shadows, inset bevels or decorative glow.
+1px subtle rule: grouping that is already understandable from spacing.
+2px functional border: inputs and controls whose boundary identifies the target.
+2px accent-ink rail: current/selected item, accompanied by a non-colour state cue.
+Standard radio dots and chart markers retain their meaningful shapes; this is not a global rule turning every circle into a square.
+
+The only additional compositing treatment needed is a modal scrim: Charcoal at 60% opacity, behind an opaque modal. Document this as a derived overlay treatment, not a new identity colour.
+
+## 4. Core component contract
+
+| Component | Workshop treatment and preserved behaviour |
+|---|---|
+| Primary button | Ember fill, Charcoal label, 2px Charcoal border, 2px corners. Existing hover/pressed tokens. Keep loading, disabled, button type and click guards unchanged. |
+| Secondary/outline/ghost buttons | Neutral fill, primary text. Functional boundaries where needed. Ghost actions remain visibly identifiable, with full targets. No coloured icon wells. |
+| Icon buttons | Existing 16/20/24px glyph system inside real 48px targets. Retain labels and currentColor; do not redraw the exercise glyph collection. |
+| Inputs/selects/textareas | Opaque field surface, 2px control border, persistent label and visible unit. Error border plus error text. Preserve decimal-comma drafts, focus behaviour and commit timing. |
+| Set rows | Ruled table with separate load/reps/completion targets. Current row has an accent-ink rail and an explicit current-set cue. Completed rows lose emphasis but remain fully opaque and editable. Keep completion check visible. |
+| RIR/warm-up/other tracking types | Same structure, with readable labels. At narrow widths or enlarged text, allow an additional row rather than shrinking inputs below target size. Preserve time/distance/bodyweight configurations and warm-up semantics. |
+| Lists | Open rows separated by rules. Names wrap; secondary details sit below. Chevrons only indicate navigation. Avoid nested button targets. |
+| Section bands | Neutral surface, short sentence-case label, optional count/action. Useful for “Næsta æfing”, rest controls and grouped settings. No decorative serial numbers unless they represent an actual position. |
+| Cards | Keep Card APIs during migration. plain: flat surface; grouped: ruled rows; hero: open composition with stronger heading; achievement: flat evidence band with small ember emphasis. No automatic gold styling. |
+| Tab bar | Neutral opaque background, top rule, existing four destinations and optional Feed. Selected item uses accent ink, indicator and aria-current. No pill behind the icon. Labels remain readable and can wrap. |
+| Sheets/dialogs | Flat raised surface, clear title, divided footer, 48px Close. Retain native dialog semantics, focus return, Escape, state-specific close guards and keyboard handling. Footerless sheets still clear the home indicator. |
+| Chat bubbles | Quiet transcript: assistant text on canvas; user messages in a flat surface block, aligned to the opposite side. 2px corners, no speech tails or orange message fills. Keep readable 16/24 text and the existing message-details controls. |
+| Composer | Neutral field with visible boundary, separate 48px + and Send/Stop targets. Ember only for the available primary send action. Preserve measured keyboard offsets and scroll-follow behaviour. |
+| AI action cards | Flat proposal sections with title, scope, concise change preview and a local Apply/Accept action. Keep warnings, substitutions, conflicts, applied state and Undo. Longer details remain in existing review sheets. |
+| Charts | Flat plot, 2px series lines, canonical markers/dashes, visible metric/unit/time range. Keep an accessible exact-values table. No gradient areas or “up is good” colouring for body weight. |
+| Badges/records | Compact rectangular labels. Records use a factual label and restrained ember detail; the value stays primary text. Semantic saved/error/warning labels retain their defined colours. |
+| Choices/switches | Flat rectangular selections, selected surface plus check/position cue. Preserve radio/checkbox/switch semantics and keyboard operation. Never rely only on orange to indicate selection. |
+| Notices/errors/empty states | Left-aligned, neutral surface, semantic icon/edge and actionable text. Do not remove offline, sync, privacy or failure information to make the layout cleaner. |
+
+
+Colour priority in the logger: the current set is the immediate action, so its completion control receives local ember emphasis. Finish remains the bottom primary session action. Other controls stay neutral; do not turn every Add, Ask, Pause and completed check orange.
+
+Existing logic stays intact: progression comes from the engine; records come from record detection; “saved” reflects actual persistence; adjustments affect the same scope as today. This work changes presentation, not these decisions.
+
+## 5. Motion, texture and accessibility
+
+### Motion
+
+State colours: 120ms.
+Set acknowledgement: 160ms, once per successful completion action.
+Sheets/messages: 160–200ms.
+Newly completed summary: 200ms maximum; no animation when casually reopening old history.
+Shared easing: cubic-bezier(0.2, 0, 0, 1).
+Replace whole-card scale(0.97) effects with colour/border feedback. Tables and typed numbers should feel stable.
+No bouncing totals, rolling digits, timer blinking, loading shimmer or repeating celebration.
+Reduced motion removes translation, scale and animated reveals. Persistent state still communicates the result.
+Keep existing celebration preferences and once-only guards; change the visual effect, not the event that triggers it.
+
+### Texture
+
+No new grain, distressed edges, carbon fibre, fake screws or brushed-metal assets. The tactile quality comes from proportions, rules and feedback. Keep the approved icon artwork unchanged, including any appearance already baked into that asset.
+
+### Accessibility and mobile acceptance
+
+Normal functional text: target 4.5:1; required control/state graphics: 3:1.
+Preserve the guide’s 3px focus outline with 3px offset. Mint/teal here is a functional focus colour.
+The matrix explicitly rejects Chalk on Ember: 2.48:1. Charcoal on Ember is 6.20:1.
+Subtle dividers are not sufficiently contrasting to identify inputs. Use the functional border for those.
+No parent opacity on completed rows, disabled controls or metadata.
+Preserve existing safe-area ownership, --chrome-* measurements, keyboard hiding and scroll restoration.
+Test 360/390/430px, light/dark, EN/IS, larger text and landscape. Inputs and sheet controls must remain reachable.
+Preserve screen-reader labels, form associations, live status announcements and focus order.
+Keep existing Icelandic strings wherever possible. New labels require EN/IS keys; no hardcoded mockup copy.
+Reuse displaySessionName/`workoutDisplayName` and existing number/date formatters. Never translate user-authored names.
+Do not change the saved theme preference. Dark is the showcase, not a forced migration.
+
+## 6. Four independently shippable PRs
+
+### PR 1 — Foundation and the complete training loop
+
+### Files
+
+src/styles.css
+src/components/ui.tsx
+src/components/Icon.tsx, BrandMark.tsx where container styling changes
+src/app/Shell.tsx, TopActions.tsx
+src/features/today/TodayPage.tsx
+src/features/train/TrainPage.tsx, SessionPage.tsx, SummaryPage.tsx, DraftNumberField.tsx
+src/components/celebrate.ts only for the agreed visual treatment
+New docs/specs/workshop.md documenting palette precedence and geometry amendment
+
+### Deliver
+
+Canonical palette adapter, Workshop geometry/type roles, flat primitives, tab bar and the four central screens. Remove decorative washes/shadows through shared roles. Keep old component props working so untouched screens remain usable.
+
+### Acceptance
+
+Start/Resume, edit fields, complete/undo sets, RIR, warm-ups, discomfort, notes, incomplete Finish and double-tap protection unchanged.
+onFinishTap, serialized writes and persistence contracts unchanged.
+Ask coach → each submenu and other dialog handoffs still work.
+Safe insets, measured dock, keyboard hiding and draft preservation pass.
+Every affected workout control meets 48px targets; larger text wraps.
+Both themes and languages pass screenshots and contrast checks.
+Smoke-test every consumer of changed primitives, not only the flagship screens.
+
+### PR 2 — Coach conversation and actionable proposals
+
+### Files
+
+src/features/coaching/AiChatPage.tsx, CoachTabPage.tsx, AiSettingsPage.tsx, MessagesPage.tsx
+src/features/coaching/coachChannels.tsx
+src/features/coaching/ai/AiConsent.tsx, parts.tsx
+SessionAdjustmentCard.tsx, WeekPlanCard.tsx, MealPlanCard.tsx, RecipeCards.tsx
+
+### Deliver
+
+Neutral transcript, square composer and proposal sections, matching Details/`+`/channel/review sheets. Preserve the ordinary messaging-thread layout.
+
+### Acceptance
+
+Reading older messages does not jump.
+Send/Stop/composer remain above the keyboard.
+Apply/Undo workout, week and meal actions work identically.
+“Add and edit”, required substitutions, conflicts and explicit sharing remain.
+Failed Retry/Edit/Remove and Training-sharing restrictions remain intact.
+Consent, transport, prompts, Edge Functions and action resolvers have no functional changes.
+Real-browser tests cover sheet transitions.
+
+### PR 3 — Library, history, progress and nutrition
+
+### Files
+
+src/components/ExercisePicker.tsx, ExerciseGlyph.tsx, ExerciseVisual.tsx — containers only
+src/features/exercises/ExerciseLibraryPage.tsx, ExerciseDetailPage.tsx
+src/features/train/HistoryPage.tsx, SessionDetailPage.tsx, TemplatesPage.tsx
+src/features/progress/ProgressPage.tsx, section/editor components and charts.tsx
+src/features/nutrition/NutritionTodayCard.tsx, NutritionPage.tsx, FoodLogPage.tsx, RecipesPage.tsx, RecipeDetailPage.tsx, MealPlanPage.tsx, ShoppingListPage.tsx, TargetsPage.tsx
+
+### Deliver
+
+Ruled browsing lists, clear exercise detail hierarchy, flat nutrition sections and canonical chart styling.
+
+Specific correction: progress/charts.tsx currently overrides series 2 with the blue comparison colour. Make series 2 use canonical chart-2, with its square marker and dashed line. Separate information-status colour from chart-series identity.
+
+### Acceptance
+
+Search, filters, query state and Back scroll restoration unchanged.
+Exercise glyph mappings and image assets unchanged.
+Every data-bearing Progress section remains available.
+Recent remains Food Log’s landing; Quick protein and batch logging remain idempotent/atomic.
+Recipe exclusions, substitutions and meal-plan swaps remain visible and functional.
+Chart values/aggregation unchanged; all five series remain distinguishable without colour.
+
+### PR 4 — Onboarding, settings and complete-app consistency
+
+### Files
+
+src/features/onboarding/OnboardingPage.tsx, steps.tsx, result.tsx
+src/features/settings/SettingsPage.tsx, PushSection.tsx, DataPage.tsx, InstallPage.tsx
+src/theme/ThemeOptions.tsx
+src/features/social/ProfilePage.tsx, ProfileEditPage.tsx and remaining social screens
+Remaining auth, activity, programme and human-coaching presentation components
+src/components/toast.tsx
+Documentation, screenshots and removal of obsolete visual aliases
+
+### Deliver
+
+Flat onboarding choices, grouped settings rows, consistent account/social surfaces and final cleanup. Keep the six-question onboarding and five-group settings architecture.
+
+### Acceptance
+
+Onboarding drafts, plan generation, Accept & start and failure recovery unchanged.
+Settings query sections, legacy anchors, retained drafts and save errors still work.
+Theme/language/units, guest state, pending uploads, backups and privacy controls preserved.
+No database migration, feature deletion or integration change.
+No remaining decorative gold/blue washes, floating card shadows or accidental rounded-card islands.
+Complete mobile, keyboard, contrast and reduced-motion audit.
+
+Checks for every PR: typecheck, unit tests, production build and affected E2E flows. Extend existing themeContrast, mobileChrome, loggingUi, discomfortFinishFlow, summaryNextUi, chat-action, foodLogUi, settingsGroups and onboarding tests. Replace obsolete appearance assertions deliberately; retain behavioural assertions. Include actual EN/IS, dark/light phone screenshots with each PR.
+
+The result should feel like the same Hard Earned brand, built with a different construction system: less decoration, stronger alignment, clearer controls and a recognisable training-instrument character.
+
+
+---
+
+## Implementation notes — PR 1 (v1.0.17)
+
+- **Palette adapter** (`src/styles.css`): each theme block declares the canonical `--he-*` tokens (values from
+  `contrast-matrix.json`, i.e. the 4 Dec token CSS) and keeps every `--c-*` alias the app uses. Mind the naming trap:
+  `--c-accent` = kit `--he-accent-ink` (accent text); `--c-accent-ink` = kit `--he-on-accent` (charcoal label on ember).
+  `tests/unit/themeContrast.test.ts` checks kit values, alias parity, approved pairs and the rail/graphic contrast.
+- **Decorative system removed through shared roles:** `--c-surface-3` now equals the raised surface; every `*-soft`
+  status/supporting fill is the opaque raised surface; `--c-card-shadow`, `--c-hero-shadow` and all `--c-tint-*` are
+  `none`; the modal scrim is Charcoal at 60 %. `--c-accent-2` and `--c-celebrate` stay defined only for chart consumers
+  until PR 3 migrates them (no new uses).
+- **Geometry amendment** via Tailwind's radius scale (`@theme inline`): `rounded-sm…rounded-xl` = 2 px (controls),
+  `rounded-2xl`/`rounded-3xl` = 0 (sections, cards). `rounded-full` is untouched (radio dots, markers, avatars), so
+  untouched screens go flat and square without code changes; PR 4 cleans up remaining islands.
+- **Type roles** (rem): `.type-major`/`.type-completion` 40/44 Barlow, `.type-page`/`.type-hero-title` 28/32,
+  `.type-sheet` 24/28, `.type-section` 18/24 Inter 600, `.type-readout`/`.type-stat` 40/44 Inter 700 tabular,
+  `.type-metric` 28/32 (three metrics across 360 px), `.type-set-value` 20/24 Inter 600 tabular, `.type-support` 14/20.
+- **Primitives** (`src/components/ui.tsx`), same APIs: Button md 48 px, lg 56 px (min-height, grows when wrapped), sm
+  40 px with a 48 px hit box; IconButton 48 px; 2 px functional borders on secondary/outline buttons and fields; Card
+  variants flat (plain/grouped surface, hero open with a 2 px top rule, achievement a raised band with an accent-ink
+  edge); SectionTitle eyebrow is sentence case; Badge rectangular; Notice opaque with a semantic edge; Toggle and
+  Segmented rectangular with non-colour selection cues; Sheet 2 px corners, a 24/28 title and a 48 px Close.
+- **Motion:** `.pressable` is a 120 ms colour change (no scale); one easing `cubic-bezier(0.2, 0, 0, 1)`; the record
+  reveal is a 200 ms fade without gold; entrances are removed outright under reduced motion. The celebration burst keeps
+  its event, guards and preference; its chips are ember and text colour only.
+- **Screens:** Today (compact brand header, 40/44 "Today", open next-workout section with a ruled exercise preview,
+  week evidence and one full-width Start; utilities as ruled rows; existing week data kept), Train (open start section,
+  ruled lists, a 2 px rail on the next session), logger (open exercise sections, a ruled set table, a 2 px rail +
+  `aria-current` + spoken "Current set" on the current row whose ✓ is the one ember action, neutral rest strip with a
+  40/44 readout, 56 px Finish in the measured dock), Summary (✓ + 40/44 headline, three metrics between rules, a flat
+  record band only for detected records, engine next targets as their own ruled list, existing Share/Done).
