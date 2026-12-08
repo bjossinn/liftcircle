@@ -59,11 +59,11 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
         <Notice tone="warn">{t('aiConsent.providerChanged', { provider })}</Notice>
       )}
       {providerDown && <Notice tone="warn">{t('aiConsent.providerDown')}</Notice>}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="size-12 rounded-sm bg-surface-2 text-ink flex items-center justify-center shrink-0">
           <Sparkles className="size-6" aria-hidden />
         </div>
-        <div>
+        <div className="flex-1 basis-[12rem] min-w-0 break-words">
           <h2 id="ai-consent-title" className="type-section">
             {t('aiConsent.title')}
           </h2>
@@ -77,12 +77,12 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
           {DOES.map((k) => (
             <li key={k} className="flex gap-2 items-start">
               <Check className="size-4 mt-0.5 text-ink shrink-0" aria-hidden />
-              <span>{t(k)}</span>
+              <span className="min-w-0 break-words">{t(k)}</span>
             </li>
           ))}
           <li className="flex gap-2 items-start">
             <XCircle className="size-4 mt-0.5 text-muted shrink-0" aria-hidden />
-            <span>{t('aiConsent.safety')}</span>
+            <span className="min-w-0 break-words">{t('aiConsent.safety')}</span>
           </li>
         </ul>
       </Card>
@@ -112,7 +112,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
 
       <p className="text-xs text-muted flex gap-2 items-start">
         <ShieldCheck className="size-4 shrink-0 text-muted" aria-hidden />
-        <span>{t('aiConsent.acceptance', { provider })}</span>
+        <span className="min-w-0 break-words">{t('aiConsent.acceptance', { provider })}</span>
       </p>
       {error && (
         <Notice tone="danger">

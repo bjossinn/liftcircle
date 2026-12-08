@@ -39,7 +39,7 @@ import { trackAiAction } from '@/analytics/analytics';
 import { getLanguage, numberText, t as tNow, useT, type Language } from '@/i18n';
 import { exerciseDisplayName } from '@/data/catalogText';
 import { workoutDisplayName } from '@/features/program/parts';
-import { useChromeHeight, useEditingWithin } from '@/lib/chrome';
+import { useChromeHeight, useEditingWithin, useShortViewport } from '@/lib/chrome';
 import { ShellBannerSlot } from '@/app/bannerSlot';
 
 /**
@@ -1371,20 +1371,7 @@ function DockFrame({ hidden, children }: { hidden: boolean; children: React.Reac
  * Re-evaluated on resize and on every timer tick.
  */
 const COMPACT_DOCK_REM = 30;
-function useCompactDock(): boolean {
-  const measure = () => {
-    if (typeof window === 'undefined') return false;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return window.innerHeight / rem < COMPACT_DOCK_REM;
-  };
-  const [, force] = useState(0);
-  useEffect(() => {
-    const on = () => force((n) => n + 1);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return measure();
-}
+const useCompactDock = () => useShortViewport(COMPACT_DOCK_REM);
 
 /**
  * Rest timer row inside the dock: a readable timer (its 44 px target opens the timer options, with Restart), −15, +15,

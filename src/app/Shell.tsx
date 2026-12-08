@@ -154,18 +154,18 @@ function TabBar() {
         {tabs.map((t) => {
           const isActive = isTabActive(t, pathname);
           return (
-            <li key={t.to}>
+            <li key={t.to} className="min-w-0">
               <Link
                 to={t.to}
                 aria-current={isActive ? 'page' : undefined}
                 data-active={isActive || undefined}
-                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-h-14 pt-1.5 pb-1 px-0.5 text-[0.75rem] leading-4 text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
+                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-14 pt-1.5 pb-1 px-0.5 text-[0.75rem] leading-4 text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
               >
-                <span className="relative flex items-center justify-center h-7 w-12">
+                <span className="relative flex items-center justify-center h-7 w-full max-w-12">
                   <t.icon className="size-6" aria-hidden />
                   {t.to === '/coach' && coachingUnread > 0 && <span className="absolute top-0 right-2 size-2 rounded-full bg-ember" aria-hidden />}
                 </span>
-                <span className="relative pb-1.5">
+                <span className="relative pb-1.5 max-w-full">
                   {tr(t.labelKey)}
                   {/* The selected indicator: a 2 px accent-ink bar under the label; it fades in (styles.css → .tab-bounce). */}
                   {isActive && <span data-testid="tab-indicator" className="tab-bounce absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-8 bg-accent" aria-hidden />}

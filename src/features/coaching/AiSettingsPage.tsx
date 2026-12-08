@@ -131,8 +131,8 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
   return (
     <Page title={t('ai.settings.title')} back={back}>
       <Card className="p-4">
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold flex-1">{t('ai.title')}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-semibold flex-1 min-w-0 break-words">{t('ai.title')}</h2>
           <Badge tone={state === 'on' ? 'accent' : state === 'paused' ? 'warn' : 'neutral'}>{t(`ai.settings.${state}`)}</Badge>
         </div>
         <p className="text-sm text-muted mt-1">{t(state === 'on' ? 'ai.settings.onDescription' : state === 'paused' ? 'ai.settings.pausedDescription' : 'ai.settings.offDescription')}</p>

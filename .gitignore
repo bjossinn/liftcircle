@@ -11,3 +11,4 @@ dist-live
 !.env.example
 .DS_Store
 artifacts/
+dist-harness

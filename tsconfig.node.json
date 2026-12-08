@@ -15,5 +15,5 @@
     "paths": { "@/*": ["src/*"] },
     "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
-  "include": ["vite.config.ts", "vitest.live.config.ts", "playwright.config.ts", "tests/e2e", "tests/connected"]
+  "include": ["vite.config.ts", "vitest.live.config.ts", "playwright.config.ts", "tests/e2e", "tests/connected", "tests/harness/vite.config.ts"]
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { completeOnboarding, finishWorkout, startEmptyWithBench } from './helpers';
+import { brokenWords, clipped, hitFailures, minTarget, noSideScroll, outsideViewport, overlaps, toIcelandic, useKg, useTheme } from './workshop-helpers';
 
 /**
  * Workshop PR 1 (1.0.17, docs/specs/workshop.md): the foundation and the training loop (Today → logger → Summary) at
@@ -8,100 +9,6 @@ import { completeOnboarding, finishWorkout, startEmptyWithBench } from './helper
  */
 const WIDTHS = [360, 390, 430] as const;
 const COMBOS = [['en', 'light'], ['en', 'dark'], ['is', 'light'], ['is', 'dark']] as const;
-
-async function useTheme(page: Page, theme: 'light' | 'dark') {
-  await page.evaluate((t) => {
-    localStorage.setItem('lc-theme-choice', t);
-    localStorage.setItem('lc-theme-applied', t);
-  }, theme);
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-}
-const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-async function useKg(page: Page) {
-  await page.goto('/settings?section=app');
-  await page.getByRole('radio', { name: 'Kilograms' }).click();
-  await expect(page.getByRole('radio', { name: 'Kilograms' })).toHaveAttribute('aria-checked', 'true');
-}
-const toIcelandic = async (page: Page) => {
-  await page.goto('/settings?section=app');
-  await page.getByRole('radio', { name: 'Íslenska' }).click();
-  await expect(page.getByRole('heading', { name: 'Tungumál og birting' })).toBeVisible();
-};
-/**
- * Smallest hit box among the visible controls matched by `selector`. An ::after extension is positioned from the
- * padding box, so the element's own borders are subtracted before its offsets are added back.
- */
-const minTarget = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((els) =>
-    els
-      .filter((e) => (e as HTMLElement).offsetParent !== null)
-      .map((e) => {
-        const r = e.getBoundingClientRect();
-        const cs = getComputedStyle(e);
-        const a = getComputedStyle(e, '::after');
-        if (!(a.content !== 'none' && a.position === 'absolute')) return Math.min(r.height, r.width);
-        const padH = r.height - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
-        const padW = r.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
-        const h = padH - parseFloat(a.top || '0') - parseFloat(a.bottom || '0');
-        const w = padW - parseFloat(a.left || '0') - parseFloat(a.right || '0');
-        return Math.min(Math.max(r.height, h), Math.max(r.width, w));
-      })
-      .reduce((m, v) => Math.min(m, v), Infinity),
-  );
-/**
- * Real pointer hit test: for every visible control matched by `selector`, the browser's own hit testing
- * (elementFromPoint) must land on that control at the edges of a 48×48 px square around its centre (inset 1 px), so
- * the target is really 48 px and no neighbour covers part of it. Returns the failures, labelled.
- */
-const hitFailures = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((els) => {
-    const bad: string[] = [];
-    for (const e of els as HTMLElement[]) {
-      if (e.offsetParent === null) continue;
-      e.scrollIntoView({ block: 'center', inline: 'nearest' });
-      const r = e.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const d = 23;
-      const pts = [[cx, cy - d], [cx, cy + d], [cx - d, cy], [cx + d, cy]];
-      for (const [x, y] of pts) {
-        const hit = document.elementFromPoint(x, y);
-        if (!hit || !(hit === e || e.contains(hit))) {
-          bad.push(`${e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 24)} @${Math.round(x - cx)},${Math.round(y - cy)} → ${hit?.tagName ?? 'none'}${hit?.getAttribute('aria-label') ? ` "${hit.getAttribute('aria-label')}"` : ''}`);
-          break;
-        }
-      }
-    }
-    return bad;
-  });
-/** Pairs of boxes (by label) among `selector`'s visible matches (within `root`) that overlap by more than half a pixel. */
-const overlaps = (root: Page | Locator, selector: string) =>
-  root.locator(selector).evaluateAll((els) => {
-    const boxes = (els as HTMLElement[]).filter((e) => e.offsetParent !== null).map((e) => ({ n: e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16) ?? e.tagName, r: e.getBoundingClientRect() }));
-    const out: string[] = [];
-    for (let i = 0; i < boxes.length; i++)
-      for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i].r;
-        const b = boxes[j].r;
-        const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-        const iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-        if (ix > 0.5 && iy > 0.5) out.push(`${boxes[i].n} × ${boxes[j].n}`);
-      }
-    return out;
-  });
-/** Visible elements whose box leaves the viewport horizontally (cut off or causing a sideways scroll). */
-const outsideViewport = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((els) =>
-    (els as HTMLElement[])
-      .filter((e) => e.offsetParent !== null)
-      .map((e) => ({ e, r: e.getBoundingClientRect() }))
-      .filter(({ r }) => r.left < -0.5 || r.right > document.documentElement.clientWidth + 0.5)
-      .map(({ e, r }) => `${e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16)} ${Math.round(r.left)}–${Math.round(r.right)}`),
-  );
-/** Inputs whose text doesn't fit (the value is clipped). */
-const clipped = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((els) => (els as HTMLInputElement[]).filter((e) => e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.getAttribute('aria-label')} "${e.value}" ${e.scrollWidth}>${e.clientWidth}`));
 
 test('Today: compact header, a 40/44 Barlow "Today", an open next-workout section with a ruled preview and a 56 px Start (EN/IS, light/dark, 3 widths)', async ({ page }) => {
   await completeOnboarding(page);
@@ -361,6 +268,8 @@ test('short phone at 200 % text (360×640) with rest running: a compact dock lea
     await page.getByRole('button', { name: L.options }).click();
     const sheet = page.getByRole('dialog', { name: L.options });
     await expect(sheet).toBeVisible();
+    // PR 2 (P3 from PR 1 review): the sheet title wraps between words at 200 % ("Stillingar hvíldartíma"), never mid-word.
+    expect(await brokenWords(sheet.locator('h2')), at).toEqual([]);
     const before = await sheet.getByTestId('rest-sheet-readout').locator('.type-metric').textContent();
     const secs = (txt: string | null) => { const [m, s2] = (txt ?? '0:0').split(':').map(Number); return m * 60 + s2; };
     await sheet.getByRole('button', { name: L.minus }).click();

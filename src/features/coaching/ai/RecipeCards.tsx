@@ -188,7 +188,7 @@ function AddToPlanSheet({ r, onClose }: { r: Recipe; onClose: () => void }) {
         ) : (
           <p className="text-sm text-muted">{t('aiCard.recipe.weekOver')}</p>
         )}
-        <Segmented<MealSlot> label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+        <Segmented<MealSlot> wrap label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
       </div>
     </Sheet>
   );

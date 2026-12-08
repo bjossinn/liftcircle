@@ -20,5 +20,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["src", "tests/unit", "tests/evals"]
+  "include": ["src", "tests/unit", "tests/evals", "tests/harness/main.tsx", "tests/harness/fakes"]
 }

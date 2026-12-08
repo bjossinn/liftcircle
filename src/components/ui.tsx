@@ -71,7 +71,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={clsx(
-        'pressable solid-disabled inline-flex items-center justify-center select-none disabled:pointer-events-none',
+        // A label wraps between words and, only when one word is wider than the space (a long Icelandic word at 200 %
+        // text), inside it, so the button never overflows the screen.
+        'pressable solid-disabled inline-flex items-center justify-center select-none disabled:pointer-events-none text-center [overflow-wrap:anywhere]',
         variants[variant],
         sizes[size],
         block && 'w-full',
@@ -331,8 +333,10 @@ export function Select({ label, hint, error, className, id, children, ...rest }:
 export function Toggle({ checked, onChange, label, description, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; description?: ReactNode; disabled?: boolean }) {
   const id = useId();
   return (
-    <div className="flex items-center justify-between gap-4 py-2 min-h-12">
-      <div className="min-w-0">
+    // Text has a rem basis: beside the switch normally; at very large text it takes the line and the switch wraps under it
+    // (right-aligned), and long words break rather than overflow.
+    <div className="flex flex-wrap items-center justify-between gap-x-4 py-2 min-h-12">
+      <div className="flex-1 basis-[10rem] min-w-0 [overflow-wrap:anywhere]">
         <label htmlFor={id} className="text-[15px] text-ink">
           {label}
         </label>
@@ -345,7 +349,7 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className="group shrink-0 inline-flex items-center justify-center h-12 w-14 -mr-1 rounded-sm disabled:cursor-not-allowed"
+        className="group shrink-0 ml-auto inline-flex items-center justify-center h-12 w-14 -mr-1 rounded-sm disabled:cursor-not-allowed"
       >
         {/* A real 48 px box holding the flat rectangular switch; the thumb's position is the non-colour cue. */}
         <span aria-hidden className={clsx('relative block h-7 w-12 rounded-sm transition-colors duration-[120ms] border-2 group-disabled:bg-disabled group-disabled:border-disabled', checked ? 'bg-ember border-edge' : 'bg-surface-2 border-line-input')}>
@@ -360,9 +364,13 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
  * Segmented single choice (radio group semantics). `scroll`: labels that can't fit scroll horizontally instead of
  * shrinking; each choice is then a real 44 px tall box (an invisible extension would be clipped by the scroller).
  */
-export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md', scroll }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md'; scroll?: boolean }) {
+/**
+ * Single choice. `scroll`: one row that scrolls sideways. `wrap` (Workshop PR 2): real 48 px options with a rem basis
+ * that wrap onto more rows at large text instead of overflowing the screen.
+ */
+export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md', scroll, wrap }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md'; scroll?: boolean; wrap?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-sm bg-surface-2 border border-line gap-1', scroll && 'overflow-x-auto overscroll-x-contain', className)}>
+    <div role="radiogroup" aria-label={label} className={clsx('flex p-1 rounded-sm bg-surface-2 border border-line gap-1', scroll && 'overflow-x-auto overscroll-x-contain', wrap && 'flex-wrap', className)}>
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -372,7 +380,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(o.value)}
           className={clsx(
             'flex-1 rounded-sm px-2 font-medium transition-colors duration-[120ms]',
-            scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
+            scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-[5.5rem] min-w-0 [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
             // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
             o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
           )}
@@ -453,7 +461,7 @@ export function ErrorState({ title, message, onRetry }: { title?: string; messag
 export function Notice({ tone = 'info', children, className }: { tone?: 'info' | 'warn' | 'danger' | 'accent'; children: ReactNode; className?: string }) {
   // Neutral, opaque surface; the tone is a short semantic edge (Workshop: no translucent washes).
   const t = { info: 'border-l-line-input', warn: 'border-l-warn', danger: 'border-l-danger', accent: 'border-l-success' };
-  return <div className={clsx('rounded-sm bg-surface-2 text-ink border border-line border-l-[3px] px-3.5 py-3 text-sm', t[tone], className)}>{children}</div>;
+  return <div className={clsx('rounded-sm bg-surface-2 text-ink border border-line border-l-[3px] px-3.5 py-3 text-sm [overflow-wrap:anywhere]', t[tone], className)}>{children}</div>;
 }
 
 /* ---------------------------------------------------------------- Sheet */

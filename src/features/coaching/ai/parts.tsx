@@ -98,7 +98,7 @@ export function CoachStylePicker({ value, onChange, disabled }: { value: CoachSt
   const info = COACH_STYLE_INFO.find((s) => s.key === value) ?? COACH_STYLE_INFO.find((s) => s.key === DEFAULT_COACH_STYLE)!;
   return (
     <div className={disabled ? 'opacity-60 pointer-events-none' : undefined} aria-disabled={disabled || undefined}>
-      <Segmented<CoachStyle> label={t('ai.style.label')} value={value} onChange={onChange} options={COACH_STYLE_INFO.map((s) => ({ value: s.key, label: s.title }))} />
+      <Segmented<CoachStyle> wrap label={t('ai.style.label')} value={value} onChange={onChange} options={COACH_STYLE_INFO.map((s) => ({ value: s.key, label: s.title }))} />
       <p className="text-sm text-muted mt-2" aria-live="polite">
         {info.body}
       </p>
@@ -142,7 +142,7 @@ function withNode(sentence: (marker: string) => string, first: ReactNode, rest: 
 export function DataExplainer({ provider }: { provider?: string }) {
   const { t } = useT();
   return (
-    <div className="space-y-2 text-sm text-muted">
+    <div className="space-y-2 text-sm text-muted [overflow-wrap:anywhere]">
       <p>
         {provider
           ? withNode((m) => t('ai.data.processing', { brand: BRAND.name, provider: m }), <strong className="text-ink">{provider}</strong>, provider)
@@ -161,7 +161,7 @@ export function DataExplainer({ provider }: { provider?: string }) {
 export function RetentionExplainer({ provider }: { provider?: string }) {
   const { t } = useT();
   return (
-    <div className="space-y-2 text-sm text-muted">
+    <div className="space-y-2 text-sm text-muted [overflow-wrap:anywhere]">
       <p>{t('ai.retention.account')}</p>
       <p>{provider ? t('ai.retention.provider', { provider }) : t('ai.retention.providerGeneric')}</p>
     </div>

@@ -158,7 +158,7 @@ export function MealPlanCard({ plan: s }: { plan: MealPlanSuggestion }) {
           <>
             {overlaps && (
               <Segmented<MealPlanApplyMode>
-                size="sm"
+                wrap
                 label={t('aiCard.mealPlan.modeLabel')}
                 value={mode}
                 onChange={setMode}

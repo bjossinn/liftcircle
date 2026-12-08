@@ -59,7 +59,7 @@ import type { ActivityLog, CoachStyle, Exercise, ID, ISODate, Program, WeightUni
 import { AiGuest, AiUnavailable, availabilityCopy, BackButton, ShareButton, ShareWithCoachDialog } from './ai/parts';
 import { ChannelTitle } from './coachChannels';
 import { ShellBannerSlot, useOwnOfflineNotice } from '@/app/bannerSlot';
-import { useKeyboardOpen } from '@/lib/chrome';
+import { useKeyboardOpen, useShortViewport } from '@/lib/chrome';
 import { useT, type MessageKey } from '@/i18n';
 
 /**
@@ -194,9 +194,14 @@ function ChatShell({ children, menu }: { children: ReactNode; menu?: ReactNode }
   const { embedded, channels } = useContext(ChatChromeContext);
   const { t } = useT();
   const title = embedded ? t('nav.coach') : t('ai.title');
+  // Short viewport (very large text on a small phone, or landscape): the header scrolls away with the conversation, so
+  // the sticky composer and the tab bar don't leave only a sliver of transcript.
+  const short = useShortViewport(30);
   return (
-    <div className={cx('flex flex-col', embedded ? 'min-h-[calc(100dvh-var(--chrome-tabbar))]' : 'min-h-dvh')}>
-      <header className="sticky top-0 z-30 bg-bg border-b border-line pt-safe">
+    // Embedded: the page reserves the tab bar's (measured) height below the sticky composer, so at full scroll the composer
+    // rests above the tab bar instead of being pulled up over the end of the conversation (its height grows with text size).
+    <div className={cx('flex flex-col min-h-dvh', embedded && 'pb-[var(--chrome-tabbar)]')}>
+      <header className={cx(short ? 'relative' : 'sticky top-0', 'z-30 bg-bg border-b border-line pt-safe')} data-testid="ai-header">
         <div className={cx('mx-auto max-w-2xl flex items-center gap-1 min-h-14 py-1', embedded ? 'pl-4 pr-2' : 'px-2')}>
           {!embedded && <BackButton />}
           <div className={cx('flex-1 min-w-0', !embedded && 'px-1')}>
@@ -941,7 +946,10 @@ function Chat({
             </IconButton>
           </div>
         )}
-        <form onSubmit={submit} className="flex items-end gap-2">
+        {/* At large text on a narrow phone (container under 17rem) the field takes its own full-width row above + and Send,
+            so the placeholder and what you type stay readable; otherwise + · field · Send on one row. */}
+        <div className="@container">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           {/* Check-in review and suggested questions live behind "+" (they used to be a second chip row). */}
           <IconButton
             label={t('ai.chat.suggestedQuestions')}
@@ -970,13 +978,14 @@ function Chat({
             }}
             aria-describedby={describedBy}
             data-testid="ai-composer"
-            className="flex-1 min-w-0 min-h-12 max-h-40 rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color] duration-[120ms]"
+            className="flex-1 min-w-0 min-h-12 max-h-40 rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color] duration-[120ms] [field-sizing:content] @max-[17rem]:order-first @max-[17rem]:basis-full"
           />
           {/* Send is the one ember action (charcoal icon) while there is something to send; otherwise a quiet bordered box. */}
-          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx(canSend ? 'ember-fill' : 'border-2 border-line-input')} data-testid="ai-send">
+          <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx('@max-[17rem]:ml-auto', canSend ? 'ember-fill' : 'border-2 border-line-input')} data-testid="ai-send">
             <SendHorizontal className="size-5" />
           </IconButton>
         </form>
+        </div>
         {hint && (
           <p id="ai-composer-hint" className="text-[0.8125rem] leading-5 text-muted mt-1.5">
             {hint}
