@@ -978,7 +978,7 @@ function Chat({
             }}
             aria-describedby={describedBy}
             data-testid="ai-composer"
-            className="flex-1 min-w-0 min-h-12 max-h-40 rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color] duration-[120ms] [field-sizing:content] @max-[17rem]:order-first @max-[17rem]:basis-full"
+            className="flex-1 min-w-0 min-h-12 max-h-40 rounded-sm bg-field border-2 border-line-input px-3 py-[0.625rem] text-[1rem] leading-6 text-ink placeholder:text-muted focus:border-ink resize-none transition-[border-color] duration-[120ms] [field-sizing:content] placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis @max-[17rem]:order-first @max-[17rem]:basis-full"
           />
           {/* Send is the one ember action (charcoal icon) while there is something to send; otherwise a quiet bordered box. */}
           <IconButton type="submit" label={t('ai.chat.send')} disabled={!canSend} className={cx('@max-[17rem]:ml-auto', canSend ? 'ember-fill' : 'border-2 border-line-input')} data-testid="ai-send">

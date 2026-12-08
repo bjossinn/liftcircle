@@ -148,7 +148,8 @@ function TabBar() {
   const ref = useChromeHeight<HTMLElement>('tabbar');
   return (
     // Workshop tab bar: neutral opaque background, a top rule; the selected tab is accent ink with a 2 px indicator under
-    // its label and aria-current (never colour alone). No pill behind the icon; labels stay readable and may wrap.
+    // its label and aria-current (never colour alone). No pill behind the icon; labels stay readable and may wrap. Labels
+    // follow larger text up to 18 px (150 %), so four or five whole words still fit a 360 px phone at 200 %.
     <nav ref={ref} aria-label={tr('nav.main')} data-testid="tab-bar" className="fixed bottom-0 inset-x-0 z-40 bg-bg border-t border-line pb-safe">
       <ul className={clsx('mx-auto max-w-2xl grid', tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
         {tabs.map((t) => {
@@ -159,7 +160,7 @@ function TabBar() {
                 to={t.to}
                 aria-current={isActive ? 'page' : undefined}
                 data-active={isActive || undefined}
-                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-14 pt-1.5 pb-1 px-0.5 text-[0.75rem] leading-4 text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
+                className={clsx('ease-ui flex flex-col items-center justify-center gap-0.5 min-w-0 min-h-14 pt-1.5 pb-1 px-0.5 text-[min(0.75rem,18px)] leading-[1.34] text-center break-words hyphens-auto font-medium', isActive ? 'text-accent' : 'text-muted hover:text-ink')}
               >
                 <span className="relative flex items-center justify-center h-7 w-full max-w-12">
                   <t.icon className="size-6" aria-hidden />

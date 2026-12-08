@@ -3,6 +3,25 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 8 Dec 2026: Workshop PR 2 — Coach conversation and actionable proposals — v1.0.18
+
+Workshop styling for the Coach tab (docs/specs/workshop.md "PR 2"; notes at the end of the spec). Presentation and
+layout only: consent, transport/streaming, prompts, Edge Functions, action resolvers, Apply/Undo, drafts and pending
+messages are unchanged.
+- Transcript: the coach's replies are plain text on the canvas; the person's messages are flat raised blocks on the right
+  (2 px corners, no tails, no ember). Markdown links/quotes neutral. Composer: neutral 2 px field, separate 48 px + and
+  Send; ember only on an available Send. Proposal sections flat with neutral marks, ember only on the primary Apply.
+- Channels, consent, AI settings and the human message thread (left/right layout kept) restyled to match; 48 px targets.
+- Fixes found by the new real-browser tests: the sticky composer covered the end of the conversation by the tab bar's
+  height (the embedded chat now reserves it); at large text the field takes its own row, the header scrolls away on short
+  viewports (`useShortViewport`, shared with the logger's compact dock), and Segmented (`wrap`), Toggle, Button, Notice,
+  the tab bar (labels capped at 18 px), consent and settings no longer overflow 360 px at 200 %.
+- P3 from PR 1 review: sheet titles wrap between words ("Stillingar hvíldartíma" at 200 %), asserted in E2E.
+- No new i18n keys.
+- Tests: `tests/e2e/workshop-coach.spec.ts` runs against a coach harness (`tests/harness`, port 4176): the real app with
+  only the AI/coaching network modules swapped for scripted fakes (never deployed). Shared E2E helpers moved to
+  `tests/e2e/workshop-helpers.ts`. Unit assertions on the old bubble/composer/44 px classes updated deliberately.
+
 ## 8 Dec 2026: Workshop PR 1 — foundation and the training loop — v1.0.17
 
 **Review round 1 (still 1.0.17):** bordered controls are real 48 px boxes (pseudo-element extensions ignored the 2 px
