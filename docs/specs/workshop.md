@@ -380,3 +380,13 @@ The result should feel like the same Hard Earned brand, built with a different c
   break inside a long Icelandic word rather than widen the page.
 - E2E covers 100, 125, 175 and 200 % with RIR on and rest running (overlap, viewport containment, clipping, pointer
   hits), and real chips and small bordered buttons.
+
+### Review round 3 (same version)
+
+- **Compact dock on short viewports.** When the viewport is under 30rem tall (measured in rem, so text size counts:
+  360×640 at 200 % is 20rem; a phone in landscape too), the rest strip is one line: label and readout, the whole line a
+  48 px button that opens the timer-options sheet. The sheet then also holds −15 s, +15 s, pause/resume and skip/dismiss
+  (the same handlers as the full strip) under a live readout. Finish stays in the dock. At 360×640 / 200 % the logger
+  keeps more than two field rows between the sticky header and the dock (it had none).
+- E2E: a real 360×640 / 200 % case with rest running (EN/IS) taps and edits a set field through a pointer hit and uses
+  the sheet controls; the per-row overlap check now selects inputs and buttons together with a non-zero count.

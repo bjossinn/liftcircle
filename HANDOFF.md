@@ -11,6 +11,8 @@ squeezing; only the session's current exercise marks a current set; "Up next" sk
 right after the session meta; the reduced-motion rule follows the entrance declarations. See the spec's "Review round 1".
 **Review round 2:** at 175–200 % text the whole set row reflows (values under the label, ✓ on its own line), the rest
 controls wrap 2 × 2, and the exercise header/footer wrap; E2E covers 175/200 %. See the spec's "Review round 2".
+**Review round 3:** below 30rem of viewport height (e.g. 360×640 at 200 % text, or landscape) the rest strip is a
+compact one-line timer; −15/+15/pause/skip move into the timer-options sheet. See the spec's "Review round 3".
 
 A complete visual overhaul starts here: "Workshop" (docs/specs/workshop.md, committed with this PR) replaces the rounded
 card look with ruled sections, 0–2 px corners, no shadows or washes, Inter tabular readouts and ember only for the next

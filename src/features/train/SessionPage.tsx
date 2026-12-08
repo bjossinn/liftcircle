@@ -1365,6 +1365,28 @@ function DockFrame({ hidden, children }: { hidden: boolean; children: React.Reac
 }
 
 /**
+ * Short viewports (a phone in landscape, or very large text on a small phone): the full rest strip with two rows of
+ * controls plus Finish could cover the whole logger. Measured in rem, so text size counts: below 30rem of viewport height
+ * the strip is compact (one line: label and readout, which opens the options sheet holding −15/+15/pause/skip).
+ * Re-evaluated on resize and on every timer tick.
+ */
+const COMPACT_DOCK_REM = 30;
+function useCompactDock(): boolean {
+  const measure = () => {
+    if (typeof window === 'undefined') return false;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return window.innerHeight / rem < COMPACT_DOCK_REM;
+  };
+  const [, force] = useState(0);
+  useEffect(() => {
+    const on = () => force((n) => n + 1);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return measure();
+}
+
+/**
  * Rest timer row inside the dock: a readable timer (its 44 px target opens the timer options, with Restart), −15, +15,
  * pause and skip. Nothing is shrunk to fit; the decorative ring is gone, a thin progress line stays.
  */
@@ -1372,6 +1394,7 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
   const { t } = useT();
   const [tick, setTick] = useState(Date.now());
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const compact = useCompactDock();
   const r = session.rest;
   const running = !!r?.endsAt;
   useEffect(() => {
@@ -1396,15 +1419,41 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
   const paused = r.pausedRemainingMs != null;
   const over = remaining === 0 && !paused;
   const pct = r.durationMs > 0 ? Math.min(100, (1 - remaining / r.durationMs) * 100) : 100;
+  // The same handlers drive the strip's buttons and, when compact, the options sheet.
+  const subtract = () => void update((s) => ops.extendRest(s, Date.now(), -15000));
+  const add = () => void update((s) => ops.extendRest(s, Date.now(), 15000));
+  const togglePause = () => void update((s) => (paused ? ops.resumeRest(s, Date.now()) : ops.pauseRest(s, Date.now())));
+  const skip = () => void update((s) => ops.skipRest(s));
+  const label = paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest');
+  const readout = over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000));
   return (
     // A neutral rest strip: label above a 40/44 tabular readout, then bordered 48 px controls. A thin neutral line shows
     // the elapsed share (no ring, no ember, no blinking).
-    <div data-testid="rest-controls" className="bg-surface-2">
+    <div data-testid="rest-controls" data-compact={compact || undefined} className="bg-surface-2">
       <div className="h-0.5 bg-surface-2" aria-hidden>
         <div className="h-full bg-muted transition-[width] duration-200" style={{ width: `${pct}%` }} />
       </div>
       {/* The readout keeps room for "10:00" at any text size; when the row can't hold it beside the controls (narrow
           screen, larger text), the controls wrap onto their own line under it instead of squeezing it. */}
+      {compact ? (
+        // Compact: one line (label · readout · "more" cue); the whole line is the 48 px button to the options sheet.
+        <div className="mx-auto max-w-2xl px-4 py-1">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setOptionsOpen(true)}
+            aria-label={t('workout.restTimerOptions')}
+            data-testid="rest-readout"
+            className="w-full min-h-12 flex flex-wrap items-baseline gap-x-3 text-left rounded-sm hover:bg-surface"
+          >
+            <span className="text-[0.875rem] leading-5 font-semibold text-muted">{label}</span>
+            <span key={over ? 'ready' : 'resting'} className={clsx('type-metric', over && 'text-success rest-ready')} data-testid={over ? 'rest-ready' : undefined}>
+              {readout}
+            </span>
+            <MoreHorizontal className="ml-auto size-5 self-center text-muted" aria-hidden />
+          </button>
+        </div>
+      ) : (
       <div className="mx-auto max-w-2xl flex flex-wrap items-end gap-2 px-4 pt-2 pb-2">
         <button
           type="button"
@@ -1414,10 +1463,10 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
           data-testid="rest-readout"
           className="flex-1 basis-[7.5rem] min-w-[7.5rem] min-h-12 text-left rounded-sm hover:bg-surface break-words"
         >
-          <span className="block text-[0.875rem] leading-5 font-semibold text-muted">{paused ? t('workout.restPaused') : over ? t('workout.restFinished') : t('workout.rest')}</span>
+          <span className="block text-[0.875rem] leading-5 font-semibold text-muted">{label}</span>
           {/* Rest end: one switch to Ready (remounts once → a single 180 ms fade, .rest-ready); no blinking. */}
           <span key={over ? 'ready' : 'resting'} className={clsx('block type-readout', over && 'text-success rest-ready')} data-testid={over ? 'rest-ready' : undefined}>
-            {over ? t('workout.ready') : formatDuration(Math.ceil(remaining / 1000))}
+            {readout}
           </span>
         </button>
         <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />
@@ -1425,24 +1474,51 @@ function RestControls({ session, settings, update, now }: { session: WorkoutSess
         <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-end justify-end gap-2" data-testid="rest-actions">
         {!over && (
           <>
-            <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), -15000))} aria-label={t('workout.subtract15Seconds')}>
+            <Button variant="outline" className="w-12 px-0 tabular" onClick={subtract} aria-label={t('workout.subtract15Seconds')}>
               −15
             </Button>
-            <Button variant="outline" className="w-12 px-0 tabular" onClick={() => void update((s) => ops.extendRest(s, Date.now(), 15000))} aria-label={t('workout.add15Seconds')}>
+            <Button variant="outline" className="w-12 px-0 tabular" onClick={add} aria-label={t('workout.add15Seconds')}>
               +15
             </Button>
-            <IconButton className="border-2 border-line-input" label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={() => void update((s) => (paused ? ops.resumeRest(s, Date.now()) : ops.pauseRest(s, Date.now())))}>
+            <IconButton className="border-2 border-line-input" label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={togglePause}>
               {paused ? <Play className="size-5" /> : <Pause className="size-5" />}
             </IconButton>
           </>
         )}
-        <IconButton className="border-2 border-line-input" label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={() => void update((s) => ops.skipRest(s))}>
+        <IconButton className="border-2 border-line-input" label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')} onClick={skip}>
           <SkipForward className="size-5" />
         </IconButton>
         </div>
       </div>
+      )}
+      {/* Always present (also in compact mode, where the strip shows no readout for screen readers otherwise). */}
+      {compact && <span className="sr-only" role="timer" aria-live="off" aria-label={over ? t('workout.restFinished') : t('workout.restRemaining', { duration: formatDuration(remaining / 1000) })} />}
       <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={t('workout.restTimerOptions')}>
+        {compact && (
+          // Compact dock: the strip's secondary controls live here, with the live readout for feedback.
+          <p className="mb-2 flex items-baseline gap-3" data-testid="rest-sheet-readout">
+            <span className="text-[0.875rem] leading-5 font-semibold text-muted">{label}</span>
+            <span className="type-metric">{readout}</span>
+          </p>
+        )}
         <div className="flex flex-col -mx-1">
+          {compact && !over && (
+            <>
+              <MenuItem icon={<Minus className="size-5 text-muted" />} label={t('workout.subtract15Seconds')} onClick={subtract} />
+              <MenuItem icon={<Plus className="size-5 text-muted" />} label={t('workout.add15Seconds')} onClick={add} />
+              <MenuItem icon={paused ? <Play className="size-5 text-muted" /> : <Pause className="size-5 text-muted" />} label={paused ? t('workout.resumeRestTimer') : t('workout.pauseRestTimer')} onClick={togglePause} />
+            </>
+          )}
+          {compact && (
+            <MenuItem
+              icon={<SkipForward className="size-5 text-muted" />}
+              label={over ? t('workout.dismissRestTimer') : t('workout.skipRest')}
+              onClick={() => {
+                setOptionsOpen(false);
+                skip();
+              }}
+            />
+          )}
           <MenuItem
             icon={<RotateCcw className="size-5 text-muted" />}
             label={t('workout.restartRestTimer')}

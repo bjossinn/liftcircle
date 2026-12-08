@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { completeOnboarding, finishWorkout, startEmptyWithBench } from './helpers';
 
 /**
@@ -75,9 +75,9 @@ const hitFailures = (page: Page, selector: string) =>
     }
     return bad;
   });
-/** Pairs of boxes (by label) among `selector`'s visible matches that overlap by more than half a pixel. */
-const overlaps = (page: Page, selector: string) =>
-  page.locator(selector).evaluateAll((els) => {
+/** Pairs of boxes (by label) among `selector`'s visible matches (within `root`) that overlap by more than half a pixel. */
+const overlaps = (root: Page | Locator, selector: string) =>
+  root.locator(selector).evaluateAll((els) => {
     const boxes = (els as HTMLElement[]).filter((e) => e.offsetParent !== null).map((e) => ({ n: e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16) ?? e.tagName, r: e.getBoundingClientRect() }));
     const out: string[] = [];
     for (let i = 0; i < boxes.length; i++)
@@ -237,13 +237,19 @@ test('larger text (125, 175 and 200 %) at 360 px with RIR on and rest running: t
       // Rest is running (set 1 was just completed).
       const rest = page.getByTestId('rest-controls');
       await expect(rest.getByTestId('rest-readout')).toBeVisible();
-      await expect(rest.getByTestId('rest-actions').locator('button')).toHaveCount(4);
+      // Short viewports (landscape) get the compact strip; the controls are then in the options sheet.
+      const compact = h / (16 * (scale / 100)) < 30;
+      if (compact) await expect(rest).toHaveAttribute('data-compact', 'true');
+      else expect(await rest.getAttribute('data-compact'), at).toBeNull();
+      if (!compact) await expect(rest.getByTestId('rest-actions').locator('button')).toHaveCount(4);
       expect(await overlaps(page, '[data-testid="rest-readout"], [data-testid="rest-actions"] button'), at).toEqual([]);
       expect(await outsideViewport(page, '[data-testid="rest-controls"] button, [data-testid="workout-finish"]'), at).toEqual([]);
-      const ro = (await rest.getByTestId('rest-readout').locator('.type-readout').boundingBox())!;
-      const readoutText = await rest.getByTestId('rest-readout').locator('.type-readout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
-      expect(readoutText, `${at}: readout fits`).toBe(true);
-      expect(ro.width, at).toBeGreaterThanOrEqual(7.5 * 16 * (scale / 100) - 1);
+      if (!compact) {
+        const ro = (await rest.getByTestId('rest-readout').locator('.type-readout').boundingBox())!;
+        const readoutText = await rest.getByTestId('rest-readout').locator('.type-readout').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
+        expect(readoutText, `${at}: readout fits`).toBe(true);
+        expect(ro.width, at).toBeGreaterThanOrEqual(7.5 * 16 * (scale / 100) - 1);
+      }
       expect(await minTarget(page, '[data-testid="rest-controls"] button'), at).toBeGreaterThanOrEqual(48);
       expect(await hitFailures(page, '[data-testid="rest-controls"] button'), at).toEqual([]);
       // Set rows: cells never overlap, no value is clipped, load/reps keep their minimum widths.
@@ -251,7 +257,9 @@ test('larger text (125, 175 and 200 %) at 360 px with RIR on and rest running: t
         const row = rows.nth(i);
         await row.scrollIntoViewIfNeeded();
         expect(await overlaps(page, `[role="row"].set-row >> nth=${i} >> [role="cell"]`), `${at} row ${i + 1}`).toEqual([]);
-        expect(await overlaps(page, `[role="row"].set-row >> nth=${i} >> input, [role="row"].set-row >> nth=${i} >> button`), `${at} row ${i + 1} controls`).toEqual([]);
+        // Every control in the row (inputs and buttons together); a non-zero count so the check can't pass vacuously.
+        expect(await row.locator('input, button').count(), `${at} row ${i + 1} controls`).toBeGreaterThanOrEqual(5);
+        expect(await overlaps(row, 'input, button'), `${at} row ${i + 1} controls`).toEqual([]);
       }
       expect(await clipped(page, '[role="row"].set-row input'), at).toEqual([]);
       expect(await outsideViewport(page, '[role="row"].set-row input, [role="row"].set-row button, [role="columnheader"]'), at).toEqual([]);
@@ -303,6 +311,73 @@ test('multi-exercise workout: exactly one current set and one ember ✓ in the w
   }
   await expect(sections.first().getByTestId('logger-up-next')).toContainText('Conventional deadlift');
   await expect(current).toHaveCount(1);
+});
+
+test('short phone at 200 % text (360×640) with rest running: a compact dock leaves the logger usable; the secondary rest controls work from the options sheet (EN/IS)', async ({ page }) => {
+  await completeOnboarding(page);
+  await useKg(page);
+  await page.goto('/settings?section=training');
+  await page.getByRole('switch', { name: 'Show reps-in-reserve column' }).click();
+  await startEmptyWithBench(page);
+  const url = page.url();
+  await page.getByLabel('Set 1 load in kg').fill('60');
+  await page.getByLabel('Set 1 reps', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Mark set 1 done' }).click();
+  await expect(page.getByLabel('Set 2 load in kg')).toHaveValue('60'); // carried forward
+  for (const lang of ['en', 'is'] as const) {
+    if (lang === 'is') await toIcelandic(page);
+    const L = lang === 'en'
+      ? { load: 'Set 3 load in kg', options: 'Rest timer options', minus: 'Subtract 15 seconds', pause: 'Pause rest timer', resume: 'Resume rest timer', finish: 'Finish' }
+      : { load: 'Þyngd í setti 3, í kg', options: 'Stillingar hvíldartíma', minus: 'Draga frá 15 sekúndur', pause: 'Setja hvíldartíma í bið', resume: 'Halda hvíldartíma áfram', finish: 'Ljúka æfingu' };
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(url);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    const at = `${lang} 360x640 @200%`;
+    const rest = page.getByTestId('rest-controls');
+    await expect(rest, at).toHaveAttribute('data-compact', 'true');
+    await expect(page.getByTestId('rest-actions')).toHaveCount(0);
+    // Timer and Finish stay visible and inside the screen.
+    await expect(rest.getByTestId('rest-readout')).toBeInViewport();
+    await expect(page.getByTestId('workout-finish')).toBeInViewport({ ratio: 1 });
+    expect(await outsideViewport(page, '[data-testid="rest-controls"] button, [data-testid="workout-finish"]'), at).toEqual([]);
+    // The logger keeps real room between the sticky header and the dock.
+    const room = await page.evaluate(() => {
+      const dock = document.querySelector('[data-testid="workout-dock"]')!.getBoundingClientRect();
+      const header = document.querySelector('[data-testid="session-header"]')?.getBoundingClientRect() ?? document.querySelector('header')?.getBoundingClientRect();
+      return dock.top - (header?.bottom ?? 0);
+    });
+    expect(room, at).toBeGreaterThanOrEqual(2 * 96); // at least two 48 px (96 px at 200 %) rows of fields
+    // A set field can really be tapped (pointer hit lands on it) and edited.
+    const load = page.getByLabel(L.load);
+    await load.scrollIntoViewIfNeeded();
+    expect(await hitFailures(page, `[role="row"].set-row input[aria-label="${L.load}"]`), at).toEqual([]);
+    const box = (await load.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(load).toBeFocused();
+    await page.keyboard.type(lang === 'en' ? '65' : '67');
+    await page.keyboard.press('Enter');
+    await expect(load).toHaveValue(lang === 'en' ? '65' : '67');
+    // Secondary controls from the options sheet, with the same handlers: −15 s lowers the time, pause toggles.
+    await page.getByRole('button', { name: L.options }).click();
+    const sheet = page.getByRole('dialog', { name: L.options });
+    await expect(sheet).toBeVisible();
+    const before = await sheet.getByTestId('rest-sheet-readout').locator('.type-metric').textContent();
+    const secs = (txt: string | null) => { const [m, s2] = (txt ?? '0:0').split(':').map(Number); return m * 60 + s2; };
+    await sheet.getByRole('button', { name: L.minus }).click();
+    await expect.poll(async () => secs(await sheet.getByTestId('rest-sheet-readout').locator('.type-metric').textContent())).toBeLessThanOrEqual(secs(before) - 14);
+    await sheet.getByRole('button', { name: L.pause }).click();
+    await expect(sheet.getByRole('button', { name: L.resume })).toBeVisible();
+    await sheet.getByRole('button', { name: L.resume }).click();
+    await expect(sheet.getByRole('button', { name: L.pause })).toBeVisible();
+    expect(await minTarget(page, '[role="dialog"] button')).toBeGreaterThanOrEqual(48);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  }
+  // Ordinary phone at normal text keeps the full strip.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  expect(await page.getByTestId('rest-controls').getAttribute('data-compact')).toBeNull();
+  await expect(page.getByTestId('rest-actions').locator('button')).toHaveCount(4);
 });
 
 test('Today: Start is in view on first paint with a six-exercise plan in Icelandic, above the preview and this week', async ({ page }) => {
