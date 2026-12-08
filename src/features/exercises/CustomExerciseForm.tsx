@@ -259,6 +259,7 @@ function FormBody({ initial, defaultName, onCancel, onSaved }: { initial?: Custo
       {v.load === 'per_hand' && (
         <Field label={t('workout.custom.implements')}>
           <Segmented
+            wrap
             label={t('workout.custom.implements')}
             value={v.implements}
             onChange={(n) => set('implements', n)}

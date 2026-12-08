@@ -177,7 +177,7 @@ export default function FoodLogPage() {
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <label htmlFor="log-date" className="text-sm text-muted shrink-0">
             {t('progress.date')}
           </label>
@@ -187,14 +187,14 @@ export default function FoodLogPage() {
             value={date}
             max={today}
             onChange={(e) => e.target.value && set({ date: normalizeLogDate(e.target.value, today) })}
-            className="flex-1 min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint focus:border-ink"
+            className="flex-1 min-w-0 basis-[10rem] min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint focus:border-ink"
           />
         </div>
-        <Segmented label={t('aiCard.recipe.meal')} value={meal} onChange={(m) => set({ meal: m })} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+        <Segmented wrap label={t('aiCard.recipe.meal')} value={meal} onChange={(m) => set({ meal: m })} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
         <Button variant="outline" size="sm" icon={<Copy className="size-4" />} onClick={copyYesterday} disabled={pending} className="self-start">
           {t('foodLog.copyPrevious')}
         </Button>
-        <div role="tablist" aria-label={t('foodLog.ways')} className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+        <div role="tablist" aria-label={t('foodLog.ways')} className="flex flex-wrap gap-2">
           {TABS.map((x, i) => (
             <button
               key={x.id}
@@ -210,7 +210,7 @@ export default function FoodLogPage() {
               onClick={() => set({ tab: x.id })}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cx(
-                'shrink-0 min-h-12 px-3.5 rounded-sm border-2 text-sm transition-colors',
+                'min-h-12 px-3.5 rounded-sm border-2 text-sm transition-colors break-words',
                 tab === x.id ? 'bg-surface-2 border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
               )}
             >

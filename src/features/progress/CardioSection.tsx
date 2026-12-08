@@ -97,7 +97,7 @@ export function CardioSection({ d }: { d: ProgressData }) {
 
       <div>
         {anyDistance && (
-          <Segmented label={t('progress.weeklyMetric')} value={metric} onChange={setMetric} options={[{ value: 'minutes', label: t('progress.minutes') }, { value: 'distance', label: t('progress.distanceUnit', { unit: du }) }]} size="sm" className="mb-3" />
+          <Segmented wrap label={t('progress.weeklyMetric')} value={metric} onChange={setMetric} options={[{ value: 'minutes', label: t('progress.minutes') }, { value: 'distance', label: t('progress.distanceUnit', { unit: du }) }]} className="mb-3" />
         )}
         <ChartFigure
           title={metric === 'minutes' ? t('progress.activityMinutesWeek') : t('progress.activityDistanceWeek', { unit: du })}

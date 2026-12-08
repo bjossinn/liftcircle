@@ -16,6 +16,7 @@ import { useExercises } from '@/data/catalog';
 import { completedSessions, observations } from '@/domain/stats';
 import { adherence } from '@/domain/program/schedule';
 import { addDays, formatDate, startOfWeek, todayISO } from '@/lib/dates';
+import { useShortViewport } from '@/lib/chrome';
 import { ConsistencySection } from './ConsistencySection';
 import { NoWorkoutsArt } from '@/components/illustrations';
 import { ExerciseSection } from './ExerciseSection';
@@ -128,6 +129,7 @@ export default function ProgressPage() {
   const settings = account.settings;
   const today = todayISO(settings.timeZone);
   const [range, setRangeState] = useState<RangeKey>(readRange);
+  const shortViewport = useShortViewport();
   const setRange = (r: RangeKey) => {
     setRangeState(r);
     try {
@@ -262,8 +264,9 @@ export default function ProgressPage() {
 
   return (
     <Page {...header}>
-      <div className="sticky top-safe z-10 -mx-4 px-4 py-2 bg-bg border-b border-line" data-testid="progress-range-bar">
-        <Segmented label={t('progress.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.value, label: t(r.label) }))} />
+      {/* Sticky only when there's room: at large text on a short screen the wrapped range choices would cover the charts. */}
+      <div className={cx('-mx-4 px-4 py-2 bg-bg border-b border-line', !shortViewport && 'sticky top-safe z-10')} data-testid="progress-range-bar">
+        <Segmented wrap label={t('progress.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r.value, label: t(r.label) }))} />
         <p className="type-support text-muted mt-1.5">
           {formatDate(from, { day: 'numeric', month: 'short', year: 'numeric' })} – {formatDate(today, { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
           {t('progress.weeks_start_on_x', { day: t(settings.weekStart === 1 ? 'settings.monday' : 'settings.sunday') })}

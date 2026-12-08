@@ -600,7 +600,7 @@ function AddMeal({ onAdd }: { onAdd: (slot: MealSlot, recipeId: ID) => void }) {
   const chosen = options.some((o) => o.id === recipeId) ? recipeId : options[0]?.id ?? '';
   return (
     <div className="flex flex-col gap-3">
-      <Segmented label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+      <Segmented wrap label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
       {options.length === 0 ? (
         <p className="text-sm text-muted">{t('nutrition.mealPlan.no_recipes_match_your_diet_allergy')}</p>
       ) : (
@@ -671,6 +671,7 @@ function PrefsForm({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t('nutrition.mealPlan.budget')}</span>
         <Segmented<BudgetPref>
+          wrap
           label={t('nutrition.mealPlan.budget')}
           value={d.budget}
           onChange={(budget) => setD({ ...d, budget })}

@@ -103,7 +103,7 @@ export default function RecipesPage() {
   };
   const chip = (on: boolean) =>
     cx(
-      'min-h-12 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
+      'min-h-12 max-w-full px-3.5 rounded-sm border-2 text-sm text-left inline-flex items-center gap-1.5 [overflow-wrap:anywhere]',
       on ? 'bg-surface-2 border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
     );
 
@@ -127,6 +127,7 @@ export default function RecipesPage() {
           <Input aria-label={t('nutrition.recipes.search_recipes_or_ingredients')} placeholder={t('nutrition.recipes.search_recipes_or_ingredients')} type="search" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
         <Segmented
+          wrap
           label={t('aiCard.recipe.meal')}
           size="sm"
           value={meal}

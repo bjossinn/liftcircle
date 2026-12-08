@@ -67,7 +67,8 @@ function Lead({ text }: { text: string }) {
 }
 
 const bar = 'flex items-start gap-2 border-b px-4 py-2 text-sm';
-const closeBtn = 'shrink-0 -my-2 -mr-2 inline-flex items-center justify-center size-11 rounded-xl text-muted hover:text-ink';
+// No negative right margin: at 200 % text it pushed the 48 px button past the screen edge (Workshop PR 3).
+const closeBtn = 'shrink-0 -my-2 inline-flex items-center justify-center size-12 rounded-sm text-muted hover:text-ink';
 
 export function HealthBanner() {
   const h = useHealth();
@@ -86,7 +87,7 @@ export function HealthBanner() {
     return (
       <div role="alert" className={`${bar} bg-danger-soft border-danger/30`}>
         <AlertTriangle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1">
+        <span className="flex-1 min-w-0 break-words">
           <Lead text={t('sync.storageBlocked')} />
         </span>
       </div>
@@ -96,7 +97,7 @@ export function HealthBanner() {
     return (
       <div role="alert" className={`${bar} bg-danger-soft border-danger/30`}>
         <HardDrive className="size-4 text-danger shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1">
+        <span className="flex-1 min-w-0 break-words">
           <Lead text={t('sync.storageFull')} />
         </span>
       </div>
@@ -106,7 +107,7 @@ export function HealthBanner() {
     return (
       <div role="status" className={`${bar} bg-surface-2 border-line`}>
         <CloudOff className="size-4 text-muted shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1">
+        <span className="flex-1 min-w-0 break-words">
           {h.sw === 'error'
             ? t('sync.offlineSetupFailed')
             : t('sync.offlineUnavailable')}
@@ -130,7 +131,7 @@ export function HealthBanner() {
     return (
       <div role="status" className={`${bar} bg-surface-2 border-line`}>
         <HardDrive className="size-4 text-muted shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1">
+        <span className="flex-1 min-w-0 break-words">
           {t('sync.localOnly')}{' '}
           <Link to="/settings/data" className="text-accent font-medium underline underline-offset-2">
             {t('sync.protectData')}

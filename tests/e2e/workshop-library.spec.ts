@@ -41,13 +41,16 @@ async function importHistory(page: Page) {
   await expect(page.getByText('Imported 8 workouts')).toBeVisible();
 }
 
+/** What sticks out past the viewport (named in a failing side-scroll assertion). */
+const wide = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && !e.closest('[class*="overflow-x-auto"]')).slice(0, 4).map((e) => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} "${e.textContent?.slice(0, 24)}"`).join('; '));
 /** The reflow/target sweep every screen gets: no sideways scroll, nothing cut off, real 48 px targets. */
-async function sweep(page: Page, at: string, controls: string) {
-  expect(await noSideScroll(page), `${at} side scroll`).toBeLessThanOrEqual(0);
+async function sweep(page: Page, at: string, controls: string, chrome: { top?: string; bottom?: string } = TAB_BAR) {
+  expect(await noSideScroll(page), `${at} side scroll: ${await wide(page)}`).toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => window.innerWidth), `${at} layout viewport`).toBe(page.viewportSize()!.width);
   expect(await outsideViewport(page, `main ${controls.split(',').join(', main ')}`), `${at} cut off`).toEqual([]);
   expect(await minTarget(page, controls), `${at} smallest target`).toBeGreaterThanOrEqual(48);
-  expect(await hitFailures(page, controls, TAB_BAR), `${at} hit test`).toEqual([]);
+  expect(await hitFailures(page, controls, chrome), `${at} hit test`).toEqual([]);
 }
 
 test('cold load: Today at 200 % in Icelandic keeps the page at the viewport width (PR 2 follow-up a)', async ({ browser }) => {
@@ -102,10 +105,14 @@ test('exercise library and detail: ruled list, wrapping rows, a clear detail hie
     await page.reload();
     await page.locator('input[type="search"]').first().fill('squat');
     await expect(page).toHaveURL(/q=squat/);
+    await expect(list.locator('a[href^="/train/exercises/"]').first()).toContainText(/squat|hnébeyg/i);
+    // Dismiss the (emulated) keyboard first: a focused field hides the tab bar, so the page shifts under a click.
+    await page.locator('input[type="search"]').first().blur();
     // Detail: a 28/32 Barlow title, then sections under rules; recent sets and substitutes are ruled lists.
-    await list.locator('a').first().click();
+    await list.locator('a[href^="/train/exercises/"]').first().click();
     await expect(page).toHaveURL(/\/train\/exercises\/[^/?]+$/);
-    const h1 = page.locator('h1').first();
+    const h1 = page.getByTestId('exercise-name');
+    await expect(h1).toBeVisible();
     expect(await h1.evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).lineHeight])).toEqual(['28px', '32px']);
     await expect(page.getByTestId('exercise-history')).toBeVisible();
     for (const pct of [175, 200]) {
@@ -126,16 +133,16 @@ test('history, session detail and templates: ruled lists and calendar marks dist
     await page.goto('/train/history');
     await useTheme(page, theme);
     const list = page.getByTestId('history-list');
-    await expect(list.locator('a').first()).toBeVisible();
+    await expect(list.locator('button, a').first()).toBeVisible();
     // Workout and activity marks differ by shape (a dot vs a square), not only colour.
     const mark = page.getByTestId('history-calendar').locator('[data-mark="workout"]').first();
     expect(await mark.evaluate((e) => getComputedStyle(e).borderTopLeftRadius)).not.toBe('0px');
     for (const pct of SCALES) {
       if (pct !== 100) await scaleText(page, pct);
-      await sweep(page, `history ${lang}/${theme} @${pct}%`, 'main [data-testid="history-list"] a, main [data-testid="history-calendar"] button');
+      await sweep(page, `history ${lang}/${theme} @${pct}%`, 'main [data-testid="history-list"] button, main [data-testid="history-calendar"] button, main [data-testid="history-calendar"] [role="gridcell"]');
     }
     await page.reload();
-    await list.locator('a').first().click();
+    await list.locator('button, a').first().click();
     await expect(page.getByTestId('session-detail-exercise').first()).toBeVisible();
     for (const pct of [175, 200]) {
       await scaleText(page, pct);
@@ -164,6 +171,7 @@ test('progress: every data-bearing section stays available; canonical chart seri
     await page.getByTestId('progress-sections').click();
     await expect(page.getByRole('dialog').getByRole('navigation').locator('button, a')).toHaveCount(rendered);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     // Charts: a solid grid, no series drawn in the information/status blue, every bar series distinguishable by pattern.
     const charts = await page.locator('.recharts-wrapper').evaluateAll((ws) =>
       ws.map((w) => ({
@@ -176,7 +184,7 @@ test('progress: every data-bearing section stays available; canonical chart seri
     expect(await page.locator('.recharts-wrapper').first().locator('xpath=ancestor::*[@data-card]').count(), `${at} charts sit in open sections`).toBe(0);
     for (const pct of SCALES) {
       if (pct !== 100) await scaleText(page, pct);
-      await sweep(page, `progress ${at} @${pct}%`, 'main button, main summary, main [data-testid="progress-range-bar"] [aria-pressed]');
+      await sweep(page, `progress ${at} @${pct}%`, 'main button:not(dialog *), main summary:not(dialog *), main [data-testid="progress-range-bar"] [role="radio"]', { top: '[data-testid="progress-range-bar"]', ...TAB_BAR });
     }
   }
 });

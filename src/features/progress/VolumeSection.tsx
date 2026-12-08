@@ -99,7 +99,7 @@ export function VolumeSection({ d }: { d: ProgressData }) {
       {available.length > 0 && (
         <div>
           {available.length > 1 && (
-            <Segmented label={t('progress.volumeType')} value={bucket} onChange={setBucket} options={BUCKETS.filter((x) => available.includes(x.value)).map((x) => ({ value: x.value, label: t(x.label) }))} size="sm" className="mb-3" />
+            <Segmented wrap label={t('progress.volumeType')} value={bucket} onChange={setBucket} options={BUCKETS.filter((x) => available.includes(x.value)).map((x) => ({ value: x.value, label: t(x.label) }))} className="mb-3" />
           )}
           <ChartFigure title={t('progress.volumeChartTitle', { type: t(b.long), unit })} summary={volSummary} table={{ headers: [t('progress.week'), t('progress.volumeUnit', { unit })], rows: volData.map((x) => [weekLabel(x.week), fmtInt(x.value)]) }}>
             <ResponsiveContainer width="100%" height="100%">

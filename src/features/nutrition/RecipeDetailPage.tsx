@@ -21,6 +21,7 @@ import {
 } from '@/domain/nutrition/recipes';
 import { foodDisplayText, foodPrepText, ingredientDisplayName, recipeDisplayName, recipeNotes, recipeSteps } from '@/data/catalogText';
 import { listText, useT, type Language } from '@/i18n';
+import { useShortViewport } from '@/lib/chrome';
 import { entryFromRecipe } from '@/domain/nutrition/log';
 import { holdWakeLock } from '@/features/train/feedback';
 import { AllergenNote, macroLine } from './shared';
@@ -130,6 +131,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
   const linkedSwaps = useMemo(() => linkSwaps(recipe, params.get('swap')), [recipe, params]);
   const [swaps, setSwaps] = useState<Swap[]>(() => [...linkedSwaps, ...autoSwaps.filter((a) => !linkedSwaps.some((l) => l.from === a.from))]);
   const [swapFor, setSwapFor] = useState<ID | null>(null);
+  const shortViewport = useShortViewport();
   const [logOpen, setLogOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [haveIngredients, setHaveIngredients] = useState<ID[]>([]);
@@ -240,13 +242,13 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       <section aria-labelledby="recipe-servings" data-section="servings">
         <SectionTitle id="recipe-servings">{t('foodLog.custom.servings')}</SectionTitle>
         <div className="border-t-2 border-line-input pt-4" data-flat="section">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">{t('nutrition.recipe.cooking_for')}</span>
-            <div className="flex items-center gap-2" role="group" aria-label={t('foodLog.custom.servings')}>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="text-sm font-medium min-w-0 break-words">{t('nutrition.recipe.cooking_for')}</span>
+            <div className="flex items-center gap-2 shrink-0" role="group" aria-label={t('foodLog.custom.servings')}>
               <IconButton label={t('nutrition.mealPlan.fewer_servings')} onClick={() => setServings((s) => Math.max(1, s - 1))} disabled={servings <= 1} className="border border-line">
                 <Minus className="size-4" />
               </IconButton>
-              <span className="w-8 text-center text-lg font-semibold tabular" aria-live="polite" data-testid="servings-value">
+              <span className="min-w-8 text-center text-lg font-semibold tabular" aria-live="polite" data-testid="servings-value">
                 {servings}
               </span>
               <IconButton label={t('nutrition.mealPlan.more_servings')} onClick={() => setServings((s) => Math.min(12, s + 1))} disabled={servings >= 12} className="border border-line">
@@ -382,7 +384,9 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       )}
       <AllergenNote className="mt-3 px-1" />
 
-      <div className="flex flex-col gap-2 mt-4 sticky bottom-[calc(var(--chrome-bottom)+0.75rem)]">
+      {/* Sticky above the tab bar only when there's room: at large text on a short screen the three actions would
+          cover most of the recipe (Workshop PR 3), so they sit at the end of the page instead. */}
+      <div className={cx('flex flex-col gap-2 mt-4', !shortViewport && 'sticky bottom-[calc(var(--chrome-bottom)+0.75rem)]')} data-testid="recipe-actions">
         <Button variant="primary" size="lg" block icon={<NotebookPen className="size-5" />} onClick={() => setLogOpen(true)}>
           {t('nutrition.recipe.log_this_meal')}
         </Button>

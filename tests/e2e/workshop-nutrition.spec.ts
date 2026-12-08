@@ -22,8 +22,11 @@ async function scaleText(page: Page, pct: number) {
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
+/** What sticks out past the viewport (named in a failing side-scroll assertion). */
+const wide = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5 && !e.closest('[class*="overflow-x-auto"]')).slice(0, 4).map((e) => `${e.tagName}.${String((e as HTMLElement).className).slice(0, 60)} "${e.textContent?.slice(0, 24)}"`).join('; '));
 async function sweep(page: Page, at: string) {
-  expect(await noSideScroll(page), `${at} side scroll`).toBeLessThanOrEqual(0);
+  expect(await noSideScroll(page), `${at} side scroll: ${await wide(page)}`).toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => window.innerWidth), `${at} layout viewport`).toBe(page.viewportSize()!.width);
   expect(await outsideViewport(page, CONTROLS), `${at} cut off`).toEqual([]);
   expect(await minTarget(page, CONTROLS), `${at} smallest target`).toBeGreaterThanOrEqual(48);

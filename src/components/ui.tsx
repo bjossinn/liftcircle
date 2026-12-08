@@ -365,8 +365,9 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
  * shrinking; each choice is then a real 44 px tall box (an invisible extension would be clipped by the scroller).
  */
 /**
- * Single choice. `scroll`: one row that scrolls sideways. `wrap` (Workshop PR 2): real 48 px options with a rem basis
- * that wrap onto more rows at large text instead of overflowing the screen.
+ * Single choice. `scroll`: one row that scrolls sideways. `wrap` (Workshop PR 2; PR 3): real 48 px options (at least 3rem wide) of equal
+ * width on one row while their labels fit (basis 3rem, min-width fit-content), wrapping onto more rows at large text
+ * instead of overflowing the screen; a single word wider than the row may break as a last resort.
  */
 export function Segmented<T extends string | number>({ value, onChange, options, label, className, size = 'md', scroll, wrap }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; className?: string; size?: 'sm' | 'md'; scroll?: boolean; wrap?: boolean }) {
   return (
@@ -380,7 +381,7 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(o.value)}
           className={clsx(
             'flex-1 rounded-sm px-2 font-medium transition-colors duration-[120ms]',
-            scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-[5.5rem] min-w-0 [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
+            scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-12 min-w-fit [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
             // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
             o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
           )}

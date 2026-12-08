@@ -170,6 +170,7 @@ export default function HistoryPage() {
           <Input aria-label={t('train.searchHistory')} placeholder={t('train.searchHistoryPlaceholder')} className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Segmented
+          wrap
           label={t('train.filterHistory')}
           value={kind}
           onChange={setKind}

@@ -153,7 +153,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
 
   return (
     <div className="flex flex-col">
-      <Segmented label={t('nutrition.targets.nutrition_mode')} value={effectiveMode} onChange={setMode} options={modeOptions} />
+      <Segmented wrap label={t('nutrition.targets.nutrition_mode')} value={effectiveMode} onChange={setMode} options={modeOptions} />
       <p className="type-support text-muted mt-2 px-1">
         {t(`nutrition.targets.mode_help.${effectiveMode}`)}
       </p>
@@ -195,6 +195,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">{t('nutrition.targets.equation_variant')}</span>
                 <Segmented<SexParam | 'skip'>
+                  wrap
                   label={t('nutrition.targets.equation_variant')}
                   value={sex}
                   onChange={setSex}
@@ -242,6 +243,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{t('nutrition.targets.reference_weight')}</span>
               <Segmented<RefSource>
+                wrap
                 label={t('nutrition.targets.reference_weight')}
                 value={refSource}
                 onChange={setRefSource}

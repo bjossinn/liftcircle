@@ -36,9 +36,11 @@ test('exercise library and detail: 16 px names, readable metadata, a Barlow hero
       await page.goto('/train/exercises?tab=all');
       await useTheme(page, theme);
       const name = await style(page, 'exercise-row-name', ['font-size', 'font-weight']);
-      expect(name, at).toEqual({ 'font-size': '16px', 'font-weight': '600' });
+      // Workshop PR 3: 16/24 medium names; 14/20 metadata that wraps in full (no clamp).
+      expect(name, at).toEqual({ 'font-size': '16px', 'font-weight': '500' });
       const meta = await style(page, 'exercise-row-meta', ['font-size', '-webkit-line-clamp']);
-      expect(meta['font-size'], at).toBe('13px');
+      expect(meta['font-size'], at).toBe('14px');
+      expect(meta['-webkit-line-clamp'], at).toBe('none');
       expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
       // Detail: hero card, Barlow 28/32 name that wraps, muscles and equipment readable without opening details.
       await page.goto('/train/exercises/barbell-back-squat');
@@ -50,7 +52,7 @@ test('exercise library and detail: 16 px names, readable metadata, a Barlow hero
       expect(h1['font-family']).toContain('Barlow Semi Condensed');
       const metaBox = page.getByTestId('exercise-meta');
       await expect(metaBox).toBeVisible();
-      expect(await metaBox.locator('dd').first().evaluate((e) => getComputedStyle(e).fontSize), at).toBe('15px');
+      expect(await metaBox.locator('dd').first().evaluate((e) => getComputedStyle(e).fontSize), at).toBe('16px'); // Workshop PR 3: 16/24 (was 15 px)
       expect((await metaBox.locator('dd').count()) >= 2).toBe(true); // muscles and equipment
       // Accent is not used for decoration in the hero or the details badges.
       const accent = await page.evaluate(() => {
