@@ -475,6 +475,12 @@ The result should feel like the same Hard Earned brand, built with a different c
   to a fresh load while the web fonts were still loading (a frame-by-frame probe caught the spilled text at that moment
   and the viewport stayed wide afterwards); the exact interplay with font swap was not pinned down further. Fix: `auto-fit minmax(min(100%,6rem),1fr)` with `break-words` as a last resort. The regression test opens Today
   in a fresh context, scales while fonts load and asserts `innerWidth` = 360 and no spilled `dt`/`dd`.
+- **Reflow fixes from the new specs.** `Segmented wrap` (PR 2) now gives equal-width 48 px options on one row while their
+  labels fit (`flex-1 basis-12 min-w-fit`) and wraps at large text; PR 3 screens use it instead of the default 40 px
+  control (whose invisible hit extension can't wrap) or `scroll`. Food Log's tabs wrap; recipe filter chips wrap their
+  label; the storage health banner's dismiss button no longer has `-mr-2` (it pushed past the edge at 200 % and widened
+  the layout viewport); Progress's range bar and the recipe action stack are sticky only when `useShortViewport()` is
+  false, so at 175–200 % on 360×640 they don't cover the content.
 - **Follow-up (b).** `src/app/tabLabels.ts` holds the soft-hyphenated labels per language and translation key; an entry
   is used only while its text (minus U+00AD) equals the current translation.
 - **Follow-up (c).** The composer test clicks "Remove photo 1", expects the preview and button gone, re-attaches, then sends.
