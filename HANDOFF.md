@@ -21,6 +21,29 @@ no migration.
   longer pass vacuously.
 - Screenshots: docs/screenshots/workshop-4 (EN/IS × light/dark).
 
+Product-owner additions in the same PR (behaviour changes, still no migration):
+- **Discard workout.** A labelled danger "Discard" (48 px) in the logger's sticky header opens a confirmation that
+  says the logged sets won't be saved; Keep training is focused and is Enter's default. Discarding waits for queued
+  edits, tombstones the session (the outbox entry becomes a delete; a guest's record is removed), clears the local
+  set drafts and cancels the rest push (`src/features/train/discard.ts`), then goes to Today with a toast. Nothing
+  resumes after a reload; works offline (the delete syncs later). The old ghost button at the bottom is gone.
+- **Suggested vs entered set values.** Pre-filled values (from the plan, a repeat, or carried from the previous set)
+  are stored per field in `LoggedSet.suggested` and drawn in `--c-faint` at normal weight (≥ 3:1 on the field in both
+  themes); typing, committing or ticking the set switches that field to full-strength ink. Completed rows are ink too.
+- **Lose fat gets easy activity days.** With goal lose_fat and 3+ picked days (no explicit lifting-day choice),
+  1 picked day (2 with 5+) becomes an easy cardio session, on non-adjacent days chosen to keep lifting days apart
+  (`src/domain/program/planAnswers.ts`). Result screen, split picker and Why this fits use the same answers; a line
+  says fat loss comes mostly from nutrition and links to Nutrition targets. Other goals' output is byte-identical to
+  1.0.19 (golden hashes in `tests/unit/fixtures/programGoldenPR4.json`).
+- **New logo and icons ("02 Added Load").** Chalk/charcoal H whose crossbar is the bar, Ember outer plates, no corner
+  accent. All assets are generated from geometry by `scripts/brand/build-brand.mjs` (wordmark outlined by
+  `scripts/brand/outline-wordmark.py`): favicon.svg/.ico/16/32 (own pixel-snapped drawings), apple-touch 180, PWA
+  192/512 and maskable 512 (artwork inside the 80% safe circle). In-app `BrandMark`/`BrandLockup` are inline SVG in
+  theme colours. There was no OG or splash image to replace. `tests/unit/brandIcons.test.ts` checks them.
+- Workbox precache file limit raised to 2.5 MiB (the main chunk was already ~2.05 MiB on main); follow-up: lazy-load
+  the inactive language's dictionary.
+- Toasts: an identical plain message already on screen is replaced, not stacked.
+
 ## 8 Dec 2026: Workshop PR 3 — Library, history, progress and nutrition — v1.0.19
 
 **Review round 1 (still 1.0.19):** the exercise picker's search/filter panel is pinned only on tall viewports (at

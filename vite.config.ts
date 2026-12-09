@@ -52,7 +52,7 @@ export default defineConfig({
       // update when no workout is active (see src/pwa/update.ts).
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['apple-touch-icon.png', 'icons/apple-touch-icon-180.png', 'icons/favicon-16.png', 'icons/favicon-32.png'],
+      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'icons/favicon.svg', 'icons/favicon.ico', 'icons/apple-touch-icon-180.png', 'icons/favicon-16.png', 'icons/favicon-32.png'],
       manifest: {
         id: '/',
         name: BRAND.name,
@@ -66,7 +66,7 @@ export default defineConfig({
         background_color: BRAND.backgroundColor,
         categories: ['health', 'fitness', 'lifestyle'],
         icons: [
-          // The approved Hard Earned exports (brand/hard-earned/assets), copied unchanged by scripts/copy-brand-icons.mjs.
+          // Hard Earned "02 Added Load" exports (brand/hard-earned/assets, built by scripts/brand/build-brand.mjs).
           { src: '/icons/hard-earned-pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/hard-earned-pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/hard-earned-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

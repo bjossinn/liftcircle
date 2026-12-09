@@ -562,3 +562,20 @@ uploads, backups and privacy controls; the data layer, Edge Functions and integr
   and `minTarget`/`hitFailures` fail when nothing visible matches (the PR 3 P3: nutrition and library sheet helpers
   now select `dialog[open]` and assert a nonzero count).
 - Remaining `Card` uses (Progress, Summary, Train, Coach proposal cards) are the flat 0 px variants from PRs 1–3.
+
+### PR 4 — product-owner additions (v1.0.20)
+
+- **Discard workout** (logger header). A bordered danger button with an icon and the visible word "Discard"
+  (accessible name "Discard workout"), `min-h-12 min-w-12`, in the sticky header, so it is on screen at any scroll
+  position; at narrow/large-text widths the header becomes two rows (container query) instead of overflowing. The
+  confirmation is the shared `ConfirmDialog` with `danger`: the safe action (Keep training) is focused on open and
+  marked `data-safe-default`; the destructive action is the danger fill. Body copy says how many logged sets won't be
+  saved and that the workout won't resume.
+- **Suggested values.** A pre-filled set value is a suggestion until the person types, commits or ticks it:
+  `text-faint` at normal weight (placeholder-like), then `text-ink` semibold. Contrast is unit-tested (faint on the
+  field ≥ 3:1 in both themes, and clearly below ink). Completed rows are ink, not muted.
+- **Logo.** "02 Added Load": the H (uprights + bar) in theme ink, outer plates in Ember `#FF694F`; 0–2 px corners;
+  launcher files on opaque full-bleed charcoal `#17191B`. Favicons have their own pixel grid (32) and a simplified
+  drawing (16). The lockup sets HARD EARNED in Barlow Semi Condensed 700 as outlined paths at half the mark height.
+  Sources and generator: `brand/hard-earned/assets/svg/`, `scripts/brand/`.
+
