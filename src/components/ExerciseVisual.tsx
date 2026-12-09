@@ -28,7 +28,7 @@ export function ExerciseIllustration({ ex, compact, className }: { ex: Exercise;
     <div className={className} data-testid="exercise-visual">
       {showImage && (
         <figure className="m-0" data-testid="exercise-illustration">
-          <div className={clsx('mx-auto aspect-square overflow-hidden rounded-xl bg-surface-2', compact ? 'max-w-72' : 'max-w-sm')}>
+          <div className={clsx('mx-auto aspect-square overflow-hidden rounded-sm bg-surface-2', compact ? 'max-w-72' : 'max-w-sm')}>
             <img
               src={media.full}
               alt={t('exercise.visual.alt', { exercise: exerciseDisplayName(ex) })}

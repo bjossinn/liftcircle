@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CalendarRange, ClipboardCheck, EyeOff, MessageCircle, ShieldAlert } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, ErrorState, ProgressBar, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorState, ProgressBar, Spinner } from '@/components/ui';
 import { coachingApi } from '@/backend/coaching';
 import type { ClientOverview, CoachProfile, CoachingRelationship } from '@/backend/coachingContract';
 import { Avatar } from '@/features/social/common';
@@ -79,10 +79,10 @@ export function CoachGate({ state, profile, error, reload }: { state: CoachState
 /* ================================================================ client card */
 export function TrainingSummary({ training, who }: { training: ClientOverview['training'] | undefined; who: string }) {
   const { t, tp } = useT();
-  if (training === undefined) return <p className="text-xs text-muted">{t('coaching.editor.loading_activity')}</p>;
+  if (training === undefined) return <p className="type-support">{t('coaching.editor.loading_activity')}</p>;
   if (training === null)
     return (
-      <p className="text-xs text-muted inline-flex items-center gap-1">
+      <p className="type-support inline-flex items-center gap-1">
         <EyeOff className="size-4" aria-hidden /> {t('coaching.editor.training_not_shared_by', { name: who })}
       </p>
     );
@@ -90,7 +90,7 @@ export function TrainingSummary({ training, who }: { training: ClientOverview['t
   const summary = planned != null && planned > 0 ? t('coaching.editor.x_of_x_planned_sessions_in', { done, planned }) : tp('coaching.editor.workouts_last_28', done);
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted">
+      <p className="type-support">
         {training.activeProgram
           ? t('coaching.editor.training_summary_plan', { summary, program: training.activeProgram.name, version: training.activeProgram.currentVersion })
           : t('coaching.editor.training_summary_no_plan', { summary })}
@@ -106,14 +106,14 @@ export function ClientCard({ rel, overview, overviewError }: { rel: CoachingRela
   const who = rel.client.displayName || t('coaching.client.your_client');
   const openCheckins = overview?.checkins?.filter((c) => !c.coachResponse).length ?? 0;
   return (
-    <Card as="li" className="px-4 py-3">
+    <li className="border-t border-line py-4" data-flat="row">
       <div className="flex items-start gap-3">
         <Avatar profile={{ displayName: who, username: '', avatarUrl: rel.client.avatarUrl }} size={40} />
         <div className="min-w-0 flex-1">
           <Link to={`/coaching/client/${rel.id}`} className="font-semibold truncate block hover:underline">
             {who}
           </Link>
-          <div className="mt-1">{overviewError ? <p className="text-xs text-danger">{t('coaching.editor.couldnt_load_activity')}</p> : <TrainingSummary training={overview ? overview.training : undefined} who={who} />}</div>
+          <div className="mt-1">{overviewError ? <p className="text-[0.875rem] leading-5 text-danger">{t('coaching.editor.couldnt_load_activity')}</p> : <TrainingSummary training={overview ? overview.training : undefined} who={who} />}</div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {rel.unread > 0 && <Badge tone="accent">{t('coaching.editor.unread_count', { count: rel.unread })}</Badge>}
             {openCheckins > 0 && <Badge tone="warn">{tp('coaching.editor.checkins_to_answer', openCheckins)}</Badge>}
@@ -131,6 +131,6 @@ export function ClientCard({ rel, overview, overviewError }: { rel: CoachingRela
           {t('today.nutritionDetails')}
         </Button>
       </div>
-    </Card>
+    </li>
   );
 }

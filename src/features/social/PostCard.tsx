@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Ban, ChevronLeft, ChevronRight, CloudUpload, Flag, Heart, ImageOff, Lock, MessageCircle, MoreHorizontal, Pencil, RefreshCw, Trash2, Users, X, AlertTriangle } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, IconButton, ProgressBar, Segmented, Sheet, Textarea, cx } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, IconButton, ProgressBar, Segmented, Sheet, Textarea, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { socialApi } from '@/backend/social';
 import type { Audience, PendingPost, Post, PostMedia } from '@/domain/types';
@@ -38,18 +38,18 @@ export function PhotoGrid({ media, authorName }: { media: PostMedia[]; authorNam
   const ratio = single && single.width && single.height ? Math.min(16 / 9, Math.max(4 / 5, single.width / single.height)) : 1;
   return (
     <>
-      <div className={cx('grid gap-1 rounded-xl overflow-hidden mt-3', gridClass(items.length))}>
+      <div className={cx('grid gap-1 rounded-sm overflow-hidden mt-3', gridClass(items.length))}>
         {items.map((m, i) => (
           <button
             key={m.id}
             type="button"
             onClick={() => setOpen(i)}
             aria-label={t('social.open_photo_x_of_x', { n: i + 1, total: items.length })}
-            className={cx('relative bg-surface-3 overflow-hidden', items.length === 3 && i === 0 && 'row-span-2')}
+            className={cx('relative bg-surface-2 overflow-hidden', items.length === 3 && i === 0 && 'row-span-2')}
             style={{ aspectRatio: single ? String(ratio) : items.length === 3 && i === 0 ? undefined : '1' }}
           >
             {failed[m.id] || !(m.thumbUrl || m.url) ? (
-              <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-faint text-xs">
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-faint text-[0.875rem] leading-5">
                 <ImageOff className="size-5" aria-hidden />
                 {t('social.photo_unavailable')}
               </span>
@@ -69,7 +69,7 @@ export function PhotoGrid({ media, authorName }: { media: PostMedia[]; authorNam
       <Sheet open={open != null} onClose={() => setOpen(null)} title={open != null ? t('social.photo_x_of_x', { n: open + 1, total: items.length }) : t('social.photo')} wide>
         {open != null && (
           <figure>
-            <div className="relative bg-surface-3 rounded-xl overflow-hidden flex items-center justify-center min-h-48">
+            <div className="relative bg-surface-2 rounded-sm overflow-hidden flex items-center justify-center min-h-48">
               {failed[`full:${items[open].id}`] ? (
                 <span className="py-16 text-sm text-faint">{t('social.this_photo_is_no_longer_available')}</span>
               ) : (
@@ -192,33 +192,34 @@ export function PostCard({ post, meId, onChange, onRemove, onBlocked, standalone
 
   const menuItem = (label: string, icon: ReactNode, onClick: () => void, danger?: boolean) => (
     <li>
-      <button type="button" onClick={onClick} className={cx('flex items-center gap-3 w-full min-h-12 px-2 rounded-xl hover:bg-surface-2 text-left', danger && 'text-danger')}>
+      <button type="button" onClick={onClick} className={cx('pressable flex items-center gap-3 w-full min-h-12 px-2 rounded-sm hover:bg-surface-2 text-left', danger && 'text-danger')}>
         {icon}
-        <span className="text-[15px]">{label}</span>
+        <span className="text-[1rem] leading-6">{label}</span>
       </button>
     </li>
   );
 
   return (
-    <Card as="article" className="p-4" aria-label={t('social.post_by_x', { name: authorName })}>
+    // An open post (Workshop): a 1 px rule above, no card box; the feed reads as a ruled list.
+    <article className="border-t border-line py-4" data-flat="post" aria-label={t('social.post_by_x', { name: authorName })}>
       <header className="flex items-center gap-3">
         {authorLink ? (
-          <Link to={authorLink} className="flex items-center gap-3 min-w-0 flex-1 min-h-11">
+          <Link to={authorLink} className="flex items-center gap-3 min-w-0 flex-1 min-h-12">
             <Avatar profile={p.author} />
             <span className="min-w-0">
-              <span className="block font-semibold truncate">{authorName}</span>
-              <span className="block text-xs text-muted truncate">
+              <span className="block font-semibold break-words">{authorName}</span>
+              <span className="block type-support truncate">
                 <Time iso={p.createdAt} />
                 {p.editedAt ? ` · ${t('social.edited')}` : ''}
               </span>
             </span>
           </Link>
         ) : (
-          <div className="flex items-center gap-3 min-w-0 flex-1 min-h-11">
+          <div className="flex items-center gap-3 min-w-0 flex-1 min-h-12">
             <Avatar profile={p.author} />
             <span className="min-w-0">
-              <span className="block font-semibold truncate">{authorName}</span>
-              <span className="block text-xs text-muted">
+              <span className="block font-semibold break-words">{authorName}</span>
+              <span className="block type-support">
                 <Time iso={p.createdAt} />
               </span>
             </span>
@@ -234,7 +235,7 @@ export function PostCard({ post, meId, onChange, onRemove, onBlocked, standalone
         </IconButton>
       </header>
 
-      {p.caption && <p className="mt-3 text-[15px] whitespace-pre-wrap break-words">{p.caption}</p>}
+      {p.caption && <p className="mt-3 text-[1rem] leading-6 whitespace-pre-wrap break-words">{p.caption}</p>}
       {p.snapshot && <SnapshotView snapshot={p.snapshot} className="mt-3" />}
       <PhotoGrid media={p.media} authorName={authorName} />
 
@@ -244,20 +245,20 @@ export function PostCard({ post, meId, onChange, onRemove, onBlocked, standalone
           onClick={toggleLike}
           aria-pressed={p.likedByMe}
           aria-label={p.likedByMe ? t('social.unlike') : t('social.like_2')}
-          className={cx('inline-flex items-center gap-1.5 min-h-11 min-w-11 px-2 rounded-xl hover:bg-surface-2', p.likedByMe ? 'text-accent' : 'text-muted')}
+          className={cx('inline-flex items-center gap-1.5 min-h-12 min-w-12 px-2 rounded-sm hover:bg-surface-2', p.likedByMe ? 'text-accent' : 'text-muted')}
         >
           <Heart className={cx('size-5', p.likedByMe && 'fill-current')} aria-hidden />
           <span className="text-sm tabular">{p.likeCount}</span>
           <span className="sr-only">{tp('social.likeWord', p.likeCount)}</span>
         </button>
         {standalone ? (
-          <span className="inline-flex items-center gap-1.5 min-h-11 px-2 text-muted">
+          <span className="inline-flex items-center gap-1.5 min-h-12 px-2 text-muted">
             <MessageCircle className="size-5" aria-hidden />
             <span className="text-sm tabular">{p.commentCount}</span>
             <span className="sr-only">{tp('social.commentWord', p.commentCount)}</span>
           </span>
         ) : (
-          <Link to={`/feed/post/${p.id}`} className="inline-flex items-center gap-1.5 min-h-11 min-w-11 px-2 rounded-xl hover:bg-surface-2 text-muted">
+          <Link to={`/feed/post/${p.id}`} className="inline-flex items-center gap-1.5 min-h-12 min-w-12 px-2 rounded-sm hover:bg-surface-2 text-muted">
             <MessageCircle className="size-5" aria-hidden />
             <span className="text-sm tabular">{p.commentCount}</span>
             <span className="sr-only">{tp('social.commentWordOpen', p.commentCount)}</span>
@@ -322,7 +323,7 @@ export function PostCard({ post, meId, onChange, onRemove, onBlocked, standalone
         }
       >
         <Segmented label={t('workout.share.audience')} value={draftAudience} onChange={setDraftAudience} options={audienceOptions} />
-        <p className="text-xs text-muted mt-2">
+        <p className="type-support mt-2">
           {draftAudience === 'only_me' ? t('social.only_you_will_see_this_post') : t('social.your_friends_will_see_this_post')}
         </p>
       </Sheet>
@@ -348,7 +349,7 @@ export function PostCard({ post, meId, onChange, onRemove, onBlocked, standalone
         onCancel={() => setDialog(null)}
       />
       <ReportSheet open={dialog === 'report'} onClose={() => setDialog(null)} target={{ postId: p.id }} what="post" />
-    </Card>
+    </article>
   );
 }
 
@@ -374,7 +375,8 @@ export function PendingPostCard({ pending }: { pending: PendingPost }) {
   const urls = useObjectUrls(thumbs);
   const label = pendingStatusLabel(pending);
   return (
-    <Card as="article" className="p-4 border-dashed" aria-label={t('social.unpublished_post_x', { status: label })}>
+    // Not yet published: the same open post with a dashed control-border edge as its non-colour "pending" cue.
+    <article className="border-t border-line py-4 pl-3 border-l-[3px] border-l-line-input [border-left-style:dashed]" data-flat="post" aria-label={t('social.unpublished_post_x', { status: label })}>
       <div className="flex items-center gap-2 text-sm">
         {pending.status === 'error' ? (
           <AlertTriangle className="size-4 text-danger" aria-hidden />
@@ -389,16 +391,16 @@ export function PendingPostCard({ pending }: { pending: PendingPost }) {
           <ProgressBar value={Math.round((progress ?? 0) * 100)} max={100} label={t('workout.share.uploadProgress')} />
         </div>
       )}
-      {pending.status === 'error' && pending.error && <p className="text-xs text-muted mt-1">{pending.error}</p>}
-      <p className="text-xs text-muted mt-1">
+      {pending.status === 'error' && pending.error && <p className="type-support mt-1">{pending.error}</p>}
+      <p className="type-support mt-1">
         {pending.audience === 'friends' ? t('social.friends_will_see_it_once_its') : t('social.it_will_be_saved_as_only')}
       </p>
-      {pending.caption && <p className="mt-3 text-[15px] whitespace-pre-wrap break-words">{pending.caption}</p>}
+      {pending.caption && <p className="mt-3 text-[1rem] leading-6 whitespace-pre-wrap break-words">{pending.caption}</p>}
       {pending.snapshot && <SnapshotView snapshot={pending.snapshot} className="mt-3" />}
       {urls.length > 0 && (
         <div className="grid grid-cols-4 gap-1 mt-3">
           {urls.map((u, i) => (
-            <img key={u} src={u} alt={pending.photos[i]?.description || t('social.photo_waiting_x', { n: i + 1 })} className="aspect-square object-cover rounded-lg bg-surface-3" />
+            <img key={u} src={u} alt={pending.photos[i]?.description || t('social.photo_waiting_x', { n: i + 1 })} className="aspect-square object-cover rounded-sm bg-surface-2" />
           ))}
         </div>
       )}
@@ -425,6 +427,6 @@ export function PendingPostCard({ pending }: { pending: PendingPost }) {
         }}
         onCancel={() => setConfirm(false)}
       />
-    </Card>
+    </article>
   );
 }

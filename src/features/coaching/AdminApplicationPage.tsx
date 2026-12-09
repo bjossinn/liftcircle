@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { Award, ChevronLeft, ExternalLink, FileText, History } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
 import type { CoachProfile, Qualification, ReviewAction, ReviewEvent } from '@/backend/coachingContract';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { ACTION_COPY, REASON_MAX, availableActions, reasonProblem, reasonRequired } from '@/domain/coaching/admin';
 import { EVENT_LABELS, STATUS_LABELS, STATUS_TONE, areaWithRadius, dateText, formatsText, locationText } from '@/domain/coaching/display';
@@ -100,9 +100,9 @@ function Application({ coachId }: { coachId: string }) {
           ))}
         </div>
       )}
-      {p.status === 'changes_requested' && <p className="text-xs text-muted mt-2 px-1">{t('coaching.admin.waiting_for_the_applicant_to_update')}</p>}
-      {p.status === 'draft' && <p className="text-xs text-muted mt-2 px-1">{t('coaching.admin.not_submitted_yet_nothing_to_review')}</p>}
-      {p.status === 'rejected' && !p.suspended && <p className="text-xs text-muted mt-2 px-1">{t('coaching.admin.the_applicant_can_edit_and_resubmit')}</p>}
+      {p.status === 'changes_requested' && <p className="type-support mt-2 px-1">{t('coaching.admin.waiting_for_the_applicant_to_update')}</p>}
+      {p.status === 'draft' && <p className="type-support mt-2 px-1">{t('coaching.admin.not_submitted_yet_nothing_to_review')}</p>}
+      {p.status === 'rejected' && !p.suspended && <p className="type-support mt-2 px-1">{t('coaching.admin.the_applicant_can_edit_and_resubmit')}</p>}
       {p.latestFeedback && (
         <Notice className="mt-3">
           <span className="font-medium">{t('coaching.admin.latest_feedback_to_applicant')} </span>
@@ -161,7 +161,7 @@ function Header({ p }: { p: CoachProfile }) {
           <Badge>{p.listed ? t('coaching.admin.listing_on') : t('coaching.admin.listing_off')}</Badge>
           <Badge>{p.acceptingClients ? t('coaching.admin.accepting_clients') : t('coaching.admin.not_accepting')}</Badge>
         </div>
-        <p className="text-xs text-muted">
+        <p className="type-support">
           {[
             p.submittedAt ? t('coaching.admin.submitted_x', { date: dateText(p.submittedAt, true, language) }) : null,
             p.reviewedAt ? t('coaching.admin.last_reviewed_x', { date: dateText(p.reviewedAt, true, language) }) : null,
@@ -182,7 +182,7 @@ function ProfileDetails({ p }: { p: CoachProfile }) {
   return (
     <>
       <SectionTitle>{t('nav.profile')}</SectionTitle>
-      <Card className="px-4 py-2">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <dl className="divide-y divide-line">
           <FactRow label={t('coaching.admin.bio')}>{p.bio ? <span className="whitespace-pre-line break-words">{p.bio}</span> : notProvided}</FactRow>
           <FactRow label={t('onboarding.experience.group')}>
@@ -200,7 +200,7 @@ function ProfileDetails({ p }: { p: CoachProfile }) {
                 {p.serviceAreas.map((a) => (
                   <li key={a.id}>
                     {areaWithRadius(a)}
-                    {a.lat != null && a.lng != null && <span className="text-xs text-muted"> · {t('coaching.admin.map_position_from_x', { source: a.label || t('coaching.admin.geocoder') })}</span>}
+                    {a.lat != null && a.lng != null && <span className="type-support"> · {t('coaching.admin.map_position_from_x', { source: a.label || t('coaching.admin.geocoder') })}</span>}
                   </li>
                 ))}
               </ul>
@@ -209,7 +209,7 @@ function ProfileDetails({ p }: { p: CoachProfile }) {
             )}
           </FactRow>
         </dl>
-      </Card>
+      </section>
     </>
   );
 }
@@ -225,7 +225,7 @@ function Qualifications({ p, onAction }: { p: CoachProfile; onAction: (a: Review
       {p.qualifications.length === 0 ? (
         <p className="text-sm text-muted px-1">{t('coaching.admin.no_qualifications_listed')}</p>
       ) : (
-        <Card className="overflow-hidden">
+        <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
           <ul className="divide-y divide-line">
             {p.qualifications.map((q) => (
               <li key={q.id} className="px-4 py-3 flex flex-col gap-2">
@@ -233,12 +233,12 @@ function Qualifications({ p, onAction }: { p: CoachProfile; onAction: (a: Review
                   <Award className="size-5 text-muted shrink-0 mt-0.5" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium break-words">{q.title}</p>
-                    <p className="text-xs text-muted">{[q.issuer, q.year].filter(Boolean).join(' · ') || t('coaching.admin.no_issuer_or_year_given')}</p>
-                    {q.reviewNote && <p className="text-xs text-muted mt-0.5">{t('coaching.admin.note')} {q.reviewNote}</p>}
+                    <p className="type-support">{[q.issuer, q.year].filter(Boolean).join(' · ') || t('coaching.admin.no_issuer_or_year_given')}</p>
+                    {q.reviewNote && <p className="type-support mt-0.5">{t('coaching.admin.note')} {q.reviewNote}</p>}
                   </div>
                   <Badge tone={Q_TONE[q.reviewStatus]}>{t(Q_LABEL[q.reviewStatus])}</Badge>
                 </div>
-                {q.documentPath ? <DocumentLink path={q.documentPath} name={q.documentName} /> : <p className="text-xs text-faint pl-8">{t('coaching.admin.no_document_attached')}</p>}
+                {q.documentPath ? <DocumentLink path={q.documentPath} name={q.documentName} /> : <p className="type-support pl-8">{t('coaching.admin.no_document_attached')}</p>}
                 {q.reviewStatus === 'pending' && (
                   <div className="flex gap-2 pl-8">
                     <Button size="sm" variant="primary" onClick={() => onAction('approve_qualification', q)}>
@@ -252,7 +252,7 @@ function Qualifications({ p, onAction }: { p: CoachProfile; onAction: (a: Review
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
     </>
   );
@@ -287,13 +287,13 @@ function DocumentLink({ path, name }: { path: string; name?: string | null }) {
         )}
       </div>
       {url && (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent font-medium min-h-11">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent font-medium min-h-12">
           <ExternalLink className="size-4" aria-hidden />
           {t('coaching.admin.open_document_link_expires_shortly')}
         </a>
       )}
       {error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-[0.875rem] leading-5 text-danger">
           {error}
         </p>
       )}
@@ -315,17 +315,17 @@ function Events({ events }: { events: ReviewEvent[] }) {
       {sorted.length === 0 ? (
         <p className="text-sm text-muted px-1">{t('coaching.admin.no_review_events_yet')}</p>
       ) : (
-        <Card className="overflow-hidden">
+        <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
           <ol className="divide-y divide-line">
             {sorted.map((e) => (
               <li key={e.id} className="px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{EVENT_LABELS[e.action] ?? e.action}</span>
-                  <time dateTime={e.createdAt} className="text-xs text-muted">
+                  <time dateTime={e.createdAt} className="type-support">
                     {dateText(e.createdAt, true, language)}
                   </time>
                 </div>
-                <p className="text-xs text-muted mt-0.5">
+                <p className="type-support mt-0.5">
                   {t('coaching.admin.by_x', { name: e.actorName || (e.actorId === e.coachId ? t('coaching.admin.the_applicant') : t('coaching.admin.an_admin')) })}
                   {e.fromStatus && e.toStatus && e.fromStatus !== e.toStatus ? ` · ${statusText(e.fromStatus)} → ${statusText(e.toStatus)}` : ''}
                 </p>
@@ -333,7 +333,7 @@ function Events({ events }: { events: ReviewEvent[] }) {
               </li>
             ))}
           </ol>
-        </Card>
+        </section>
       )}
     </>
   );

@@ -250,8 +250,8 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl min-h-dvh flex flex-col">
-      <header className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2" data-testid="onboarding-header">
-        <div className="flex items-center gap-2 min-h-11">
+      <header className="sticky top-0 z-10 bg-bg border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2" data-testid="onboarding-header">
+        <div className="flex items-center gap-2 min-h-12">
           <IconButton label={idx === 0 ? t('onboarding.close') : t('onboarding.back')} onClick={back} iconSize="lg">
             {idx === 0 ? <X /> : <ChevronLeft />}
           </IconButton>
@@ -277,7 +277,7 @@ export default function OnboardingPage() {
 
       <div className="flex-1 px-4 pb-[calc(var(--chrome-bottom)+1rem)]">
         {/* Barlow headings give each step some personality; long (Icelandic) questions wrap, never shrink. */}
-        <h1 ref={headingRef} tabIndex={-1} className="font-display text-[28px] leading-8 mt-4 mb-4 break-words focus:outline-none" data-testid="onboarding-heading">
+        <h1 ref={headingRef} tabIndex={-1} className="type-page mt-4 mb-4 break-words focus:outline-none" data-testid="onboarding-heading">
           {step === 'welcome' ? t('onboarding.welcomeHeading') : stepTitle(step)}
         </h1>
         {hasErrors && (
@@ -336,7 +336,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Measured into the bottom chrome (src/lib/chrome.ts): the content and toasts (e.g. Undo) clear it. */}
-      <footer ref={footerRef} data-testid="onboarding-footer" className="fixed bottom-0 inset-x-0 z-20 bg-surface/95 backdrop-blur border-t border-line pb-safe">
+      <footer ref={footerRef} data-testid="onboarding-footer" className="fixed bottom-0 inset-x-0 z-20 bg-surface border-t border-line pb-safe">
         <div className="mx-auto max-w-2xl px-4 py-3 flex gap-2">
           {isResult ? (
             // Full-width Accept & start, then Save plan / start later below it (two long labels never share a row).
@@ -357,7 +357,7 @@ export default function OnboardingPage() {
           <div className="mx-auto max-w-2xl px-4 -mt-2 pb-2 flex justify-center">
             <button
               type="button"
-              className="min-h-11 px-3 text-sm font-medium text-muted hover:text-ink"
+              className="min-h-12 px-3 text-[1rem] leading-6 font-medium text-muted underline underline-offset-2 hover:text-ink"
               disabled={saving}
               onClick={() => void accept({ start: false })}
             >

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2, ChevronLeft, MoreVertical, PlusSquare, Share } from 'lucide-react';
-import { Button, Card, IconButton, Notice, Page, SectionTitle } from '@/components/ui';
+import { Button, IconButton, Notice, Page, RowGroup, SectionTitle } from '@/components/ui';
 import { BRAND } from '@/config/brand';
 import { BrandMoment } from '@/components/BrandMark';
 import { clearInstallPrompt, getInstallPrompt, isStandalone, onInstallChange } from '@/pwa/install';
@@ -56,13 +56,13 @@ export default function InstallPage() {
         <BrandMoment size={64} />
       </div>
       {installed ? (
-        <Card className="p-5 flex items-center gap-3">
-          <CheckCircle2 className="size-6 text-accent" aria-hidden />
+        <RowGroup className="px-4 py-5 flex items-center gap-3">
+          <CheckCircle2 className="size-6 text-success shrink-0" aria-hidden />
           <p>{t('settings.installPage.installed', { app: BRAND.name })}</p>
-        </Card>
+        </RowGroup>
       ) : (
         <>
-          <p className="text-sm text-muted mb-4">{t('settings.installPage.intro', { app: BRAND.name })}</p>
+          <p className="text-[1rem] leading-6 text-muted mb-4">{t('settings.installPage.intro', { app: BRAND.name })}</p>
           {canPrompt && (
             <Button
               variant="primary"
@@ -85,17 +85,17 @@ export default function InstallPage() {
           {(p === 'ios' || p === 'other') && (
             <>
               <SectionTitle>{t('settings.installPage.iphone_ipad')}</SectionTitle>
-              <Card className="p-4">
+              <RowGroup className="px-4 py-4">
                 {p === 'ios' && !inSafari && <Notice tone="warn" className="mb-3">{t('settings.installPage.open_this_page_in_safari_to')}</Notice>}
-                <ol className="space-y-3 text-[15px]">
+                <ol className="space-y-3 text-[1rem] leading-6">
                   <li className="flex gap-3">
-                    <span className="font-semibold text-accent">1</span>
+                    <span className="font-semibold tabular text-accent w-5 shrink-0">1</span>
                     <span>
                       <Rich k="settings.installPage.ios_step1" parts={{ icon: <Share className="inline size-4 -mt-1" aria-label={t('workout.share.share')} /> }} />
                     </span>
                   </li>
                   <li className="flex gap-3">
-                    <span className="font-semibold text-accent">2</span>
+                    <span className="font-semibold tabular text-accent w-5 shrink-0">2</span>
                     <span>
                       <Rich
                         k="settings.installPage.ios_step2"
@@ -104,7 +104,7 @@ export default function InstallPage() {
                     </span>
                   </li>
                   <li className="flex gap-3">
-                    <span className="font-semibold text-accent">3</span>
+                    <span className="font-semibold tabular text-accent w-5 shrink-0">3</span>
                     <span>
                       <Rich
                         k="settings.installPage.ios_step3"
@@ -113,22 +113,22 @@ export default function InstallPage() {
                     </span>
                   </li>
                 </ol>
-              </Card>
+              </RowGroup>
             </>
           )}
           {(p === 'android' || p === 'other') && !canPrompt && (
             <>
               <SectionTitle>{t('settings.installPage.android')}</SectionTitle>
-              <Card className="p-4">
-                <ol className="space-y-3 text-[15px]">
+              <RowGroup className="px-4 py-4">
+                <ol className="space-y-3 text-[1rem] leading-6">
                   <li className="flex gap-3">
-                    <span className="font-semibold text-accent">1</span>
+                    <span className="font-semibold tabular text-accent w-5 shrink-0">1</span>
                     <span>
                       <Rich k="settings.installPage.android_step1" parts={{ icon: <MoreVertical className="inline size-4 -mt-1" aria-label={t('settings.installPage.menu_icon')} /> }} />
                     </span>
                   </li>
                   <li className="flex gap-3">
-                    <span className="font-semibold text-accent">2</span>
+                    <span className="font-semibold tabular text-accent w-5 shrink-0">2</span>
                     <span>
                       <Rich
                         k="settings.installPage.android_step2"
@@ -137,10 +137,10 @@ export default function InstallPage() {
                     </span>
                   </li>
                 </ol>
-              </Card>
+              </RowGroup>
             </>
           )}
-          <p className="text-xs text-muted mt-4">{t('settings.installPage.installing_also_makes_it_less_likely')}</p>
+          <p className="type-support mt-4">{t('settings.installPage.installing_also_makes_it_less_likely')}</p>
         </>
       )}
     </Page>

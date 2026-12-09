@@ -11,6 +11,7 @@ import { useApp } from '@/state/app';
 import { getHealth, probeStorage, reportPersisted, subscribeHealth, watchUnhandledStorageErrors } from './health';
 import { isStandalone } from './install';
 import { useT } from '@/i18n';
+import { BANNER_TEXT, bannerClass } from '@/components/ui';
 
 const SW_DISMISS = 'lc-sw-notice-dismissed';
 const PERSIST_DISMISS = 'lc-persist-notice-dismissed';
@@ -66,9 +67,9 @@ function Lead({ text }: { text: string }) {
   );
 }
 
-const bar = 'flex items-start gap-2 border-b px-4 py-2 text-sm';
+const bar = (tone: 'danger' | 'neutral') => bannerClass(tone);
 // No negative right margin: at 200 % text it pushed the 48 px button past the screen edge (Workshop PR 3).
-const closeBtn = 'shrink-0 -my-2 inline-flex items-center justify-center size-12 rounded-sm text-muted hover:text-ink';
+const closeBtn = 'shrink-0 ml-auto inline-flex items-center justify-center size-12 rounded-sm text-muted hover:text-ink';
 
 export function HealthBanner() {
   const h = useHealth();
@@ -85,9 +86,9 @@ export function HealthBanner() {
 
   if (h.storage === 'unavailable') {
     return (
-      <div role="alert" className={`${bar} bg-danger-soft border-danger/30`}>
-        <AlertTriangle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1 min-w-0 break-words">
+      <div role="alert" className={bar('danger')}>
+        <AlertTriangle className="size-4 text-danger shrink-0" aria-hidden />
+        <span className={BANNER_TEXT}>
           <Lead text={t('sync.storageBlocked')} />
         </span>
       </div>
@@ -95,9 +96,9 @@ export function HealthBanner() {
   }
   if (h.storage === 'quota') {
     return (
-      <div role="alert" className={`${bar} bg-danger-soft border-danger/30`}>
-        <HardDrive className="size-4 text-danger shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1 min-w-0 break-words">
+      <div role="alert" className={bar('danger')}>
+        <HardDrive className="size-4 text-danger shrink-0" aria-hidden />
+        <span className={BANNER_TEXT}>
           <Lead text={t('sync.storageFull')} />
         </span>
       </div>
@@ -105,9 +106,9 @@ export function HealthBanner() {
   }
   if ((h.sw === 'error' || h.sw === 'unsupported') && !swDismissed) {
     return (
-      <div role="status" className={`${bar} bg-surface-2 border-line`}>
-        <CloudOff className="size-4 text-muted shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1 min-w-0 break-words">
+      <div role="status" className={bar('neutral')}>
+        <CloudOff className="size-4 text-muted shrink-0" aria-hidden />
+        <span className={BANNER_TEXT}>
           {h.sw === 'error'
             ? t('sync.offlineSetupFailed')
             : t('sync.offlineUnavailable')}
@@ -129,9 +130,9 @@ export function HealthBanner() {
   // Data that exists only on this device (no account backup) and the browser may evict it.
   if (askPersist && (hasWorkouts ?? 0) > 0 && !isStandalone()) {
     return (
-      <div role="status" className={`${bar} bg-surface-2 border-line`}>
-        <HardDrive className="size-4 text-muted shrink-0 mt-0.5" aria-hidden />
-        <span className="flex-1 min-w-0 break-words">
+      <div role="status" className={bar('neutral')}>
+        <HardDrive className="size-4 text-muted shrink-0" aria-hidden />
+        <span className={BANNER_TEXT}>
           {t('sync.localOnly')}{' '}
           <Link to="/settings/data" className="text-accent font-medium underline underline-offset-2">
             {t('sync.protectData')}

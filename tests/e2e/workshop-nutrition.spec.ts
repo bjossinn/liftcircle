@@ -98,7 +98,8 @@ test('recipe detail: ingredient swaps and exclusions stay visible; the ingredien
  * PR 3 review P2-2: an open form sheet at 360×640 and 200 % text. Every field and button stays inside the sheet (no
  * field wider than the ~278 px the sheet leaves), nothing scrolls sideways, and each control takes a real pointer hit.
  */
-const SHEET_CONTROLS = '[role="dialog"] input:not([type="checkbox"]):not([type="radio"]), [role="dialog"] select, [role="dialog"] textarea, [role="dialog"] button';
+// Sheet renders a native <dialog> (implicit role, no role attribute), so match the open element itself.
+const SHEET_CONTROLS = 'dialog[open] input:not([type="checkbox"]):not([type="radio"]), dialog[open] select, dialog[open] textarea, dialog[open] button';
 async function sheetCheck(page: Page, at: string) {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -116,6 +117,7 @@ async function sheetCheck(page: Page, at: string) {
   expect(r.out, `${at} fields outside the sheet`).toEqual([]);
   expect(r.sideways, `${at} sideways scroll inside the sheet`).toEqual([]);
   expect(await noSideScroll(page), `${at} page side scroll: ${await wide(page)}`).toBeLessThanOrEqual(0);
+  expect(await page.locator(SHEET_CONTROLS).count(), `${at} sheet controls found`).toBeGreaterThan(2);
   expect(await minTarget(page, SHEET_CONTROLS), `${at} smallest target`).toBeGreaterThanOrEqual(48);
   expect(await hitFailures(page, SHEET_CONTROLS), `${at} hit test`).toEqual([]);
 }

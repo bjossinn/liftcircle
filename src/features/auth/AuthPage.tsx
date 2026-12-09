@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { ChevronLeft, MailCheck } from 'lucide-react';
-import { Button, Card, IconButton, Input, Notice, Page, Segmented } from '@/components/ui';
+import { Button, IconButton, Input, Notice, Page, Segmented } from '@/components/ui';
 import { useApp } from '@/state/app';
 import { supabase } from '@/backend/supabase';
 import { BRAND } from '@/config/brand';
@@ -48,13 +48,13 @@ export default function AuthPage() {
   if (!backendConfigured) {
     return (
       <Page title={t('settings.account')} back={back}>
-        <Card className="p-5 space-y-3">
-          <p className="text-[15px]">{t('auth.accounts_backup_and_friends_arent_enabled', { brand: BRAND.name })}</p>
+        <section className="border-t-2 border-line-input pt-4 space-y-3" data-flat="section">
+          <p className="text-[1rem] leading-6">{t('auth.accounts_backup_and_friends_arent_enabled', { brand: BRAND.name })}</p>
           <p className="text-sm text-muted">{t('auth.everything_you_log_is_saved_on')}</p>
           <Button variant="primary" onClick={() => nav('/')}>
             {t('onboarding.continue')}
           </Button>
-        </Card>
+        </section>
       </Page>
     );
   }
@@ -100,9 +100,9 @@ export default function AuthPage() {
   if (sent) {
     return (
       <Page title={sent === 'verify' ? t('auth.check_your_email') : t('auth.reset_link_sent')} back={back}>
-        <Card className="p-5 flex flex-col items-center text-center gap-3">
+        <section className="border-t-2 border-line-input pt-4 flex flex-col items-center text-center gap-3" data-flat="section">
           <MailCheck className="size-8 text-accent" aria-hidden />
-          <p className="text-[15px]">
+          <p className="text-[1rem] leading-6">
             {sent === 'verify'
               ? t('auth.we_sent_a_confirmation_link_to', { email })
               : t('auth.if_an_account_exists_for_x', { email })}
@@ -118,7 +118,7 @@ export default function AuthPage() {
           >
             {t('auth.back_to_sign_in')}
           </Button>
-        </Card>
+        </section>
       </Page>
     );
   }
@@ -169,16 +169,16 @@ export default function AuthPage() {
       </form>
       <div className="mt-4 flex flex-col items-center gap-2 text-sm">
         {mode === 'signin' && (
-          <button type="button" className="text-accent min-h-11" onClick={() => setMode('forgot')}>
+          <button type="button" className="text-accent min-h-12" onClick={() => setMode('forgot')}>
             {t('auth.forgot_password')}
           </button>
         )}
         {mode === 'forgot' && (
-          <button type="button" className="text-accent min-h-11" onClick={() => setMode('signin')}>
+          <button type="button" className="text-accent min-h-12" onClick={() => setMode('signin')}>
             {t('auth.back_to_sign_in')}
           </button>
         )}
-        <Link to="/" className="text-muted min-h-11 inline-flex items-center">
+        <Link to="/" className="text-muted min-h-12 inline-flex items-center">
           {t('auth.continue_without_an_account')}
         </Link>
       </div>

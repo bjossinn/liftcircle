@@ -41,15 +41,13 @@ describe('Card variants (Workshop: flat, 0 px corners, no shadow, no wash)', () 
   it('grouped is flat; hero is an open composition with a 2 px top rule; achievement is a raised band with an accent-ink edge', () => {
     const grouped = render(createElement(Card, { variant: 'grouped', children: 'x' }));
     expect(grouped.getAttribute('data-card')).toBe('grouped');
-    const hero = render(createElement(Card, { variant: 'hero', tint: 'accent', children: 'x' }));
+    const hero = render(createElement(Card, { variant: 'hero', children: 'x' }));
     expect(hero.className.split(' ')).toEqual(expect.arrayContaining(['rounded-none', 'border-t-2', 'py-5']));
     expect(hero.className).not.toMatch(/\bbg-surface\b|shadow|rounded-(2|3)xl/);
     const ach = render(createElement(Card, { variant: 'achievement', children: 'x' }));
     expect(ach.className.split(' ')).toEqual(expect.arrayContaining(['bg-surface-2', 'border-accent']));
     expect(ach.className).not.toMatch(/celebrate|shadow/);
-    // The tint prop still renders (older screens pass it) but every tint token is none.
-    expect(hero.className).toContain('tint-accent');
-    expect(css).toMatch(/--c-tint-accent: none;/);
+    expect(hero.className).not.toMatch(/tint-/);
   });
 });
 
@@ -78,10 +76,11 @@ describe('styles.css roles', () => {
     expect(css).not.toMatch(/\.pressable:active[^{]*\{[^}]*scale/);
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition-duration: 0\.01ms !important/);
   });
-  it('geometry amendment: controls 2 px, sections 0 px; no shadows or washes in either theme', () => {
-    expect(css).toMatch(/--radius-xl: 0\.125rem;/);
-    expect(css).toMatch(/--radius-2xl: 0;/);
-    expect(css).toMatch(/--radius-3xl: 0;/);
-    for (const role of ['card-shadow', 'hero-shadow', 'tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak']) expect(css.match(new RegExp(`--c-${role}: none;`, 'g'))?.length, role).toBe(2);
+  it('geometry amendment: controls 2 px (--radius-sm); the obsolete radius, shadow, tint and colour aliases are gone', () => {
+    expect(css).toMatch(/--radius-sm: 0\.125rem;/);
+    expect(css).not.toMatch(/--radius-(md|lg|xl|2xl|3xl):/);
+    expect(css).not.toMatch(/--c-(card-shadow|hero-shadow|tint-[a-z0-9]+|surface-3|accent-2|celebrate|streak|accent-strong)\b/);
+    expect(css).not.toMatch(/--c-(danger|warn|success)-soft\b/);
+    expect(css).not.toMatch(/^\.(card-shadow|hero-shadow|tint-[a-z0-9]+) \{/m);
   });
 });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Award, ChevronLeft, Flag, Globe, MapPin, MessageSquare, UserX } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
-import { Card, EmptyState, ErrorState, IconButton, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
+import { EmptyState, ErrorState, IconButton, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
 import { ReportSheet } from '@/features/social/common';
 import { areaWithRadius, dateText, formatsText, locationText } from '@/domain/coaching/display';
 import { REQUEST_BLOCK_TEXT, requestBlock } from '@/domain/coaching/eligibility';
@@ -55,7 +55,7 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
         title={t('coaching.profile.this_coach_isnt_listed')}
         body={t('coaching.profile.the_profile_may_have_been_unpublished')}
         action={
-          <Link to="/coaching/find" className="inline-flex min-h-11 items-center px-4 rounded-xl border border-line hover:bg-surface-2">
+          <Link to="/coaching/find" className="inline-flex min-h-12 items-center px-4 rounded-sm border border-line hover:bg-surface-2">
             {t('nav.findCoach')}
           </Link>
         }
@@ -75,7 +75,7 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
           <h2 className="text-xl font-bold leading-tight break-words">{c.displayName}</h2>
           <ApprovedBadge />
-          {c.approvedSince && <p className="text-xs text-muted">{t('coaching.profile.approved_since_x', { date: dateText(c.approvedSince, false, language) })}</p>}
+          {c.approvedSince && <p className="type-support">{t('coaching.profile.approved_since_x', { date: dateText(c.approvedSince, false, language) })}</p>}
           {location && (
             <p className="text-sm text-muted inline-flex items-center gap-1.5">
               <MapPin className="size-4 shrink-0" aria-hidden />
@@ -91,7 +91,7 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
       <div className="mt-4 flex flex-col gap-2">
         {block ? (
           <>
-            <button type="button" disabled aria-describedby="request-blocked" className="w-full min-h-14 rounded-xl bg-disabled text-disabled-ink font-semibold cursor-not-allowed">
+            <button type="button" disabled aria-describedby="request-blocked" className="w-full min-h-14 rounded-sm bg-disabled text-disabled-ink font-semibold cursor-not-allowed">
               {t('coaching.profile.request_coaching')}
             </button>
             <p id="request-blocked" className="text-sm text-muted">
@@ -109,7 +109,7 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
         ) : (
           <Link
             to={`/coaching/request/${encodeURIComponent(c.userId)}`}
-            className="w-full min-h-14 rounded-xl ember-fill font-semibold inline-flex items-center justify-center"
+            className="w-full min-h-14 rounded-sm ember-fill font-semibold inline-flex items-center justify-center"
           >
             {t('coaching.profile.request_coaching')}
           </Link>
@@ -119,14 +119,14 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
       {c.bio && (
         <>
           <SectionTitle>{t('coaching.profile.about')}</SectionTitle>
-          <Card className="p-4">
-            <p className="text-[15px] whitespace-pre-line break-words">{c.bio}</p>
-          </Card>
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">
+            <p className="text-[1rem] leading-6 whitespace-pre-line break-words">{c.bio}</p>
+          </section>
         </>
       )}
 
       <SectionTitle>{t('ai.channels.human')}</SectionTitle>
-      <Card className="px-4 py-2">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <dl className="divide-y divide-line">
           <FactRow label={t('coaching.directory.format')}>
             <span className="inline-flex items-center gap-1.5">
@@ -166,47 +166,47 @@ function CoachProfile({ coachId, meId }: { coachId: string; meId: string | undef
             </FactRow>
           )}
         </dl>
-      </Card>
+      </section>
 
       {(c.experience || c.experienceYears != null) && (
         <>
           <SectionTitle>{t('onboarding.experience.group')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-2">
+          <section className="border-t-2 border-line-input pt-4 flex flex-col gap-2" data-flat="section">
             {c.experienceYears != null && (
               <p className="font-medium">
                 {tp('coaching.profile.years_coaching', c.experienceYears)}
               </p>
             )}
-            {c.experience && <p className="text-[15px] whitespace-pre-line break-words text-ink">{c.experience}</p>}
-          </Card>
+            {c.experience && <p className="text-[1rem] leading-6 whitespace-pre-line break-words text-ink">{c.experience}</p>}
+          </section>
         </>
       )}
 
       {c.approvedQualifications.length > 0 && (
         <>
           <SectionTitle>{t('coaching.admin.qualifications')}</SectionTitle>
-          <Card className="overflow-hidden">
+          <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
             <ul className="divide-y divide-line">
               {c.approvedQualifications.map((q) => (
                 <li key={q.id} className="flex items-start gap-3 px-4 py-3">
                   <Award className="size-5 text-accent shrink-0 mt-0.5" aria-hidden />
                   <div className="min-w-0">
                     <p className="font-medium break-words">{q.title}</p>
-                    <p className="text-xs text-muted">{[q.issuer, q.year].filter(Boolean).join(' · ')}</p>
-                    <p className="text-xs text-accent mt-0.5">{t('coaching.profile.qualification_reviewed')}</p>
+                    <p className="type-support">{[q.issuer, q.year].filter(Boolean).join(' · ')}</p>
+                    <p className="text-[0.875rem] leading-5 text-accent mt-0.5">{t('coaching.profile.qualification_reviewed')}</p>
                   </div>
                 </li>
               ))}
             </ul>
-          </Card>
-          <p className="text-xs text-muted px-1 mt-2">{t('coaching.profile.qualification_reviewed_means_our_team_looked')}</p>
+          </section>
+          <p className="type-support px-1 mt-2">{t('coaching.profile.qualification_reviewed_means_our_team_looked')}</p>
         </>
       )}
 
       <Notice className="mt-6">{t('coaching.profile.coaching_is_separate_from_friendship_a')}</Notice>
 
       {meId !== c.userId && (
-        <button type="button" onClick={() => setReportOpen(true)} className="mt-4 inline-flex items-center gap-2 min-h-11 px-1 text-sm text-muted hover:text-danger">
+        <button type="button" onClick={() => setReportOpen(true)} className="mt-4 inline-flex items-center gap-2 min-h-12 px-1 text-sm text-muted hover:text-danger">
           <Flag className="size-4" aria-hidden />
           {t('coaching.profile.report_this_profile')}
         </button>

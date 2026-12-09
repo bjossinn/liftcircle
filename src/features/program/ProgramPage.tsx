@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarRange, ChevronLeft, History, Pencil, Plus, Sparkles, Wand2 } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, ListRow, Notice, Page, SectionTitle, Sheet, Spinner } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, IconButton, ListRow, Notice, Page, SectionTitle, Sheet, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { useExercises } from '@/data/catalog';
@@ -210,10 +210,11 @@ export default function ProgramPage() {
         }}
         onCancel={() => setTakeOverOpen(false)}
       />
-      <Card className="px-4 py-3">
+      {/* Programme at a glance: an open section under a 2 px rule (Workshop: no card island). */}
+      <section className="border-t-2 border-line-input pt-4" data-flat="section" data-testid="program-summary">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold leading-tight">{programDisplayName(program.name)}</h2>
+            <h2 className="type-section break-words">{programDisplayName(program.name)}</h2>
             <p className="text-sm text-muted mt-1">
               {t('program.weekLine', { week: Math.min(week, v.weeks), weeks: v.weeks, reviewWeek: v.reviewWeek, date: formatDate(program.startDate) })}
             </p>
@@ -235,13 +236,13 @@ export default function ProgramPage() {
         {week >= v.reviewWeek && (
           <Notice tone="accent" className="mt-3">
             {t('program.its_review_time_how_did_the')}{' '}
-            <button type="button" className="underline font-medium" onClick={() => nav('/onboarding')}>
+            <button type="button" className="underline font-medium min-h-12 text-left" onClick={() => nav('/onboarding')}>
               {t('program.or_get_a_fresh_suggestion')}
             </button>
             .
           </Notice>
         )}
-      </Card>
+      </section>
 
       <SectionTitle>{t('today.thisWeek')}</SectionTitle>
       <WeekStrip version={v} weekStart={account.settings.weekStart} />
@@ -292,7 +293,7 @@ export default function ProgramPage() {
         <Button variant="outline" icon={<Wand2 className="size-4" />} onClick={() => nav('/onboarding')}>
           {t('program.change_split_or_get_a_new')}
         </Button>
-        <p className="text-xs text-muted px-1">{t('program.runs_setup_again_your_current_plan')}</p>
+        <p className="type-support">{t('program.runs_setup_again_your_current_plan')}</p>
       </div>
 
       <RenameSheet

@@ -44,7 +44,7 @@ export function ScrollTabs<T extends string>({ tabs, value, onChange, label, pan
             tabIndex={on ? 0 : -1}
             onKeyDown={(e) => onKey(e, i)}
             onClick={() => onChange(t.value)}
-            className={cx('shrink-0 min-h-10 px-3.5 rounded-full border text-sm whitespace-nowrap transition-colors', on ? 'bg-accent-soft border-accent text-accent font-medium' : 'border-line text-ink hover:bg-surface-2')}
+            className={cx('pressable shrink-0 min-h-12 px-3.5 rounded-sm border-2 text-[0.875rem] leading-5 whitespace-nowrap', on ? 'bg-accent-soft border-ink text-ink font-semibold ws-rail' : 'border-line-input text-ink hover:bg-surface-2')}
           >
             {t.label}
           </button>

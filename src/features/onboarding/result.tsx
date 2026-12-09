@@ -1,7 +1,7 @@
 /** The program preview at the end of onboarding: the suggested plan, editable before it's saved. */
 import { useState } from 'react';
 import { LayoutGrid, Pencil, Shuffle } from 'lucide-react';
-import { Badge, Button, Card, Notice, SectionTitle, Sheet } from '@/components/ui';
+import { Badge, Button, Notice, SectionTitle, Sheet } from '@/components/ui';
 import { weekdaysText } from '@/domain/program/explain';
 import { regenerateTemplates, suggestProgramName } from '@/domain/program/generator';
 import { effectiveLiftingDays, resolveSplit, splitKeyOfVersion } from '@/domain/program/splits';
@@ -69,8 +69,9 @@ export function ResultStep({
   const canShuffle = version.templates.some((t) => t.exercises.length > 0);
   return (
     <div className="flex flex-col">
-      <Card className="px-4 py-3">
-        <h2 className="text-lg font-semibold">{programDisplayName(suggestProgramName(a, version))}</h2>
+      {/* The plan at a glance: an open section under a 2 px rule (Workshop: no card island). */}
+      <section className="border-t-2 border-line-input pt-4" data-flat="section" data-testid="onboarding-plan-summary">
+        <h2 className="type-section break-words">{programDisplayName(suggestProgramName(a, version))}</h2>
         <p className="text-sm mt-1" data-testid="answers-summary">
           {answersSummary(a)}
         </p>
@@ -86,7 +87,7 @@ export function ResultStep({
             <span className="font-medium">{splitLabel(shownKey)}</span>
             {split.recommended && shownKey === split.key && ' '}
             {split.recommended && shownKey === split.key && (
-              <Badge tone="accent" className="ml-1">
+              <Badge className="ml-1">
                 {t('onboarding.result.recommended')}
               </Badge>
             )}
@@ -114,7 +115,7 @@ export function ResultStep({
             </Button>
           )}
         </div>
-      </Card>
+      </section>
 
       <WhyItFits version={version} defaultOpen={false} experience={a.experience} />
 

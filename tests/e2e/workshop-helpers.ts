@@ -39,8 +39,9 @@ export const minTarget = (page: Page, selector: string) =>
         const w = padW - parseFloat(a.left || '0') - parseFloat(a.right || '0');
         return Math.min(Math.max(r.height, h), Math.max(r.width, w));
       })
+      // Nothing visible matched: 0, so a mistyped or stale selector fails a ">= 48" check instead of passing vacuously.
       .reduce((m, v) => Math.min(m, v), Infinity),
-  );
+  ).then((v) => (v === Infinity ? 0 : v));
 /**
  * Real pointer hit test: for every visible control matched by `selector`, the browser's own hit testing
  * (elementFromPoint) must land on that control at the edges of a 48×48 px square around its centre (inset 1 px), so
@@ -49,6 +50,8 @@ export const minTarget = (page: Page, selector: string) =>
 export const hitFailures = (page: Page, selector: string, chrome?: { top?: string; bottom?: string }) =>
   page.locator(selector).evaluateAll((els, chrome) => {
     const bad: string[] = [];
+    // A selector that matches nothing visible is itself a failure (no vacuous pass).
+    if (!els.some((e) => (e as HTMLElement).offsetParent !== null)) return ['no visible element matched'];
     // With sticky/fixed chrome (a header above, a composer and tab bar below), a control is checked where a person can
     // reach it: centred in the free area between them. Controls inside the chrome itself are checked where they are.
     const tops = chrome?.top ? [...document.querySelectorAll(chrome.top)] : [];

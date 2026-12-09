@@ -278,7 +278,8 @@ test('short phone at 200 % text (360×640) with rest running: a compact dock lea
     await expect(sheet.getByRole('button', { name: L.resume })).toBeVisible();
     await sheet.getByRole('button', { name: L.resume }).click();
     await expect(sheet.getByRole('button', { name: L.pause })).toBeVisible();
-    expect(await minTarget(page, '[role="dialog"] button')).toBeGreaterThanOrEqual(48);
+    expect(await page.locator('dialog[open] button').count(), at).toBeGreaterThan(2);
+    expect(await minTarget(page, 'dialog[open] button'), at).toBeGreaterThanOrEqual(48);
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
   }

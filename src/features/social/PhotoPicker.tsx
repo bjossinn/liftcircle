@@ -130,11 +130,11 @@ export function PhotoPicker({ picker, disabled }: { picker: PhotoPickerState; di
         <input ref={libraryRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={onFiles} />
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={onFiles} />
       </div>
-      <p className="text-xs text-muted mt-2">
+      <p className="type-support mt-2">
         {t('social.up_to_x_photos', { count: picker.max })}
       </p>
       {picker.notice && (
-        <p role="status" className="text-xs text-warn mt-1">
+        <p role="status" className="text-[0.875rem] leading-5 text-warn mt-1">
           {picker.notice}
         </p>
       )}
@@ -142,8 +142,8 @@ export function PhotoPicker({ picker, disabled }: { picker: PhotoPickerState; di
       {picker.photos.length > 0 && (
         <ol className="mt-3 flex flex-col gap-3" aria-label={t('social.selected_photos')}>
           {picker.photos.map((p, i) => (
-            <li key={p.id} className="flex gap-3 items-start rounded-xl border border-line bg-surface-2 p-2">
-              <div className="size-20 shrink-0 rounded-lg bg-surface-3 overflow-hidden flex items-center justify-center">
+            <li key={p.id} className="flex gap-3 items-start border-t border-line py-2">
+              <div className="size-20 shrink-0 rounded-none bg-surface-2 overflow-hidden flex items-center justify-center">
                 {p.status === 'ready' && p.previewUrl ? (
                   <img src={p.previewUrl} alt={p.description || t('social.selected_photo_x', { n: i + 1 })} className="size-full object-cover" />
                 ) : p.status === 'processing' ? (
@@ -155,12 +155,12 @@ export function PhotoPicker({ picker, disabled }: { picker: PhotoPickerState; di
               <div className="min-w-0 flex-1">
                 {p.status === 'error' ? (
                   <div role="alert">
-                    <p className="text-sm font-medium truncate">{p.name}</p>
-                    <p className="text-xs text-danger mt-0.5">{p.error}</p>
+                    <p className="text-sm font-medium break-words">{p.name}</p>
+                    <p className="text-[0.875rem] leading-5 text-danger mt-0.5">{p.error}</p>
                   </div>
                 ) : (
                   <Input
-                    label={<span className="text-xs text-muted font-normal">{t('social.photo_description_x', { n: i + 1 })}</span>}
+                    label={<span className="type-support font-normal">{t('social.photo_description_x', { n: i + 1 })}</span>}
                     placeholder={t('social.whats_in_the_photo')}
                     value={p.description}
                     maxLength={DESCRIPTION_MAX}

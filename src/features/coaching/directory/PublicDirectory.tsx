@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router';
 import { Award, Globe, MapPin, MessageSquare, Search, UserX } from 'lucide-react';
 import { publicCoachDirectory } from '@/backend/coaching';
 import type { CoachCard } from '@/backend/coachingContract';
-import { Button, Card, EmptyState, Input, Notice, SectionTitle, Segmented, Select, Spinner } from '@/components/ui';
+import { Button, EmptyState, Input, Notice, SectionTitle, Segmented, Select, Spinner } from '@/components/ui';
 import { useApp } from '@/state/app';
 import { areaText, dateText, formatsText, locationText } from '@/domain/coaching/display';
 import { coachGoalLabel, countryFromTimeZone, countryOptions, languageName, specialtyLabel } from '@/domain/coaching/options';
@@ -124,7 +124,7 @@ export function PublicFindCoach() {
 function GuestChoicesLink() {
   const { t } = useT();
   return (
-    <Link to="/coaching" className="text-sm text-accent font-medium min-h-11 inline-flex items-center px-1">
+    <Link to="/coaching" className="text-sm text-accent font-medium min-h-12 inline-flex items-center px-1">
       {t('coaching.directory.human_coach_or_training_assistant_compare')}
     </Link>
   );
@@ -145,7 +145,7 @@ export function PublicCoachProfile({ coachId }: { coachId: string }) {
         title={t('coaching.profile.this_coach_isnt_listed')}
         body={t('coaching.profile.the_profile_may_have_been_unpublished')}
         action={
-          <Link to="/coaching/find" className="inline-flex min-h-11 items-center px-4 rounded-xl border border-line hover:bg-surface-2">
+          <Link to="/coaching/find" className="inline-flex min-h-12 items-center px-4 rounded-sm border border-line hover:bg-surface-2">
             {t('nav.findCoach')}
           </Link>
         }
@@ -160,7 +160,7 @@ export function PublicCoachProfile({ coachId }: { coachId: string }) {
         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
           <h2 className="text-xl font-bold leading-tight break-words">{c.displayName}</h2>
           <ApprovedBadge />
-          {c.approvedSince && <p className="text-xs text-muted">{t('coaching.profile.approved_since_x', { date: dateText(c.approvedSince, false, language) })}</p>}
+          {c.approvedSince && <p className="type-support">{t('coaching.profile.approved_since_x', { date: dateText(c.approvedSince, false, language) })}</p>}
           {location && (
             <p className="text-sm text-muted inline-flex items-center gap-1.5">
               <MapPin className="size-4 shrink-0" aria-hidden />
@@ -174,18 +174,18 @@ export function PublicCoachProfile({ coachId }: { coachId: string }) {
         <Button variant="primary" size="lg" block onClick={() => nav(authLink(`/coaching/coach/${encodeURIComponent(c.userId)}`))}>
           {t('coaching.directory.sign_in_to_request_coaching')}
         </Button>
-        <p className="text-xs text-muted px-1">{t('coaching.directory.requests_need_an_account_the_coach')}</p>
+        <p className="type-support px-1">{t('coaching.directory.requests_need_an_account_the_coach')}</p>
       </div>
       {c.bio && (
         <>
           <SectionTitle>{t('coaching.profile.about')}</SectionTitle>
-          <Card className="p-4">
-            <p className="text-[15px] whitespace-pre-line break-words">{c.bio}</p>
-          </Card>
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">
+            <p className="text-[1rem] leading-6 whitespace-pre-line break-words">{c.bio}</p>
+          </section>
         </>
       )}
       <SectionTitle>{t('ai.channels.human')}</SectionTitle>
-      <Card className="px-4 py-2">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <dl className="divide-y divide-line">
           <FactRow label={t('coaching.directory.format')}>
             <span className="inline-flex items-center gap-1.5">
@@ -228,37 +228,37 @@ export function PublicCoachProfile({ coachId }: { coachId: string }) {
             </FactRow>
           )}
         </dl>
-      </Card>
+      </section>
       {(c.experience || c.experienceYears != null) && (
         <>
           <SectionTitle>{t('onboarding.experience.group')}</SectionTitle>
-          <Card className="p-4 flex flex-col gap-2">
+          <section className="border-t-2 border-line-input pt-4 flex flex-col gap-2" data-flat="section">
             {c.experienceYears != null && (
               <p className="font-medium">
                 {tp('coaching.profile.years_coaching', c.experienceYears)}
               </p>
             )}
-            {c.experience && <p className="text-[15px] whitespace-pre-line break-words">{c.experience}</p>}
-          </Card>
+            {c.experience && <p className="text-[1rem] leading-6 whitespace-pre-line break-words">{c.experience}</p>}
+          </section>
         </>
       )}
       {c.approvedQualifications.length > 0 && (
         <>
           <SectionTitle>{t('coaching.admin.qualifications')}</SectionTitle>
-          <Card className="overflow-hidden">
+          <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
             <ul className="divide-y divide-line">
               {c.approvedQualifications.map((q) => (
                 <li key={q.id} className="flex items-start gap-3 px-4 py-3">
                   <Award className="size-5 text-accent shrink-0 mt-0.5" aria-hidden />
                   <div className="min-w-0">
                     <p className="font-medium break-words">{q.title}</p>
-                    <p className="text-xs text-muted">{[q.issuer, q.year].filter(Boolean).join(' · ')}</p>
-                    <p className="text-xs text-accent mt-0.5">{t('coaching.profile.qualification_reviewed')}</p>
+                    <p className="type-support">{[q.issuer, q.year].filter(Boolean).join(' · ')}</p>
+                    <p className="text-[0.875rem] leading-5 text-accent mt-0.5">{t('coaching.profile.qualification_reviewed')}</p>
                   </div>
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         </>
       )}
       <div className="mt-4">

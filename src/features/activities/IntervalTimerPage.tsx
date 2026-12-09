@@ -3,9 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, ChevronDown, ChevronLeft, ChevronUp, Pause, Play, Plus, RotateCcw, SkipForward, Trash2 } from 'lucide-react';
-import {
-  Button, Card, ConfirmDialog, IconButton, Input, Notice, NumberInput, Page, ProgressBar, SectionTitle, Select, Sheet, Toggle,
-} from '@/components/ui';
+import { Button, ConfirmDialog, IconButton, Input, Notice, NumberInput, Page, ProgressBar, SectionTitle, Select, Sheet, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { t as tNow, useT } from '@/i18n';
@@ -325,7 +323,7 @@ export default function IntervalTimerPage() {
     return (
       <Page title={t('today.intervalTimer')} back={back}>
         <div aria-live="assertive" className="sr-only">{announce}</div>
-        <Card className="p-6 flex flex-col items-center text-center gap-2">
+        <section className="border-t-2 border-line-input pt-4 flex flex-col items-center text-center gap-2" data-flat="section">
           {done ? (
             <>
               <p className="text-sm text-muted">{t('activities.timer.finished')}</p>
@@ -349,11 +347,11 @@ export default function IntervalTimerPage() {
           )}
           <div className="w-full mt-3">
             <ProgressBar value={Math.round(doneSec)} max={allSec} label={t('activities.timer.overall_progress')} />
-            <p className="text-xs text-muted mt-1 tabular">
+            <p className="type-support mt-1 tabular">
               {t('activities.timer.progressOf', { done: formatDuration(Math.round(doneSec)), total: formatDuration(allSec) })}
             </p>
           </div>
-        </Card>
+        </section>
 
         {done ? (
           <div className="flex flex-col gap-2 mt-4">
@@ -387,11 +385,11 @@ export default function IntervalTimerPage() {
           </div>
         )}
 
-        <Card className="px-4 py-2 mt-4">
+        <section className="border-t-2 border-line-input pt-4 mt-4" data-flat="section">
           <Toggle checked={sound} onChange={setSound} label={t('activities.timer.sound')} disabled={!audioOk} description={audioOk ? undefined : t('activities.timer.not_supported_in_this_browser')} />
           <Toggle checked={buzz} onChange={setBuzz} label={t('activities.timer.vibration')} disabled={!canVibrate()} description={canVibrate() ? undefined : t('activities.timer.not_supported_on_this_device')} />
           <Toggle checked={keepAwake} onChange={setKeepAwake} label={t('activities.timer.keep_screen_on')} disabled={!wakeOk} description={wakeOk ? undefined : t('activities.timer.not_supported_in_this_browser')} />
-        </Card>
+        </section>
         <Notice className="mt-3">{t('activities.timer.alerts_while_the_screen_is_locked')}</Notice>
 
         <ConfirmDialog open={confirmReset} title={t('activities.timer.reset_the_timer')} body={t('activities.timer.your_progress_through_these_intervals_will')} confirmLabel={t('activities.timer.reset')} danger onConfirm={reset} onCancel={() => setConfirmReset(false)} />
@@ -432,13 +430,13 @@ export default function IntervalTimerPage() {
       )}
 
       <SectionTitle>{t('workout.setTypeWarmup')}</SectionTitle>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <MinSec label={t('workout.setTypeWarmup')} seconds={plan.warmupSec} onChange={(v) => setPlan((p) => ({ ...p, warmupSec: v }))} />
-        <p className="text-xs text-muted mt-1.5">{t('activities.timer.set_to_0_to_skip')}</p>
-      </Card>
+        <p className="type-support mt-1.5">{t('activities.timer.set_to_0_to_skip')}</p>
+      </section>
 
       <SectionTitle>{t('activities.timer.each_round')}</SectionTitle>
-      <Card as="section" className="divide-y divide-line">
+      <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
         {plan.steps.map((s, i) => (
           <div key={i} className="p-3 flex flex-col gap-2">
             <div className="flex items-center gap-1">
@@ -461,16 +459,16 @@ export default function IntervalTimerPage() {
             {t('activities.timer.add_step')}
           </Button>
         </div>
-      </Card>
+      </section>
       <div className="mt-3">
         <NumberInput label={t('activities.timer.rounds')} value={plan.rounds} onChange={(v) => setPlan((p) => ({ ...p, rounds: Math.max(1, Math.min(99, v ?? 1)) }))} decimals={false} min={1} max={99} />
       </div>
 
       <SectionTitle>{t('activities.timer.cool_down')}</SectionTitle>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <MinSec label={t('activities.timer.cool_down')} seconds={plan.cooldownSec} onChange={(v) => setPlan((p) => ({ ...p, cooldownSec: v }))} />
-        <p className="text-xs text-muted mt-1.5">{t('activities.timer.set_to_0_to_skip')}</p>
-      </Card>
+        <p className="type-support mt-1.5">{t('activities.timer.set_to_0_to_skip')}</p>
+      </section>
 
       <div className="mt-4">
         <Select label={t('activities.timer.activity_type_for_logging_afterwards')} value={type} onChange={(e) => setType(e.target.value as ActivityType)}>
@@ -480,11 +478,11 @@ export default function IntervalTimerPage() {
         </Select>
       </div>
 
-      <Card className="px-4 py-2 mt-4">
+      <section className="border-t-2 border-line-input pt-4 mt-4" data-flat="section">
         <Toggle checked={sound} onChange={setSound} label={t('activities.timer.sound')} disabled={!audioOk} description={audioOk ? t('activities.timer.beeps_at_each_change_and_a') : t('activities.timer.not_supported_in_this_browser')} />
         <Toggle checked={buzz} onChange={setBuzz} label={t('activities.timer.vibration')} disabled={!canVibrate()} description={canVibrate() ? undefined : t('activities.timer.not_supported_on_this_device')} />
         <Toggle checked={keepAwake} onChange={setKeepAwake} label={t('activities.timer.keep_screen_on')} disabled={!('wakeLock' in navigator)} description={'wakeLock' in navigator ? undefined : t('activities.timer.not_supported_in_this_browser')} />
-      </Card>
+      </section>
 
       <div className="flex flex-col gap-2 mt-5">
         <Button variant="primary" size="lg" block icon={<Play className="size-5" />} onClick={start} disabled={!phases.length}>
@@ -502,7 +500,7 @@ export default function IntervalTimerPage() {
           {t('summary.saveTemplate')}
         </Button>
       </div>
-      <p className="text-xs text-muted mt-3">{t('activities.timer.alerts_while_the_screen_is_locked_2')}</p>
+      <p className="type-support mt-3">{t('activities.timer.alerts_while_the_screen_is_locked_2')}</p>
 
       <Sheet
         open={saveOpen}

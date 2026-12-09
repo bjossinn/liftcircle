@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { CalendarRange, MessageCircle, MessageSquarePlus, UserX } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Sheet, Spinner, Stat, Textarea } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Sheet, Spinner, Stat, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { coachingApi } from '@/backend/coaching';
@@ -100,7 +100,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
 
   return (
     <>
-      <Card className="px-4 py-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <div className="flex items-center gap-3">
           <Avatar profile={{ displayName: who, username: '', avatarUrl: rel.client.avatarUrl }} size={52} />
           <div className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
             ))}
           </div>
         )}
-      </Card>
+      </section>
 
       {rel.status === 'requested' && (
         <Notice className="mt-3">
@@ -152,9 +152,9 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
       {!isActive && rel.status !== 'requested' && <Notice className="mt-3">{t('coaching.client.coaching_isnt_active_so_this_clients')}</Notice>}
 
       <SectionTitle>{t('coaching.client.intake_goals')}</SectionTitle>
-      <Card className="px-4 py-3">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <IntakeSummary intake={rel.intake} intro={rel.introMessage} />
-      </Card>
+      </section>
 
       {isActive && (
         <>
@@ -166,7 +166,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
               <Panel value={training} who={who} what={t('coaching.client.what_training')}>
                 {(tr) => (
                   <div className="flex flex-col gap-3">
-                    <Card className="px-4 py-3">
+                    <section className="border-t-2 border-line-input pt-4" data-flat="section">
                       {tr.activeProgram ? (
                         <>
                           <p className="font-medium">{programDisplayName(tr.activeProgram.name)}</p>
@@ -187,8 +187,8 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                       <div className="mt-2">
                         <TrainingSummary training={tr} who={who} />
                       </div>
-                    </Card>
-                    <Card className="overflow-hidden">
+                    </section>
+                    <section className="border-t-2 border-line-input pt-4" data-flat="section">
                       <h3 className="px-4 pt-3 text-sm font-semibold">{t('coaching.client.recent_sessions')}</h3>
                       {tr.recentSessions.length === 0 ? (
                         <p className="px-4 py-3 text-sm text-muted">{t('coaching.client.no_sessions_logged_recently')}</p>
@@ -199,7 +199,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                               <div className="flex items-start gap-2">
                                 <div className="min-w-0 flex-1">
                                   <p className="font-medium truncate">{workoutDisplayName(s)}</p>
-                                  <p className="text-xs text-muted">
+                                  <p className="type-support">
                                     {[
                                       formatDate(s.date),
                                       s.status === 'completed' ? t('coaching.client.completed') : s.status === 'active' ? t('train.inProgress') : s.status,
@@ -215,16 +215,16 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                                 </Button>
                               </div>
                               {(fbBySession.get(s.id) ?? []).map((f) => (
-                                <p key={f.id} className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">
-                                  {f.body} <span className="block text-[11px] text-faint mt-0.5">{fmtDateTime(f.createdAt)}</span>
+                                <p key={f.id} className="mt-2 rounded-sm bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">
+                                  {f.body} <span className="block text-[0.75rem] leading-4 text-faint mt-0.5">{fmtDateTime(f.createdAt)}</span>
                                 </p>
                               ))}
                             </li>
                           ))}
                         </ul>
                       )}
-                      <p className="px-4 pb-3 text-xs text-muted">{t('coaching.client.you_can_comment_on_sessions_you', { name: who })}</p>
-                    </Card>
+                      <p className="px-4 pb-3 type-support">{t('coaching.client.you_can_comment_on_sessions_you', { name: who })}</p>
+                    </section>
                   </div>
                 )}
               </Panel>
@@ -233,9 +233,9 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
               <Panel value={ov.measurements} who={who} what={t('coaching.client.what_measurements')}>
                 {(ms) =>
                   ms.length === 0 ? (
-                    <Card className="px-4 py-3 text-sm text-muted">{t('coaching.client.no_measurements_logged')}</Card>
+                    <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.client.no_measurements_logged')}</section>
                   ) : (
-                    <Card className="overflow-hidden">
+                    <section className="border-t-2 border-line-input pt-4" data-flat="section">
                       <ul className="divide-y divide-line">
                         {[...ms]
                           .sort((a, b) => b.date.localeCompare(a.date))
@@ -250,7 +250,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                             </li>
                           ))}
                       </ul>
-                    </Card>
+                    </section>
                   )
                 }
               </Panel>
@@ -259,9 +259,9 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
               <Panel value={ov.nutrition} who={who} what={t('coaching.client.what_nutrition')}>
                 {(ns) =>
                   ns.length === 0 ? (
-                    <Card className="px-4 py-3 text-sm text-muted">{t('coaching.client.no_food_logged_recently')}</Card>
+                    <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.client.no_food_logged_recently')}</section>
                   ) : (
-                    <Card className="overflow-hidden">
+                    <section className="border-t-2 border-line-input pt-4" data-flat="section">
                       <ul className="divide-y divide-line">
                         {[...ns]
                           .sort((a, b) => b.date.localeCompare(a.date))
@@ -281,7 +281,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                             </li>
                           ))}
                       </ul>
-                    </Card>
+                    </section>
                   )
                 }
               </Panel>
@@ -290,18 +290,18 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
               <Panel value={ov.checkins} who={who} what={t('coaching.shareScope.check_ins')}>
                 {(cs) =>
                   cs.length === 0 ? (
-                    <Card className="px-4 py-3 text-sm text-muted">{t('coaching.client.no_check_ins_yet')}</Card>
+                    <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.client.no_check_ins_yet')}</section>
                   ) : (
                     <ul className="flex flex-col gap-2">
                       {[...cs]
                         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
                         .map((c) => (
-                          <Card as="li" key={c.id} className="px-4 py-3">
-                            <p className="text-xs text-muted mb-2">{fmtDateTime(c.createdAt)}</p>
+                          <li key={c.id} className="border-t border-line py-4" data-flat="row">
+                            <p className="type-support mb-2">{fmtDateTime(c.createdAt)}</p>
                             <CheckInAnswers c={c} unit={unit} />
                             {c.coachResponse ? (
-                              <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-sm whitespace-pre-wrap break-words">
-                                <span className="block text-xs font-medium text-accent">{t('coaching.client.your_reply')}</span>
+                              <p className="mt-3 bg-surface-2 border-l-[3px] border-accent px-3 py-2 text-sm whitespace-pre-wrap break-words">
+                                <span className="block text-[0.875rem] leading-5 font-medium text-accent">{t('coaching.client.your_reply')}</span>
                                 {c.coachResponse}
                               </p>
                             ) : (
@@ -309,7 +309,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                                 {t('coaching.client.reply')}
                               </Button>
                             )}
-                          </Card>
+                          </li>
                         ))}
                     </ul>
                   )
@@ -321,8 +321,8 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                   {t('coaching.client.send_general_feedback')}
                 </Button>
                 {(fbBySession.get('') ?? []).map((f) => (
-                  <p key={f.id} className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">
-                    {f.body} <span className="block text-[11px] text-faint mt-0.5">{fmtDateTime(f.createdAt)}</span>
+                  <p key={f.id} className="mt-2 rounded-sm bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">
+                    {f.body} <span className="block text-[0.75rem] leading-4 text-faint mt-0.5">{fmtDateTime(f.createdAt)}</span>
                   </p>
                 ))}
               </div>
@@ -339,9 +339,9 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
           ) : !proposals.data ? (
             <Spinner label={t('coaching.client.loading_proposals')} />
           ) : proposals.data.length === 0 ? (
-            <Card className="px-4 py-3 text-sm text-muted">{t('coaching.client.no_proposals_yet')}</Card>
+            <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.client.no_proposals_yet')}</section>
           ) : (
-            <Card className="overflow-hidden">
+            <section className="border-t-2 border-line-input pt-4" data-flat="section">
               <ul className="divide-y divide-line">
                 {[...proposals.data]
                   .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -360,7 +360,7 @@ function ClientBody({ rel, reloadRel }: { rel: CoachingRelationship; reloadRel: 
                     </li>
                   ))}
               </ul>
-            </Card>
+            </section>
           )}
         </>
       )}

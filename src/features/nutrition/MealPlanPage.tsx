@@ -426,7 +426,7 @@ function PrefsSummary({ diet }: { diet: DietPrefs }) {
 function DayGap({ status, onBalance }: { status: PlanDayStatus; onBalance?: () => void }) {
   const { t } = useT();
   return (
-    <div className="px-4 py-3 border-t border-line bg-warn-soft text-sm" role="status">
+    <div className="px-4 py-3 border-t border-line bg-surface-2 border-l-[3px] border-l-warn text-sm" role="status">
       <p>{status.message}</p>
       {status.suggestions.length > 0 && (
         <ul className="mt-2 list-disc pl-5 type-support text-muted space-y-1">

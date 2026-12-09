@@ -82,7 +82,7 @@ export function ProteinPicker({
                 title={proteinExampleText(g, language)}
                 onClick={() => onChange(cycleProteinChoice(value, g))}
                 className={cx(
-                  'w-full min-h-12 rounded-xl border px-3 py-2 text-left flex items-center gap-2 text-sm transition-colors',
+                  'w-full min-h-12 rounded-sm border px-3 py-2 text-left flex items-center gap-2 text-sm transition-colors',
                   choice === 'like' && 'bg-accent-soft border-accent text-ink font-semibold',
                   choice === 'exclude' && 'border-line bg-surface-2 text-muted',
                   choice === 'neutral' && 'border-line bg-surface hover:bg-surface-2',
@@ -91,7 +91,7 @@ export function ProteinPicker({
                 <Icon className="size-4 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className={cx('block leading-tight', choice === 'exclude' && 'line-through')}>{label}</span>
-                  {choice !== 'neutral' && <span className="block text-[11px] leading-tight mt-0.5 no-underline">{CHOICE_TEXT[choice]}</span>}
+                  {choice !== 'neutral' && <span className="block text-[0.75rem] leading-4 mt-0.5 no-underline">{CHOICE_TEXT[choice]}</span>}
                 </span>
                 {choice === 'like' && <Check className="size-4 shrink-0" aria-hidden />}
                 {choice === 'exclude' && <X className="size-4 shrink-0" aria-hidden />}

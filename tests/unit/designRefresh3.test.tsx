@@ -130,9 +130,12 @@ describe('onboarding option cards', () => {
     const b = c.querySelector('[role="radio"]')!;
     expect(b.className).toContain('pressable');
     const title = b.querySelector('[data-option-title]')!;
-    expect(title.className).toContain('text-[16px]');
+    expect(title.className).toContain('text-[1rem] leading-6');
     expect(title.className).toContain('break-words');
     expect(b.querySelector('svg')!.getAttribute('class')).toContain('set-pop');
+    // Workshop PR 4: flat choice, selected = ink edge + soft fill + rail + check (never colour alone), 2 px corners.
+    expect(b.className.split(' ')).toEqual(expect.arrayContaining(['rounded-sm', 'border-2', 'border-ink', 'bg-accent-soft', 'ws-rail']));
+    expect(b.className).not.toMatch(/shadow|rounded-(md|lg|xl|2xl)/);
   });
 });
 

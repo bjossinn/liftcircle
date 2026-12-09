@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, Download, FileUp, HardDrive, RefreshCw } from 'lucide-react';
 import { useApp } from '@/state/app';
-import { Badge, Button, Card, ConfirmDialog, IconButton, Notice, Page, SectionTitle, Segmented, Toggle } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, IconButton, Notice, Page, RowGroup, SectionTitle, Segmented, Toggle } from '@/components/ui';
 import {
   SINGLETON_PARTS, activitiesCsv, applyImport, buildBackup, countText, describePlan, downloadText, measurementsCsv, parseBackup, previewImport, stamp, workoutsCsv,
   type ExistingRule, type ImportPreview, type SingletonPart,
@@ -58,7 +58,7 @@ export default function DataPage() {
       }
     >
       <SectionTitle>{t('settings.onDevice')}</SectionTitle>
-      <Card className="p-4 space-y-3 text-sm">
+      <RowGroup className="px-4 py-4 space-y-3 text-sm">
         <div className="flex items-center gap-2">
           <HardDrive className="size-4 text-muted" aria-hidden />
           <span className="flex-1">{t('settings.protectedStorage')}</span>
@@ -84,16 +84,16 @@ export default function DataPage() {
         <p className="text-muted">
           {t('settings.deviceDataHelp')} {db.isGuest ? t('settings.guestBackupHelp') : t('settings.accountBackupHelp')}
         </p>
-      </Card>
+      </RowGroup>
 
       {!db.isGuest && <SyncSection />}
 
       <SectionTitle>{t('settings.backupExport')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <RowGroup className="px-4 py-4 space-y-3">
         <Button variant="primary" block icon={<Download className="size-4" />} onClick={() => void exportJson()}>
           {t('settings.downloadFullBackup')}
         </Button>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2">
           <Button size="sm" onClick={() => void exportCsv('workouts')}>
             {t('settings.exportWorkouts')}
           </Button>
@@ -104,8 +104,8 @@ export default function DataPage() {
             {t('settings.exportBody')}
           </Button>
         </div>
-        <p className="text-xs text-muted">{t('settings.backupContents')}</p>
-      </Card>
+        <p className="type-support">{t('settings.backupContents')}</p>
+      </RowGroup>
 
       <SectionTitle id="import">{t('import.title')}</SectionTitle>
       <WorkoutImportSection key={db.accountKey} />
@@ -114,7 +114,7 @@ export default function DataPage() {
       <RestoreSection />
 
       <SectionTitle>{t('common.delete')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <RowGroup className="px-4 py-4 space-y-3">
         {auth.status === 'signed_in' || auth.status === 'expired' ? (
           <>
             <p className="text-sm text-muted">{t('settings.deleteAccountDataHelp')}</p>
@@ -128,7 +128,7 @@ export default function DataPage() {
             </Button>
           </>
         )}
-      </Card>
+      </RowGroup>
       <ConfirmDialog
         open={wipe}
         danger
@@ -170,7 +170,7 @@ function RestoreSection() {
   const anyDiffers = !!preview?.rows.some((r) => r.entity !== 'account_state' && r.differs > 0);
 
   return (
-    <Card className="p-4 space-y-3">
+    <RowGroup className="px-4 py-4 space-y-3">
       <input
         ref={fileRef}
         type="file"
@@ -209,8 +209,8 @@ function RestoreSection() {
       {preview && plan && (
         <div className="space-y-3">
           <p className="text-sm">{t('settings.backupPreview', { dateTime: exportedText(preview.backup.exportedAt, account.settings.timeZone) })}</p>
-          <details className="text-xs text-muted rounded-xl border border-line px-3 py-2">
-            <summary className="min-h-11 flex items-center cursor-pointer text-sm text-ink">{t('settings.restoreHow')}</summary>
+          <details className="type-support border-y border-line">
+            <summary className="min-h-12 flex items-center cursor-pointer text-[1rem] leading-6 font-medium text-ink">{t('settings.restoreHow')}</summary>
             <ul className="list-disc pl-4 space-y-1 pb-2">
               <li>{t('settings.restoreMatching')}</li>
               <li>{t('settings.restoreKeepLocal')}</li>
@@ -226,7 +226,7 @@ function RestoreSection() {
             <Notice key={w}>{w}</Notice>
           ))}
           {preview.unknownEntities.length > 0 && <Notice>{t('settings.restoreUnknown')}</Notice>}
-          <div className="divide-y divide-line rounded-xl border border-line px-3">
+          <div className="divide-y divide-line border-y border-line">
             {preview.rows
               .filter((r) => !(r.entity === 'account_state' && singletonOnDevice))
               .map((r) => {
@@ -250,7 +250,7 @@ function RestoreSection() {
                       }}
                     />
                     {r.notes.map((n) => (
-                      <p key={n} className="text-xs text-muted pb-2">
+                      <p key={n} className="type-support pb-2">
                         {n}
                       </p>
                     ))}
@@ -276,14 +276,14 @@ function RestoreSection() {
             </div>
           )}
           {singletonOnDevice && preview.singleton && (
-            <div className="rounded-xl border border-line p-3 space-y-3">
+            <div className="border-l-[3px] border-line-input bg-surface-2 p-3 space-y-3">
               <p className="text-sm font-medium">{ENTITY_LABELS.account_state}</p>
               {SINGLETON_PARTS.filter((x) => preview.singleton!.differs[x.key]).length === 0 ? (
-                <p className="text-xs text-muted">{t('settings.restoreNoChanges')}</p>
+                <p className="type-support">{t('settings.restoreNoChanges')}</p>
               ) : (
                 SINGLETON_PARTS.filter((x) => preview.singleton!.differs[x.key]).map((x) => (
                   <div key={x.key} className="space-y-1.5">
-                    <span className="text-xs text-muted">{x.label}</span>
+                    <span className="type-support">{x.label}</span>
                     <Segmented<ExistingRule>
                       size="sm"
                       label={x.label}
@@ -342,7 +342,7 @@ function RestoreSection() {
           </div>
         </div>
       )}
-    </Card>
+    </RowGroup>
   );
 }
 
@@ -363,7 +363,7 @@ function SyncSection() {
   return (
     <>
       <SectionTitle id="sync">{t('sync.backupSync')}</SectionTitle>
-      <Card className="p-4 space-y-3 text-sm">
+      <RowGroup className="px-4 py-4 space-y-3 text-sm">
         <div className="flex items-center justify-between">
           <span>{t('sync.status')}</span>
           <Badge tone={s.phase === 'idle' ? 'accent' : s.phase === 'error' || s.phase === 'paused_auth' ? 'warn' : 'neutral'}>{label[s.phase]}</Badge>
@@ -373,7 +373,7 @@ function SyncSection() {
           <span className="tabular">{s.pending}</span>
         </div>
         {s.lastSyncedAt && <p className="text-muted">{t('sync.lastSynced', { time: clockText(s.lastSyncedAt, account.settings.timeZone) })}</p>}
-        {s.lastError && s.phase !== 'idle' && <p className="text-xs text-muted">{s.lastError}</p>}
+        {s.lastError && s.phase !== 'idle' && <p className="type-support">{s.lastError}</p>}
         <div className="flex gap-2">
           <Button size="sm" icon={<RefreshCw className="size-4" />} disabled={!online || auth.status !== 'signed_in'} onClick={() => void syncNow().then(() => toast.show(t('sync.finished')))}>
             {t('sync.now')}
@@ -384,14 +384,14 @@ function SyncSection() {
             </Button>
           )}
         </div>
-      </Card>
+      </RowGroup>
       {conflicts.length > 0 && (
-        <Card className="p-4 mt-3 space-y-4">
+        <RowGroup className="px-4 py-4 mt-3 space-y-4">
           <p className="text-sm">{t('sync.conflictHelp')}</p>
           {conflicts.map((c) => (
             <ConflictRow key={c.id} c={c} />
           ))}
-        </Card>
+        </RowGroup>
       )}
     </>
   );
@@ -419,10 +419,10 @@ function ConflictRow({ c }: { c: SyncConflict & { remoteDeleted?: boolean } }) {
     toast.show(t('sync.resolved'), { tone: 'success' });
   };
   return (
-    <div className="rounded-xl border border-line p-3 space-y-2 text-sm">
+    <div className="border-l-[3px] border-warn bg-surface-2 p-3 space-y-2 text-sm">
       <div className="font-medium">{ENTITY_LABELS[c.entity]}</div>
-      <div className="text-xs text-muted">{t('sync.thisDevice', { description: describe(c.local, tz) })}</div>
-      <div className="text-xs text-muted">{c.remoteDeleted ? t('sync.deletedOnOtherDevice') : t('sync.otherDevice', { description: describe(c.remote, tz) })}</div>
+      <div className="type-support">{t('sync.thisDevice', { description: describe(c.local, tz) })}</div>
+      <div className="type-support">{c.remoteDeleted ? t('sync.deletedOnOtherDevice') : t('sync.otherDevice', { description: describe(c.remote, tz) })}</div>
       <div className="flex flex-wrap gap-2">
         {!c.remoteDeleted && (
           <Button size="sm" onClick={() => void go('keep_local')}>

@@ -3,7 +3,7 @@ import { useBlocker, useNavigate } from 'react-router';
 import { Camera, ChevronLeft, History, Loader2, ShieldCheck } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
 import type { CoachFormat, CoachProfile, ReviewEvent } from '@/backend/coachingContract';
-import { Badge, Button, Card, ChipGroup, ConfirmDialog, ErrorState, IconButton, Input, Notice, NumberInput, Page, SectionTitle, Select, Spinner, Textarea, Toggle } from '@/components/ui';
+import { Badge, Button, ChipGroup, ConfirmDialog, ErrorState, IconButton, Input, Notice, NumberInput, Page, SectionTitle, Select, Spinner, Textarea, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { MediaError, mediaErrorMessage, processAvatar } from '@/social/media';
@@ -174,7 +174,7 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
         <div className="relative">
           <CoachPhoto name={form.displayName || '?'} url={photoPreview ?? (form.photoPath && form.photoPath === original?.photoPath ? original?.photoUrl : null)} size={80} />
           {photoBusy && (
-            <span className="absolute inset-0 rounded-2xl bg-bg/60 flex items-center justify-center">
+            <span className="absolute inset-0 rounded-none bg-bg/60 flex items-center justify-center">
               <Loader2 className="size-6 animate-spin" aria-label={t('coaching.apply.uploading_photo')} />
             </span>
           )}
@@ -188,11 +188,11 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
               {t('coaching.apply.remove_photo')}
             </Button>
           )}
-          <p className="text-xs text-muted">{t('coaching.apply.a_clear_photo_of_you_location')}</p>
+          <p className="type-support">{t('coaching.apply.a_clear_photo_of_you_location')}</p>
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
-      {photoError && <p role="alert" className="text-xs text-danger mt-2">{photoError}</p>}
+      {photoError && <p role="alert" className="text-[0.875rem] leading-5 text-danger mt-2">{photoError}</p>}
       <div className="flex flex-col gap-4 mt-4">
         <Input label={t('coaching.apply.name_shown_to_clients')} value={form.displayName} maxLength={LIMITS.displayName} onChange={(e) => set('displayName', e.target.value)} error={err('displayName')} autoComplete="name" />
         <Textarea
@@ -215,7 +215,7 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
       <SectionTitle>{t('coaching.directory.specialties')}</SectionTitle>
       <ChipGroup label={t('coaching.directory.specialties')} values={form.specialties} onChange={(v) => set('specialties', v.slice(0, LIMITS.specialties))} options={specialtyOptions} />
       <FieldError msg={err('specialties')} />
-      <p className="text-xs text-muted mt-1 px-1">{t('coaching.apply.selected_count', { count: form.specialties.length, max: LIMITS.specialties })}</p>
+      <p className="type-support mt-1 px-1">{t('coaching.apply.selected_count', { count: form.specialties.length, max: LIMITS.specialties })}</p>
 
       <SectionTitle>{t('coaching.apply.goals_you_help_with')}</SectionTitle>
       <ChipGroup label={t('coaching.apply.goals_you_help_with')} values={form.goals} onChange={(v) => set('goals', v.slice(0, LIMITS.goals))} options={COACH_GOALS} />
@@ -283,7 +283,7 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
       {approved && original && !original.suspended ? (
         <ListingControls profile={original} onSaved={(p) => { setOriginal(p); setForm((f) => ({ ...f, listed: p.listed, acceptingClients: p.acceptingClients })); }} />
       ) : (
-        <Card className="px-4 py-1 divide-y divide-line">
+        <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
           <Toggle label={t('coaching.apply.accepting_new_clients')} description={t('coaching.apply.you_can_change_this_anytime_existing')} checked={form.acceptingClients} onChange={(v) => set('acceptingClients', v)} />
           <Toggle
             label={t('coaching.apply.show_me_in_the_coach_directory')}
@@ -291,7 +291,7 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
             checked={form.listed}
             onChange={(v) => set('listed', v)}
           />
-        </Card>
+        </section>
       )}
 
       <SectionTitle>{t('coaching.admin.qualifications')}</SectionTitle>
@@ -331,8 +331,8 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
         <Button type="submit" variant={canSubmitFrom(status) ? 'secondary' : 'primary'} block loading={saving} disabled={submitting || photoBusy || (!dirty && !!original)}>
           {approved || status === 'submitted' ? t('workout.custom.saveChanges') : t('coaching.apply.save_draft')}
         </Button>
-        {!dirty && original && <p className="text-xs text-muted text-center">{t('coaching.apply.all_changes_saved')}</p>}
-        {status === 'submitted' && <p className="text-xs text-muted text-center">{t('coaching.apply.your_application_is_being_reviewed_changes')}</p>}
+        {!dirty && original && <p className="type-support text-center">{t('coaching.apply.all_changes_saved')}</p>}
+        {status === 'submitted' && <p className="type-support text-center">{t('coaching.apply.your_application_is_being_reviewed_changes')}</p>}
       </div>
 
       <ConfirmDialog
@@ -364,7 +364,7 @@ function ApplyForm({ initial }: { initial: CoachProfile | null }) {
 function FieldError({ msg }: { msg: string | null }) {
   if (!msg) return null;
   return (
-    <p role="alert" className="text-xs text-danger mt-2 px-1">
+    <p role="alert" className="text-[0.875rem] leading-5 text-danger mt-2 px-1">
       {msg}
     </p>
   );
@@ -384,7 +384,7 @@ function StatusBanner({ profile }: { profile: CoachProfile | null }) {
   }
   const s = profile.status;
   return (
-    <Card className="p-4 mt-2 flex flex-col gap-2">
+    <section className="border-t-2 border-line-input pt-4 mt-2 flex flex-col gap-2" data-flat="section">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-muted">{t('sync.status')}</span>
         <span className="flex gap-1.5">
@@ -413,7 +413,7 @@ function StatusBanner({ profile }: { profile: CoachProfile | null }) {
       ) : (
         <p className="text-sm text-muted">{t('coaching.apply.youre_an_approved_coach_changes_to')}</p>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -437,7 +437,7 @@ function ListingControls({ profile, onSaved }: { profile: CoachProfile; onSaved:
     }
   };
   return (
-    <Card className="px-4 py-1 divide-y divide-line">
+    <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
       <Toggle
         label={t('coaching.apply.show_me_in_the_coach_directory')}
         description={t('coaching.apply.turn_off_to_pause_discovery_your')}
@@ -452,7 +452,7 @@ function ListingControls({ profile, onSaved }: { profile: CoachProfile; onSaved:
         disabled={busy !== null}
         onChange={(v) => void change(profile.listed, v, 'accepting')}
       />
-    </Card>
+    </section>
   );
 }
 
@@ -465,7 +465,7 @@ function ReviewHistory({ events, loading, error, onRetry }: { events: ReviewEven
         <SectionTitle>{t('coaching.apply.review_history')}</SectionTitle>
         <p className="text-sm text-muted px-1">
           {t('coaching.apply.couldnt_load_the_review_history')}{' '}
-          <button type="button" className="text-accent font-medium min-h-11" onClick={onRetry}>
+          <button type="button" className="text-accent font-medium min-h-12" onClick={onRetry}>
             {t('common.retry')}
           </button>
         </p>
@@ -481,13 +481,13 @@ function ReviewHistory({ events, loading, error, onRetry }: { events: ReviewEven
           <History className="size-4" aria-hidden /> {t('coaching.apply.review_history')}
         </span>
       </SectionTitle>
-      <Card className="overflow-hidden">
+      <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
         <ol className="divide-y divide-line">
           {sorted.map((e) => (
             <li key={e.id} className="px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{EVENT_LABELS[e.action] ?? e.action}</span>
-                <time dateTime={e.createdAt} className="text-xs text-muted">
+                <time dateTime={e.createdAt} className="type-support">
                   {dateText(e.createdAt, true, language)}
                 </time>
               </div>
@@ -495,7 +495,7 @@ function ReviewHistory({ events, loading, error, onRetry }: { events: ReviewEven
             </li>
           ))}
         </ol>
-      </Card>
+      </section>
     </>
   );
 }

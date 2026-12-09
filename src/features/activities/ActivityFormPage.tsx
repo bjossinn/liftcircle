@@ -3,10 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookmarkPlus, Calculator, ChevronLeft, FileDown, Timer, Trash2 } from 'lucide-react';
-import {
-  Badge, Button, Card, ConfirmDialog, EmptyState, Field, IconButton, Input, ListRow, Notice, NumberInput, Page, Segmented, SectionTitle,
-  Sheet, Spinner, Textarea, Toggle, cx,
-} from '@/components/ui';
+import { Badge, Button, ConfirmDialog, cx, EmptyState, Field, IconButton, Input, ListRow, Notice, NumberInput, Page, SectionTitle, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { useT } from '@/i18n';
@@ -293,7 +290,7 @@ export default function ActivityFormPage() {
         }}
       >
         <SectionTitle id="type-label">{t('train.historyActivity')}</SectionTitle>
-        <div role="radiogroup" aria-labelledby="type-label" className="grid grid-cols-4 gap-2">
+        <div role="radiogroup" aria-labelledby="type-label" className="grid grid-cols-[repeat(auto-fill,minmax(min(5rem,100%),1fr))] gap-2">
           {ACTIVITY_TYPES.map((at) => {
             const on = at.type === form.type;
             return (
@@ -304,8 +301,9 @@ export default function ActivityFormPage() {
                 aria-checked={on}
                 onClick={() => set('type', at.type)}
                 className={cx(
-                  'flex flex-col items-center justify-center gap-1 rounded-xl border min-h-16 px-1 py-2 text-[11px] leading-tight text-center transition-colors',
-                  on ? 'bg-accent-soft border-accent text-accent font-semibold' : 'border-line bg-surface text-ink hover:bg-surface-2',
+                  // Flat choice: selected = selected surface + ink border + bold label (not colour alone).
+                  'pressable flex flex-col items-center justify-center gap-1 rounded-sm border-2 min-h-16 min-w-0 px-1 py-2 text-[0.875rem] leading-5 text-center break-words hyphens-auto',
+                  on ? 'bg-accent-soft border-ink text-ink font-semibold' : 'border-line-input bg-surface text-ink hover:bg-surface-2',
                 )}
               >
                 <ActivityIcon type={at.type} />
@@ -319,13 +317,13 @@ export default function ActivityFormPage() {
         )}
 
         <SectionTitle>{t('activities.form.when')}</SectionTitle>
-        <Card className="p-4 grid grid-cols-2 gap-3">
+        <section className="border-t-2 border-line-input pt-4 grid grid-cols-2 gap-3" data-flat="section">
           <Input label={t('progress.date')} type="date" value={form.date} max={today} onChange={(e) => set('date', e.target.value)} error={errors.date} />
           <Input label={t('activities.form.start_time')} hint={t('common.optional')} type="time" value={form.time} onChange={(e) => set('time', e.target.value)} />
-        </Card>
+        </section>
 
         <SectionTitle>{t('program.effort')}</SectionTitle>
-        <Card className="p-4 flex flex-col gap-4">
+        <section className="border-t-2 border-line-input pt-4 flex flex-col gap-4" data-flat="section">
           <fieldset>
             <legend className="text-sm font-medium mb-1.5">{t('workout.share.duration')}</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -334,9 +332,9 @@ export default function ActivityFormPage() {
               <NumberInput ariaLabel={t('workout.seconds')} value={form.s} onChange={(v) => set('s', v)} decimals={false} min={0} max={59} suffix="s" />
             </div>
             {errors.durationSec ? (
-              <p className="text-xs text-danger mt-1.5" role="alert">{errors.durationSec}</p>
+              <p className="text-[0.875rem] leading-5 text-danger mt-1.5" role="alert">{errors.durationSec}</p>
             ) : (
-              <p className="text-xs text-muted mt-1.5">{durationSec > 0 ? formatMinutes(durationSec) : t('activities.form.between_1_minute_and_24_hours')}</p>
+              <p className="type-support mt-1.5">{durationSec > 0 ? formatMinutes(durationSec) : t('activities.form.between_1_minute_and_24_hours')}</p>
             )}
           </fieldset>
 
@@ -352,7 +350,7 @@ export default function ActivityFormPage() {
           )}
 
           {info.paceMode && (
-            <div aria-live="polite" className="rounded-xl bg-surface-2 px-3 py-2.5 flex items-center justify-between">
+            <div aria-live="polite" className="rounded-sm bg-surface-2 px-3 py-2.5 flex items-center justify-between">
               <span className="text-sm text-muted">{info.paceMode === 'speed' ? t('activities.form.average_speed') : info.paceMode === 'per_100m' ? t('activities.form.pace_per_100_m') : info.paceMode === 'per_500m' ? t('activities.form.split_per_500_m') : t('activities.form.average_pace')}</span>
               <span className="text-base font-semibold tabular">{preview ? preview.text : '–'}</span>
             </div>
@@ -378,10 +376,10 @@ export default function ActivityFormPage() {
               <NumberInput label={t('activities.form.max_heart_rate')} hint={t('common.optional')} value={form.maxHr} onChange={(v) => set('maxHr', v)} decimals={false} suffix="bpm" error={errors.maxHr} />
             </div>
           )}
-        </Card>
+        </section>
 
         <SectionTitle>{t('activities.form.energy_optional')}</SectionTitle>
-        <Card className="p-4 flex flex-col gap-3">
+        <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
           <div className="flex items-end gap-2">
             <NumberInput
               className="flex-1"
@@ -418,11 +416,11 @@ export default function ActivityFormPage() {
               {t('activities.form.calculate_an_approximate_value')}
             </Button>
           ) : (
-            <p className="text-xs text-muted">{t('activities.form.to_calculate_an_approximate_value_add')}</p>
+            <p className="type-support">{t('activities.form.to_calculate_an_approximate_value_add')}</p>
           )}
           {estimateNote && <Notice tone="warn">{estimateNote}</Notice>}
-          <p className="text-xs text-muted">{t('activities.form.energy_figures_are_always_approximate_and')}</p>
-        </Card>
+          <p className="type-support">{t('activities.form.energy_figures_are_always_approximate_and')}</p>
+        </section>
 
         <SectionTitle>{t('workout.custom.notes')}</SectionTitle>
         <Textarea aria-label={t('workout.custom.notes')} value={form.notes} onChange={(e) => set('notes', e.target.value)} maxLength={2000} placeholder={t('activities.form.route_how_it_felt_conditions')} error={errors.notes} />

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, CopyPlus, Inbox, Plus, Users, X } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Sheet, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Sheet, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { useExercises } from '@/data/catalog';
@@ -92,7 +92,7 @@ export default function CoachDashboardPage() {
 
           <SectionTitle>{t('coaching.dashboard.requests', { count: pending.length })}</SectionTitle>
           {pending.length === 0 ? (
-            <Card className="px-4 py-3 text-sm text-muted">{t('coaching.dashboard.no_pending_requests')}</Card>
+            <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.dashboard.no_pending_requests')}</section>
           ) : (
             <ul className="flex flex-col gap-2">
               {pending.map((r) => (
@@ -103,9 +103,9 @@ export default function CoachDashboardPage() {
 
           <SectionTitle>{t('coaching.dashboard.needs_attention')}</SectionTitle>
           {checkinsToAnswer.length === 0 && programAttention.length === 0 ? (
-            <Card className="px-4 py-3 text-sm text-muted">{t('coaching.dashboard.youre_all_caught_up')}</Card>
+            <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.dashboard.youre_all_caught_up')}</section>
           ) : (
-            <Card className="overflow-hidden">
+            <section className="border-t-2 border-line-input pt-4" data-flat="section">
               <ul className="divide-y divide-line">
                 {checkinsToAnswer.map(({ rel, c }) => (
                   <li key={c.id}>
@@ -136,7 +136,7 @@ export default function CoachDashboardPage() {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </section>
           )}
 
           <SectionTitle>{t('coaching.dashboard.clients', { count: active.length })}</SectionTitle>
@@ -183,17 +183,17 @@ function RequestCard({ rel, onDone }: { rel: CoachingRelationship; onDone: () =>
     }
   };
   return (
-    <Card as="li" className="px-4 py-3">
+    <li className="border-t border-line py-4" data-flat="row">
       <div className="flex items-center gap-3 mb-3">
         <Avatar profile={{ displayName: name, username: '', avatarUrl: rel.client.avatarUrl }} size={40} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold truncate">{name}</p>
-          <p className="text-xs text-muted">{t('coaching.myCoach.requested_on', { date: fmtDateTime(rel.requestedAt) })}</p>
+          <p className="type-support">{t('coaching.myCoach.requested_on', { date: fmtDateTime(rel.requestedAt) })}</p>
         </div>
         <Inbox className="size-5 text-muted" aria-hidden />
       </div>
       <IntakeSummary intake={rel.intake} intro={rel.introMessage} />
-      <p className="text-xs text-muted mt-3">{t('coaching.dashboard.until_you_accept_you_see_only')}</p>
+      <p className="type-support mt-3">{t('coaching.dashboard.until_you_accept_you_see_only')}</p>
       <div className="flex gap-2 mt-3">
         <Button variant="ghost" icon={<X className="size-4" />} onClick={() => setMode('decline')}>
           {t('aiCard.proposal.decline')}
@@ -224,7 +224,7 @@ function RequestCard({ rel, onDone }: { rel: CoachingRelationship; onDone: () =>
         </p>
         <Textarea label={t('coaching.dashboard.message_optional')} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} />
       </Sheet>
-    </Card>
+    </li>
   );
 }
 
@@ -266,11 +266,11 @@ function CoachTemplates({ clients }: { clients: CoachingRelationship[] }) {
       >
         {t('coaching.dashboard.your_session_templates')}
       </SectionTitle>
-      <p className="text-xs text-muted px-1 mb-2">{t('coaching.dashboard.reusable_sessions_from_your_own_template')}</p>
+      <p className="type-support px-1 mb-2">{t('coaching.dashboard.reusable_sessions_from_your_own_template')}</p>
       {rows === undefined ? (
         <Spinner label={t('coaching.dashboard.loading_templates')} />
       ) : templates.length === 0 ? (
-        <Card className="px-4 py-3 text-sm text-muted">{t('coaching.dashboard.no_templates_yet_create_one_or')}</Card>
+        <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.dashboard.no_templates_yet_create_one_or')}</section>
       ) : (
         <ul className="flex flex-col gap-3">
           {templates.map((rec) => (

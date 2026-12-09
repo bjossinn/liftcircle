@@ -6,7 +6,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type DependencyList, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ChevronLeft, EyeOff, HeartHandshake, Lock, WifiOff } from 'lucide-react';
-import { Badge, Button, Card, ChipGroup, EmptyState, IconButton, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
+import { Badge, Button, ChipGroup, EmptyState, IconButton, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { coachingApi } from '@/backend/coaching';
@@ -177,7 +177,7 @@ export function ScopeEditor({ scopes, onSave, disabled, clientView = true }: { s
     }
   };
   return (
-    <Card className="px-4 py-2">
+    <section className="border-t-2 border-line-input pt-4" data-flat="section">
       {SCOPE_KEYS.map((k) => (
         <div key={k} className="border-b border-line last:border-0 py-1">
           <Toggle
@@ -197,7 +197,7 @@ export function ScopeEditor({ scopes, onSave, disabled, clientView = true }: { s
         </div>
       ))}
       {clientView && (
-        <p className="text-xs text-muted py-2">
+        <p className="type-support py-2">
           {t('coaching.editor.turning_a_category_off_takes_effect')}
         </p>
       )}
@@ -221,7 +221,7 @@ export function ScopeEditor({ scopes, onSave, disabled, clientView = true }: { s
           {t('coaching.editor.save_sharing')}
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -229,7 +229,7 @@ export function ScopeEditor({ scopes, onSave, disabled, clientView = true }: { s
 export function NotShared({ who, what }: { who: string; what: string }) {
   const { t } = useT();
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-dashed border-line px-3.5 py-3 text-sm text-muted">
+    <div className="flex items-start gap-2 rounded-sm border border-dashed border-line px-3.5 py-3 text-sm text-muted">
       <EyeOff className="size-4 shrink-0 mt-0.5" aria-hidden />
       <span>
         {t('coaching.editor.not_shared_by', { name: who, what })}
@@ -289,7 +289,7 @@ export function IntakeSummary({ intake, intro }: { intake: CoachingIntake; intro
       )}
       {intake.notes && <p className="text-sm whitespace-pre-wrap break-words">{intake.notes}</p>}
       {intro && (
-        <blockquote className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words">
+        <blockquote className="rounded-sm bg-surface-2 px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words">
           <span className="sr-only">{t('coaching.editor.intro_message')} </span>
           {intro}
         </blockquote>

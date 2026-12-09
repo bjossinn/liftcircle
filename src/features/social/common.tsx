@@ -96,10 +96,10 @@ export function Avatar({ profile, size = 40, className }: { profile?: ProfileLik
     .join('');
   const style = { width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.38)) };
   if (profile?.avatarUrl && !broken) {
-    return <img src={profile.avatarUrl} alt="" width={size} height={size} style={style} onError={() => setBroken(true)} className={cx('rounded-full object-cover bg-surface-3 shrink-0', className)} />;
+    return <img src={profile.avatarUrl} alt="" width={size} height={size} style={style} onError={() => setBroken(true)} className={cx('rounded-full object-cover bg-surface-2 shrink-0', className)} />;
   }
   return (
-    <span aria-hidden style={style} className={cx('rounded-full bg-accent-soft text-accent font-semibold inline-flex items-center justify-center shrink-0', className)}>
+    <span aria-hidden style={style} className={cx('rounded-full bg-surface-2 text-ink border border-line-input font-semibold inline-flex items-center justify-center shrink-0', className)}>
       {initials || '?'}
     </span>
   );
@@ -158,31 +158,31 @@ export function SnapshotView({ snapshot, className }: { snapshot: WorkoutSnapsho
   const title = snapshotTitle(snapshot, language);
 
   return (
-    <div className={cx('rounded-xl bg-surface-2 border border-line p-3', className)}>
+    <div className={cx('bg-surface-2 border-l-[3px] border-line-input p-3', className)}>
       <div className="flex items-center gap-2.5">
-        <span className="size-9 rounded-lg bg-accent-soft text-accent flex items-center justify-center shrink-0">
+        <span className="size-9 rounded-sm bg-surface text-ink border border-line flex items-center justify-center shrink-0">
           <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="font-semibold truncate">
+          <p className="font-semibold break-words">
             {snapshot.kind === 'activity' ? title : t('social.completed_x', { title })}
           </p>
-          <p className="text-xs text-muted">{formatDate(snapshot.date, { weekday: 'long', day: 'numeric', month: 'short' }, language)}</p>
+          <p className="type-support">{formatDate(snapshot.date, { weekday: 'long', day: 'numeric', month: 'short' }, language)}</p>
         </div>
       </div>
 
       {stats.length > 0 && (
-        <dl className="grid grid-cols-3 gap-2 mt-3">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-3 gap-y-2 mt-3 border-t border-line pt-2">
           {stats.map((s) => (
             <div key={s.label} className="min-w-0">
-              <dt className="text-[11px] text-muted">{s.label}</dt>
-              <dd className="text-[15px] font-semibold tabular truncate">{s.value}</dd>
+              <dt className="type-support break-words">{s.label}</dt>
+              <dd className="text-[1rem] leading-6 font-semibold tabular break-words">{s.value}</dd>
             </div>
           ))}
         </dl>
       )}
       {snapshot.volume && (
-        <p className="text-[11px] text-faint mt-1">
+        <p className="type-support mt-1">
           {snapshot.volume.convention === 'Free-weight working sets' ? t('social.snapshot.free_weight_sets') : snapshot.volume.convention}
         </p>
       )}
@@ -205,7 +205,7 @@ export function SnapshotView({ snapshot, className }: { snapshot: WorkoutSnapsho
         </ul>
       )}
       {exercises.length > MAX_EXERCISES_COLLAPSED && (
-        <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 min-h-11 text-sm text-accent font-medium" aria-expanded={expanded}>
+        <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 min-h-12 text-sm text-ink underline underline-offset-2 font-medium" aria-expanded={expanded}>
           {expanded ? t('social.show_less') : t('social.show_all_x_exercises', { count: exercises.length })}
         </button>
       )}
@@ -214,7 +214,7 @@ export function SnapshotView({ snapshot, className }: { snapshot: WorkoutSnapsho
         <ul className="mt-3 flex flex-col gap-1" aria-label={t('workout.share.records')}>
           {snapshot.records.map((r, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
-              <Trophy className="size-4 text-warn shrink-0" aria-hidden />
+              <Trophy className="size-4 text-accent shrink-0" aria-hidden />
               <span>
                 <span className="font-medium">{r.exercise}</span> <span className="text-muted">{r.label}</span>
               </span>
@@ -345,7 +345,7 @@ export function interestLabel(interest: string, language?: Language): string {
 /* ================================================================ misc */
 export function PendingBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-warn">
+    <span className="inline-flex items-center gap-1 text-[0.875rem] leading-5 text-warn">
       <Clock className="size-4" aria-hidden />
       {children}
     </span>

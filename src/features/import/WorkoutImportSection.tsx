@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { useApp } from '@/state/app';
-import { Button, Card, Notice, Segmented } from '@/components/ui';
+import { Button, Notice, Segmented } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useExercises } from '@/data/catalog';
 import { formatDate } from '@/lib/dates';
@@ -164,7 +164,7 @@ export function WorkoutImportSection() {
   const dateText = (d: string) => formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <Card className="p-4 space-y-3">
+    <section className="border-t-2 border-line-input pt-4 space-y-3" data-flat="section">
       <p className="text-sm text-muted">{t('import.help')}</p>
       <input
         ref={fileRef}
@@ -203,7 +203,7 @@ export function WorkoutImportSection() {
                   { value: 'mdy', label: t('import.dateOrderMdy') },
                 ]}
               />
-              <p className="text-xs text-muted">{t('import.dateOrderHelp')}</p>
+              <p className="type-support">{t('import.dateOrderHelp')}</p>
             </div>
           )}
           {!needsOrder && plan.from && plan.to && <p className="text-sm text-muted">{t('import.dateRange', { from: dateText(plan.from), to: dateText(plan.to) })}</p>}
@@ -220,7 +220,7 @@ export function WorkoutImportSection() {
                   { value: 'lb', label: t('settings.pounds') },
                 ]}
               />
-              <p className="text-xs text-muted">{t('import.unitHelp')}</p>
+              <p className="type-support">{t('import.unitHelp')}</p>
             </div>
           )}
 
@@ -236,7 +236,7 @@ export function WorkoutImportSection() {
             {plan.skippedRows > 0 && <li className="text-muted">{tp('import.skippedRows', plan.skippedRows)}</li>}
           </ul>
           {plan.repairedSets > 0 && <Notice tone="warn">{tp('import.repaired', plan.repairedSets)}</Notice>}
-          {plan.newWorkouts === 0 ? <Notice>{t('import.nothingNew')}</Notice> : <p className="text-xs text-muted">{t('import.historyNote')}</p>}
+          {plan.newWorkouts === 0 ? <Notice>{t('import.nothingNew')}</Notice> : <p className="type-support">{t('import.historyNote')}</p>}
 
           <div className="flex gap-2">
             {plan.newWorkouts > 0 && (
@@ -250,16 +250,16 @@ export function WorkoutImportSection() {
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
 function ExerciseList({ title, lines, help, open }: { title: string; lines: ExerciseLine[]; help?: string; open?: boolean }) {
   const { t, tp } = useT();
   return (
-    <details className="text-sm rounded-xl border border-line px-3" open={open}>
-      <summary className="min-h-11 flex items-center cursor-pointer font-medium">{title}</summary>
-      {help && <p className="text-xs text-muted pb-2">{help}</p>}
+    <details className="text-[0.875rem] leading-5 border-y border-line" data-flat="section" open={open}>
+      <summary className="min-h-12 flex items-center cursor-pointer font-medium">{title}</summary>
+      {help && <p className="type-support pb-2">{help}</p>}
       <ul className="pb-2 space-y-1">
         {lines.map((l) => (
           <li key={`${l.name}\u0000${l.exerciseId}`} className="flex justify-between gap-3">

@@ -14,9 +14,9 @@ export function FeatureGate({ flag, off, children }: { flag: FeatureFlag; off: R
   return <>{isFeatureEnabled(flag) ? children : off}</>;
 }
 
-const linkBtn = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-[15px] transition-colors';
+const linkBtn = 'inline-flex items-center justify-center gap-2 min-h-12 px-4 rounded-sm text-[1rem] leading-6 transition-colors';
 const primaryLink = `${linkBtn} ember-fill font-semibold`;
-const secondaryLink = `${linkBtn} bg-surface-2 text-ink hover:bg-surface-3 border border-line`;
+const secondaryLink = `${linkBtn} bg-surface-2 text-ink hover:bg-surface-2 border border-line`;
 
 /** /feed while the social feed is off. Sharing, post pages, profile and friends keep working. */
 export function FeedOff() {

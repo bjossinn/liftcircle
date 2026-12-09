@@ -3,7 +3,7 @@
  * Colour always comes from the caller's token classes (`text-ink`, `text-muted`, `text-accent`, `text-danger`), never a hex.
  *
  *  - `Icon`: one Lucide mark at `sm` (16) / `md` (20) / `lg` (24).
- *  - `IconTile`: the duotone well (`rounded-xl bg-surface-2 text-accent`), 44 px (`md`) or 36 px (`sm`), with a 24 / 20 px mark.
+ *  - `IconTile`: the duotone well (`rounded-sm bg-surface-2 text-accent`), 44 px (`md`) or 36 px (`sm`), with a 24 / 20 px mark.
  */
 import clsx from 'clsx';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
@@ -49,7 +49,7 @@ export function IconTile({
   return (
     <span
       className={clsx(
-        'relative inline-flex shrink-0 items-center justify-center rounded-xl bg-surface-2 text-accent',
+        'relative inline-flex shrink-0 items-center justify-center rounded-sm bg-surface-2 text-accent',
         size === 'md' ? 'size-11' : 'size-9',
         className,
       )}

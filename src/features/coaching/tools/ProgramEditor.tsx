@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { CalendarClock, Plus } from 'lucide-react';
-import { Button, Card, Input, Notice, NumberInput, SectionTitle, Select, Sheet, Textarea } from '@/components/ui';
+import { Button, Input, Notice, NumberInput, SectionTitle, Select, Sheet, Textarea } from '@/components/ui';
 import type { ProposedProgram } from '@/backend/coachingContract';
 import type { Exercise, Experience, Goal, ID, WeightUnit } from '@/domain/types';
 import { emptyTemplate, WEEK_ORDER } from '@/domain/program/generator';
@@ -53,7 +53,7 @@ export function ProgramEditor({
         {t('program.schedule')}
       </SectionTitle>
       <WeekStrip version={program} weekStart={weekStart} />
-      {program.schedule.length === 0 && <p className="text-xs text-muted mt-2 px-1">{t('coaching.editor.use_days_on_a_session_to')}</p>}
+      {program.schedule.length === 0 && <p className="type-support mt-2 px-1">{t('coaching.editor.use_days_on_a_session_to')}</p>}
       {doubleBooked.length > 0 && (
         <Notice tone="warn" className="mt-2">
           {tp('coaching.editor.days_have_two_sessions', doubleBooked.length, { days: doubleBooked.map((d) => weekdayShort(d)).join(', ') })}
@@ -90,18 +90,18 @@ export function ProgramEditor({
           />
         ))}
         {program.templates.length === 0 && (
-          <Card className="px-4 py-3 text-sm text-muted">
+          <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">
             {t('coaching.editor.no_sessions_yet')}{' '}
             <button type="button" className="underline" onClick={addSession}>
               {t('coaching.editor.add_one')}
             </button>
             .
-          </Card>
+          </section>
         )}
       </div>
 
       <SectionTitle>{t('coaching.editor.block_progression')}</SectionTitle>
-      <Card className="px-4 py-3 flex flex-col gap-3">
+      <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
         <div className="grid grid-cols-2 gap-3">
           <NumberInput
             label={t('coaching.editor.block_length_weeks')}
@@ -124,7 +124,7 @@ export function ProgramEditor({
           placeholder={t('coaching.editor.e_g_add_2_5_kg')}
           hint={t('coaching.editor.shown_to_the_client_with_the')}
         />
-      </Card>
+      </section>
 
       <RescheduleSheet open={rescheduling} program={program} onClose={() => setRescheduling(false)} onApply={(p) => (onChange(p), setRescheduling(false))} />
     </>
@@ -157,7 +157,7 @@ function RescheduleForm({ program, onCancel, onApply }: { program: ProposedProgr
           <li key={`${s.templateId}-${i}`} className="grid grid-cols-[1fr_9rem] items-center gap-3">
             <span className="text-sm">
               <span className="font-medium">{nameOf(s.templateId)}</span>
-              <span className="block text-xs text-muted">{t('coaching.editor.now_x', { day: weekdayLong(s.weekday) })}</span>
+              <span className="block type-support">{t('coaching.editor.now_x', { day: weekdayLong(s.weekday) })}</span>
             </span>
             <Select aria-label={t('coaching.editor.new_day_for_x', { name: nameOf(s.templateId) })} value={days[i]} onChange={(e) => setDays(days.map((d, j) => (j === i ? Number(e.target.value) : d)))}>
               {WEEK_ORDER.map((w) => (

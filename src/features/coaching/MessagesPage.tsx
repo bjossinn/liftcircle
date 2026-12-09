@@ -434,7 +434,7 @@ export function AttachedPhotos({ photos, preparing, onRemove }: { photos: { id: 
     <ul className="flex gap-2 pt-4 pr-4 pb-2 overflow-x-auto" aria-label={t('coaching.messages.photos_to_send')}>
       {photos.map((p, i) => (
         <li key={p.id} className="relative shrink-0">
-          <img src={p.url} alt={t('coaching.messages.photo_x_to_send', { n: i + 1 })} className="size-16 rounded-sm object-cover bg-surface-3" />
+          <img src={p.url} alt={t('coaching.messages.photo_x_to_send', { n: i + 1 })} className="size-16 rounded-sm object-cover bg-surface-2" />
           <button
             type="button"
             onClick={() => onRemove(p.id)}
@@ -556,10 +556,10 @@ function MediaGrid({ media }: { media: CoachMessage['media'] }) {
       {media.map((x, i) =>
         x.thumbUrl || x.url ? (
           <a key={x.id} href={x.url ?? x.thumbUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={t('coaching.messages.open_photo_x', { n: i + 1 })}>
-            <img src={x.thumbUrl ?? x.url} alt="" width={x.width} height={x.height} loading="lazy" className="w-full max-h-64 rounded-sm object-cover bg-surface-3" />
+            <img src={x.thumbUrl ?? x.url} alt="" width={x.width} height={x.height} loading="lazy" className="w-full max-h-64 rounded-sm object-cover bg-surface-2" />
           </a>
         ) : (
-          <span key={x.id} className="h-24 rounded-sm bg-surface-3 flex items-center justify-center text-xs text-muted">
+          <span key={x.id} className="h-24 rounded-sm bg-surface-2 flex items-center justify-center text-xs text-muted">
             {t('coaching.messages.photo_processing')}
           </span>
         ),
@@ -590,7 +590,7 @@ function OutboxBubble({ item, tz, online, accountId }: { item: CoachOutboxItem; 
         {urls.length > 0 && (
           <div className={cx('grid gap-1 mb-1.5', urls.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
             {urls.map((u, i) => (
-              <img key={u} src={u} alt={t('coaching.messages.photo_x', { n: i + 1 })} className="w-full max-h-48 rounded-sm object-cover bg-surface-3" />
+              <img key={u} src={u} alt={t('coaching.messages.photo_x', { n: i + 1 })} className="w-full max-h-48 rounded-sm object-cover bg-surface-2" />
             ))}
           </div>
         )}

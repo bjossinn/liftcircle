@@ -1,6 +1,6 @@
 import type { ProposedProgram } from '@/backend/coachingContract';
 import type { Exercise, ID, WeightUnit } from '@/domain/types';
-import { Card, SectionTitle } from '@/components/ui';
+import { SectionTitle } from '@/components/ui';
 import { SessionCard, WeekStrip } from '@/features/program/parts';
 import { useT } from '@/i18n';
 
@@ -11,7 +11,7 @@ export function ProgramPreview({ program, byId, catalog, unit, weekStart }: { pr
     <>
       <SectionTitle>{t('program.schedule')}</SectionTitle>
       <WeekStrip version={program} weekStart={weekStart} />
-      <p className="text-xs text-muted mt-2 px-1">
+      <p className="type-support mt-2 px-1">
         {t('coaching.editor.week_block_review_in_week', { weeks: program.weeks, reviewWeek: program.reviewWeek })}
       </p>
       <SectionTitle>{t('aiCard.proposal.sessions')}</SectionTitle>
@@ -31,7 +31,7 @@ export function ProgramPreview({ program, byId, catalog, unit, weekStart }: { pr
       {program.progressionNotes?.trim() && (
         <>
           <SectionTitle>{t('coaching.editor.how_to_progress')}</SectionTitle>
-          <Card className="px-4 py-3 text-sm whitespace-pre-wrap break-words">{program.progressionNotes}</Card>
+          <section className="border-t-2 border-line-input pt-4 text-sm whitespace-pre-wrap break-words" data-flat="section">{program.progressionNotes}</section>
         </>
       )}
     </>

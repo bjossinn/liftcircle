@@ -12,7 +12,7 @@ import { useT } from '@/i18n';
 export function BrandMark({ size = 56, className }: { size?: number; className?: string }) {
   return (
     <span className={clsx('inline-flex shrink-0 p-1.5', className)}>
-      <img src={iconUrl} width={size} height={size} alt="" decoding="async" className="rounded-lg block" style={{ width: size, height: size }} />
+      <img src={iconUrl} width={size} height={size} alt="" decoding="async" className="rounded-sm block" style={{ width: size, height: size }} />
     </span>
   );
 }

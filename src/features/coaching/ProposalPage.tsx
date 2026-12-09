@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Bot, Check, MessageCircle, RefreshCw, UserRound, X } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { useExercises } from '@/data/catalog';
@@ -132,9 +132,9 @@ export default function ProposalPage() {
     const isNew = !p.baseProgramId;
     body = (
       <>
-        <Card className="px-4 py-4">
+        <section className="border-t-2 border-line-input pt-4" data-flat="section">
           <div className="flex items-start gap-3">
-            <div className="size-10 rounded-xl bg-surface-2 flex items-center justify-center text-accent shrink-0">{p.authorKind === 'ai' ? <Bot className="size-5" aria-hidden /> : <UserRound className="size-5" aria-hidden />}</div>
+            <div className="size-10 rounded-sm bg-surface-2 flex items-center justify-center text-accent shrink-0">{p.authorKind === 'ai' ? <Bot className="size-5" aria-hidden /> : <UserRound className="size-5" aria-hidden />}</div>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-semibold leading-tight">{programDisplayName(p.program.name)}</h2>
               <p className="text-sm text-muted mt-0.5">{p.authorKind === 'ai' ? t('ai.proposals.singular') : t('coaching.proposal.from_your_coach_x', { name: coachName })}</p>
@@ -145,7 +145,7 @@ export default function ProposalPage() {
               </div>
             </div>
           </div>
-          {p.message && <p className="mt-3 rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words">{p.message}</p>}
+          {p.message && <p className="mt-3 rounded-sm bg-surface-2 px-3.5 py-2.5 text-sm whitespace-pre-wrap break-words">{p.message}</p>}
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted">{t('coaching.messages.sent')}</dt>
             <dd>{fmtDateTime(p.sentAt ?? p.createdAt)}</dd>
@@ -160,13 +160,13 @@ export default function ProposalPage() {
                   : t('coaching.proposal.to_your_next_sessions_after_you')}
             </dd>
           </dl>
-        </Card>
+        </section>
 
         <SectionTitle>{t('coaching.proposal.what_changes')}</SectionTitle>
-        <Card className="px-4 py-3">
+        <section className="border-t-2 border-line-input pt-4" data-flat="section">
           {p.changeSummary.length > 0 && (
             <>
-              <p className="text-xs font-medium text-muted mb-1">{p.authorKind === 'ai' ? t('coaching.proposal.summary') : t('coaching.proposal.xs_summary', { name: coachName })}</p>
+              <p className="text-[0.875rem] leading-5 font-medium text-muted mb-1">{p.authorKind === 'ai' ? t('coaching.proposal.summary') : t('coaching.proposal.xs_summary', { name: coachName })}</p>
               <ul className="list-disc pl-4 text-sm flex flex-col gap-1 mb-3">
                 {p.changeSummary.map((c, i) => (
                   <li key={i}>{c}</li>
@@ -174,15 +174,15 @@ export default function ProposalPage() {
               </ul>
             </>
           )}
-          <p className="text-xs font-medium text-muted mb-1">{baseVersion ? t('coaching.proposal.compared_with_your_plan_version_x', { version: baseVersion.version }) : t('coaching.proposal.overview')}</p>
+          <p className="text-[0.875rem] leading-5 font-medium text-muted mb-1">{baseVersion ? t('coaching.proposal.compared_with_your_plan_version_x', { version: baseVersion.version }) : t('coaching.proposal.overview')}</p>
           <ul className="list-disc pl-4 text-sm flex flex-col gap-1">
             {changes.map((c, i) => (
               <li key={i}>{c}</li>
             ))}
           </ul>
-          {p.baseProgramId && !base && <p className="text-xs text-warn mt-2">{t('coaching.proposal.the_plan_this_update_was_written')}</p>}
-          <p className="text-xs text-muted mt-3">{t('coaching.proposal.accepting_saves_a_new_version_of')}</p>
-        </Card>
+          {p.baseProgramId && !base && <p className="text-[0.875rem] leading-5 text-warn mt-2">{t('coaching.proposal.the_plan_this_update_was_written')}</p>}
+          <p className="type-support mt-3">{t('coaching.proposal.accepting_saves_a_new_version_of')}</p>
+        </section>
 
         <ProgramPreview program={p.program} byId={byId} catalog={catalog} unit={unit} weekStart={account.settings.weekStart} />
 
@@ -207,7 +207,7 @@ export default function ProposalPage() {
                   {t('coaching.proposal.ask_x_for_a_revision', { name: coachName })}
                 </Button>
               )}
-              {applyError.reason === 'coach_managed' && <p className="mt-1 text-xs">{t('coaching.proposal.you_can_take_over_your_current')}</p>}
+              {applyError.reason === 'coach_managed' && <p className="mt-1 text-[0.875rem] leading-5">{t('coaching.proposal.you_can_take_over_your_current')}</p>}
             </Notice>
           )}
           {pendingNotify && (

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { RefreshCw } from 'lucide-react';
 import { applyUpdate, pwaState, reloadPage, subscribePwa } from './update';
 import { useApp } from '@/state/app';
-import { Button } from '@/components/ui';
+import { BANNER_TEXT, Button, bannerClass } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { t as translate, useT } from '@/i18n';
 
@@ -39,17 +39,17 @@ export function UpdateBanner() {
   if (state.reloadPending) {
     if (!busy) return null;
     return (
-      <div role="status" className="flex items-center gap-3 bg-accent-soft border-b border-accent/30 px-4 py-2 text-sm">
+      <div role="status" className={bannerClass('accent')}>
         <RefreshCw className="size-4 text-accent shrink-0" aria-hidden />
-        <span className="flex-1">{t('sync.updatedAfterWorkout')}</span>
+        <span className={BANNER_TEXT}>{t('sync.updatedAfterWorkout')}</span>
       </div>
     );
   }
   if (!state.needRefresh || dismissed) return null;
   return (
-    <div role="status" className="flex items-center gap-3 bg-accent-soft border-b border-accent/30 px-4 py-2 text-sm">
+    <div role="status" className={bannerClass('accent')}>
       <RefreshCw className="size-4 text-accent shrink-0" aria-hidden />
-      <span className="flex-1">{busy ? t('sync.updateAfterWorkout') : t('sync.updateAvailable')}</span>
+      <span className={BANNER_TEXT}>{busy ? t('sync.updateAfterWorkout') : t('sync.updateAvailable')}</span>
       {!busy ? (
         <Button size="sm" variant="primary" onClick={() => applyUpdate()}>
           {t('sync.update')}

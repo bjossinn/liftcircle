@@ -916,7 +916,7 @@ export function ExerciseGlyph({ glyph, pattern, className }: GlyphSource & { cla
   );
 }
 
-/** Glyph in a Direction B tile (`bg-surface-2 text-accent rounded-xl`): md = 44 px tile / 24 px mark; lg = detail header. */
+/** Glyph in a Direction B tile (`bg-surface-2 text-accent rounded-sm`): md = 44 px tile / 24 px mark; lg = detail header. */
 export function ExerciseGlyphTile({
   size = 'md',
   className,
@@ -927,7 +927,7 @@ export function ExerciseGlyphTile({
       data-testid="exercise-glyph-tile"
       className={clsx(
         'inline-flex shrink-0 items-center justify-center bg-surface-2 text-accent',
-        size === 'lg' ? 'size-20 rounded-2xl' : 'size-11 rounded-xl',
+        size === 'lg' ? 'size-20 rounded-none' : 'size-11 rounded-sm',
         className,
       )}
     >

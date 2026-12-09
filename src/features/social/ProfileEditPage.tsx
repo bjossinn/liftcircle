@@ -188,7 +188,7 @@ function ProfileForm({ meId }: { meId: string }) {
           e.target.value = '';
         }} />
         {avatarError && (
-          <p role="alert" className="text-xs text-danger text-center">
+          <p role="alert" className="text-[0.875rem] leading-5 text-danger text-center">
             {avatarError}
           </p>
         )}
@@ -255,7 +255,7 @@ function ProfileForm({ meId }: { meId: string }) {
           <Plus className="size-5" />
         </IconButton>
       </div>
-      <p className="text-xs text-muted mt-1">
+      <p className="type-support mt-1">
         {interests.some((i) => !PRESET_INTERESTS.includes(i))
           ? t('social.interests_selected_remove', { count: interests.length, max: MAX_INTERESTS })
           : t('social.interests_selected', { count: interests.length, max: MAX_INTERESTS })}

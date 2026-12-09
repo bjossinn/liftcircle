@@ -8,8 +8,8 @@ import { useT } from '@/i18n';
 export function PrivacySummary() {
   const { t } = useT();
   return (
-    <details className="mt-5 rounded-xl border border-line bg-surface px-4 py-1 text-sm" aria-label={t('auth.how_your_data_is_handled')}>
-      <summary className="min-h-11 flex items-center cursor-pointer font-medium">{t('auth.how_your_data_is_handled')}</summary>
+    <details className="mt-5 -mx-4 border-y border-line bg-surface px-4 py-1 text-[0.875rem] leading-5" data-flat="section" aria-label={t('auth.how_your_data_is_handled')}>
+      <summary className="min-h-12 flex items-center cursor-pointer font-medium">{t('auth.how_your_data_is_handled')}</summary>
       <ul className="list-disc pl-4 pb-3 space-y-1.5 text-muted">
         <li>{t('auth.your_email_is_used_for_signing')}</li>
         <li>{t('auth.workouts_programs_measurements_nutrition_and_setti')}</li>

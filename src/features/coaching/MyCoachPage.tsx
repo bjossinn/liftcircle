@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarRange, ClipboardCheck, HeartHandshake, MessageCircle, Repeat, Search, Sparkles, UserX } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, ListRow, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { coachingApi } from '@/backend/coaching';
@@ -72,7 +72,7 @@ export default function MyCoachPage() {
             <PendingRequest key={r.id} rel={r} onChanged={rels.reload} />
           ))}
           {!active && requested.length === 0 && (
-            <Card className="px-4 py-4 mt-2">
+            <section className="border-t-2 border-line-input pt-4 mt-2" data-flat="section">
               <p className="text-sm">{t('coaching.myCoach.you_dont_have_an_active_coach')}</p>
               {marketplace ? (
                 <Button className="mt-3" variant="primary" icon={<Search className="size-4" />} onClick={() => nav('/coaching/find')}>
@@ -83,19 +83,19 @@ export default function MyCoachPage() {
                   {t('coaching.myCoach.try_the_training_assistant')}
                 </Button>
               )}
-            </Card>
+            </section>
           )}
           {closed.length > 0 && (
             <>
               <SectionTitle>{t('coaching.hub.past_coaching')}</SectionTitle>
               <ul className="flex flex-col gap-2">
                 {closed.slice(0, 5).map((r) => (
-                  <Card as="li" key={r.id} className="px-4 py-3">
+                  <li key={r.id} className="border-t border-line py-4" data-flat="row">
                     <div className="flex items-center gap-3">
                       <Avatar profile={{ displayName: r.coach.displayName, username: '', avatarUrl: r.coach.photoUrl }} size={36} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium truncate">{r.coach.displayName}</p>
-                        <p className="text-xs text-muted">
+                        <p className="type-support">
                           {RELATIONSHIP_STATUS_LABEL[r.status]} · {fmtDateTime(r.endedAt ?? r.respondedAt ?? r.requestedAt)}
                         </p>
                       </div>
@@ -106,7 +106,7 @@ export default function MyCoachPage() {
                       )}
                     </div>
                     <p className="text-sm text-muted mt-2">{closedExplanation(r)}</p>
-                  </Card>
+                  </li>
                 ))}
               </ul>
             </>
@@ -159,7 +159,7 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
           {t('coaching.messages.your_coachs_account_is_currently_suspended')}
         </Notice>
       )}
-      <Card className="px-4 py-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <div className="flex items-center gap-3">
           <Avatar profile={{ displayName: name, username: '', avatarUrl: rel.coach.photoUrl }} size={52} />
           <div className="min-w-0 flex-1">
@@ -179,8 +179,8 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
             {t('coaching.myCoach.new_check_in')}
           </Button>
         </div>
-        {rel.coach.approved && <p className="text-xs text-muted mt-3">{t('coaching.myCoach.listed_coach_means_hard_earned_reviewed')}</p>}
-      </Card>
+        {rel.coach.approved && <p className="type-support mt-3">{t('coaching.myCoach.listed_coach_means_hard_earned_reviewed')}</p>}
+      </section>
 
       <SectionTitle id="sharing">{t('coaching.myCoach.what_you_share_with_x', { name })}</SectionTitle>
       <ScopeEditor
@@ -197,9 +197,9 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
       ) : !proposals.data ? (
         <Spinner label={t('coaching.client.loading_proposals')} />
       ) : pending.length === 0 && past.length === 0 ? (
-        <Card className="px-4 py-3 text-sm text-muted">{t('coaching.myCoach.no_programs_from_x_yet', { name })}</Card>
+        <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.myCoach.no_programs_from_x_yet', { name })}</section>
       ) : (
-        <Card className="overflow-hidden">
+        <section className="border-t-2 border-line-input pt-4" data-flat="section">
           <ul className="divide-y divide-line">
             {pending.map((p) => (
               <li key={p.id}>
@@ -218,7 +218,7 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
       <SectionTitle
@@ -239,7 +239,7 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
       }} />
 
       <SectionTitle>{t('coaching.myCoach.change_coaching')}</SectionTitle>
-      <Card className="px-4 py-3 flex flex-col gap-3">
+      <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
         {isFeatureEnabled('coachMarketplace') && (
           <div>
             <p className="text-sm">
@@ -255,7 +255,7 @@ function ActiveCoach({ rel, onChanged }: { rel: CoachingRelationship; onChanged:
             {t('coaching.client.end_coaching')}
           </Button>
         </div>
-      </Card>
+      </section>
 
       <ConfirmDialog
         open={ending}
@@ -294,25 +294,25 @@ function CheckInList({ data, error, reload, unit, coachName, shared }: { data?: 
       ) : !data ? (
         <Spinner label={t('coaching.myCoach.loading_check_ins')} />
       ) : data.length === 0 ? (
-        <Card className="px-4 py-3 text-sm text-muted">{t('coaching.myCoach.no_check_ins_yet_a_quick')}</Card>
+        <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.myCoach.no_check_ins_yet_a_quick')}</section>
       ) : (
         <ul className="flex flex-col gap-2">
           {[...data]
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, 8)
             .map((c) => (
-              <Card as="li" key={c.id} className="px-4 py-3">
-                <p className="text-xs text-muted mb-2">{fmtDateTime(c.createdAt)}</p>
+              <li key={c.id} className="border-t border-line py-4" data-flat="row">
+                <p className="type-support mb-2">{fmtDateTime(c.createdAt)}</p>
                 <CheckInAnswers c={c} unit={unit} />
                 {c.coachResponse ? (
-                  <div className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">
-                    <p className="text-xs font-medium text-accent mb-0.5">{t('coaching.myCoach.x_replied', { name: coachName })}</p>
+                  <div className="mt-3 bg-surface-2 border-l-[3px] border-accent px-3 py-2 text-sm">
+                    <p className="text-[0.875rem] leading-5 font-medium text-accent mb-0.5">{t('coaching.myCoach.x_replied', { name: coachName })}</p>
                     <p className="whitespace-pre-wrap break-words">{c.coachResponse}</p>
                   </div>
                 ) : (
-                  <p className="text-xs text-faint mt-2">{t('coaching.myCoach.no_reply_yet')}</p>
+                  <p className="type-support mt-2">{t('coaching.myCoach.no_reply_yet')}</p>
                 )}
-              </Card>
+              </li>
             ))}
         </ul>
       )}
@@ -324,15 +324,15 @@ function FeedbackList({ data, error, reload, sessionName }: { data?: CoachFeedba
   const { t } = useT();
   if (error && !data) return <ErrorState title={t('coaching.myCoach.couldnt_load_feedback')} message={error} onRetry={reload} />;
   if (!data) return <Spinner label={t('coaching.myCoach.loading_feedback')} />;
-  if (!data.length) return <Card className="px-4 py-3 text-sm text-muted">{t('coaching.myCoach.no_feedback_yet_your_coach_can')}</Card>;
+  if (!data.length) return <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.myCoach.no_feedback_yet_your_coach_can')}</section>;
   return (
     <ul className="flex flex-col gap-2">
       {[...data]
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 10)
         .map((f) => (
-          <Card as="li" key={f.id} className="px-4 py-3">
-            <p className="text-xs text-muted">
+          <li key={f.id} className="border-t border-line py-4" data-flat="row">
+            <p className="type-support">
               {f.sessionId ? (
                 <Link className="underline" to={`/train/history/${f.sessionId}`}>
                   {sessionName(f.sessionId)}
@@ -343,7 +343,7 @@ function FeedbackList({ data, error, reload, sessionName }: { data?: CoachFeedba
               · {fmtDateTime(f.createdAt)}
             </p>
             <p className="text-sm mt-1 whitespace-pre-wrap break-words">{f.body}</p>
-          </Card>
+          </li>
         ))}
     </ul>
   );
@@ -370,12 +370,12 @@ function PendingRequest({ rel, onChanged }: { rel: CoachingRelationship; onChang
     }
   };
   return (
-    <Card className="px-4 py-4 mt-3">
+    <section className="border-t-2 border-line-input pt-4 mt-3" data-flat="section">
       <div className="flex items-center gap-3">
         <Avatar profile={{ displayName: name, username: '', avatarUrl: rel.coach.photoUrl }} size={44} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold truncate">{name}</p>
-          <p className="text-xs text-muted">{t('coaching.myCoach.requested_on', { date: fmtDateTime(rel.requestedAt) })}</p>
+          <p className="type-support">{t('coaching.myCoach.requested_on', { date: fmtDateTime(rel.requestedAt) })}</p>
         </div>
         <Badge tone="info">{t('coaching.myCoach.waiting')}</Badge>
       </div>
@@ -384,7 +384,7 @@ function PendingRequest({ rel, onChanged }: { rel: CoachingRelationship; onChang
       </p>
       {rel.coach.suspended && <Notice tone="warn" className="mt-2">{t('coaching.myCoach.this_coachs_account_is_currently_suspended')}</Notice>}
       <details className="mt-3">
-        <summary className="cursor-pointer text-sm font-medium min-h-11 flex items-center">{t('coaching.myCoach.what_youll_share_once_accepted')}</summary>
+        <summary className="cursor-pointer text-sm font-medium min-h-12 flex items-center">{t('coaching.myCoach.what_youll_share_once_accepted')}</summary>
         <div className="mt-2">
           <ScopeEditor
             scopes={rel.scopes}
@@ -408,7 +408,7 @@ function PendingRequest({ rel, onChanged }: { rel: CoachingRelationship; onChang
         onCancel={() => setConfirm(false)}
         onConfirm={cancel}
       />
-    </Card>
+    </section>
   );
 }
 

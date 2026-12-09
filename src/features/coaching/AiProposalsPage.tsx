@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronRight, MessageCircle, Sparkles } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, ErrorState, ListRow, Page, SectionTitle, Spinner } from '@/components/ui';
+import { Badge, Button, EmptyState, ErrorState, ListRow, Page, SectionTitle, Spinner } from '@/components/ui';
 import { aiApi } from '@/backend/ai';
 import type { ProgramProposal } from '@/backend/coachingContract';
 import { useApp } from '@/state/app';
@@ -116,7 +116,7 @@ export default function AiProposalsPage() {
       <ListRow
         onClick={() => setParams({ id: p.id })}
         left={
-          <span className="size-9 rounded-xl bg-accent-soft text-accent flex items-center justify-center" aria-hidden>
+          <span className="size-9 rounded-sm bg-surface-2 text-ink flex items-center justify-center" aria-hidden>
             <Sparkles className="size-4" />
           </span>
         }
@@ -160,17 +160,17 @@ export default function AiProposalsPage() {
           {open.length > 0 && (
             <>
               <SectionTitle>{t('ai.proposals.reviewHeading')}</SectionTitle>
-              <Card as="section" className="overflow-hidden">
+              <section className="border-t-2 border-line-input pt-4" data-flat="section">
                 <ul className="divide-y divide-line">{open.map(row)}</ul>
-              </Card>
+              </section>
             </>
           )}
           {earlier.length > 0 && (
             <>
               <SectionTitle>{t('ai.proposals.earlier')}</SectionTitle>
-              <Card as="section" className="overflow-hidden">
+              <section className="border-t-2 border-line-input pt-4" data-flat="section">
                 <ul className="divide-y divide-line">{earlier.map(row)}</ul>
-              </Card>
+              </section>
             </>
           )}
         </>

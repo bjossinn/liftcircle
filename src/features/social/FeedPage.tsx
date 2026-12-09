@@ -90,7 +90,7 @@ export default function FeedPage() {
       ) : (
         <section aria-labelledby="feed-title" aria-busy={list.status === 'loading' || list.refreshing}>
           <div className="flex items-center justify-between mt-4 mb-2 px-1">
-            <h2 id="feed-title" className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+            <h2 id="feed-title" className="text-[0.875rem] leading-5 font-semibold uppercase tracking-wide text-muted">
               {t('social.you_and_your_friends')}
             </h2>
             <Button size="sm" variant="ghost" onClick={() => void list.refresh()} disabled={list.refreshing || list.status === 'loading'} icon={<RefreshCw className={cx('size-4', list.refreshing && 'animate-spin')} aria-hidden />}>
@@ -101,7 +101,7 @@ export default function FeedPage() {
           {me.known && !me.profile && (
             <Notice tone="accent" className="mb-3">
               <p>{t('social.create_a_profile_so_friends_can')}</p>
-              <Link to="/profile/edit" className="inline-flex min-h-11 items-center font-semibold text-accent">
+              <Link to="/profile/edit" className="inline-flex min-h-12 items-center font-semibold text-accent">
                 {t('profile.create')}
               </Link>
             </Notice>
@@ -110,7 +110,7 @@ export default function FeedPage() {
           {list.status === 'ready' && list.error && (
             <Notice tone="warn" className="mb-3">
               <span>{list.error}</span>{' '}
-              <button type="button" className="font-semibold text-accent min-h-11" onClick={() => void list.refresh()}>
+              <button type="button" className="font-semibold text-accent min-h-12" onClick={() => void list.refresh()}>
                 {t('common.retry')}
               </button>
             </Notice>
@@ -160,7 +160,7 @@ export default function FeedPage() {
                   </Button>
                 </>
               ) : (
-                <p className="text-xs text-faint">{t('social.youre_all_caught_up')}</p>
+                <p className="type-support">{t('social.youre_all_caught_up')}</p>
               )}
             </div>
           )}

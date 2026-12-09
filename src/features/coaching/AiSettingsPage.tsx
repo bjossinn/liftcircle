@@ -5,7 +5,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { MessageCircle, Pause, Play, Power, Sparkles, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, ErrorState, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, ErrorState, Notice, Page, SectionTitle, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { aiApi } from '@/backend/ai';
 import type { AiAvailability, AiScopes, AiSettings } from '@/backend/coachingContract';
@@ -130,7 +130,7 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
 
   return (
     <Page title={t('ai.settings.title')} back={back}>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold flex-1 min-w-0 break-words">{t('ai.title')}</h2>
           <Badge tone={state === 'on' ? 'accent' : state === 'paused' ? 'warn' : 'neutral'}>{t(`ai.settings.${state}`)}</Badge>
@@ -169,29 +169,29 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
           )}
         </div>
         {settings.consentAt && (
-          <p className="text-xs text-faint mt-3">
+          <p className="type-support mt-3">
             {t('ai.settings.consentDate', { date: dateTimeText(Date.parse(settings.consentAt), timeZone, { day: 'numeric', month: 'long', year: 'numeric' }) })}
           </p>
         )}
-      </Card>
+      </section>
 
       <SectionTitle id="ai-style">{t('ai.style.label')}</SectionTitle>
-      <Card className="p-4" aria-labelledby="ai-style">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section" aria-labelledby="ai-style">
         <CoachStylePicker value={style} onChange={(n) => void changeStyle(n)} disabled={busy === 'style'} />
-        <p className="text-xs text-muted mt-2">{t('ai.settings.styleUsage')}</p>
-      </Card>
+        <p className="type-support mt-2">{t('ai.settings.styleUsage')}</p>
+      </section>
 
       <SectionTitle id="ai-scopes">{t('ai.settings.dataHeading')}</SectionTitle>
-      <Card className="px-4 py-1" aria-labelledby="ai-scopes">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section" aria-labelledby="ai-scopes">
         <ScopeToggles value={scopes} onChange={(n) => void changeScopes(n)} disabled={busy === 'scopes'} />
-      </Card>
-      <p className="text-xs text-muted px-1 mt-2">
+      </section>
+      <p className="type-support px-1 mt-2">
         {t('ai.settings.revocation')} {t('ai.settings.storedHistory')}
         {settings.scopesChangedAt ? ` ${t('ai.settings.scopesChanged', { dateTime: dateTimeText(Date.parse(settings.scopesChangedAt), timeZone) })}` : ''}
       </p>
 
       <SectionTitle id="ai-notes">{t('ai.notes.heading')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <section className="border-t-2 border-line-input pt-4 space-y-3" data-flat="section">
         <p className="text-sm text-muted">{t('ai.notes.description')}</p>
         <Textarea label={t('ai.notes.label')} value={notes} maxLength={AI_NOTES_MAX} onChange={(e) => setNotes(e.target.value)} hint={`${notes.length} / ${AI_NOTES_MAX}`} />
         <div className="flex gap-2 flex-wrap">
@@ -207,41 +207,41 @@ function SettingsBody({ provider, settings, usage, tokens, setSettings, back }: 
             {t('ai.notes.clear')}
           </Button>
         </div>
-      </Card>
+      </section>
 
       <SectionTitle>{t('ai.usage.heading')}</SectionTitle>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         {usage ? (
           <>
             <p className="text-sm">{usage}</p>
             {tokens != null && (
               <details className="mt-1">
-                <summary className="cursor-pointer select-none text-xs text-muted min-h-12 inline-flex items-center hover:text-ink">{t('ai.usage.technical')}</summary>
-                <p className="text-xs text-muted">{t('ai.usage.tokens', { count: numberText(tokens, 0, true) })}</p>
+                <summary className="cursor-pointer select-none type-support min-h-12 inline-flex items-center hover:text-ink">{t('ai.usage.technical')}</summary>
+                <p className="type-support">{t('ai.usage.tokens', { count: numberText(tokens, 0, true) })}</p>
               </details>
             )}
-            <p className="text-xs text-muted mt-1">{t('ai.usage.limitReason')}</p>
+            <p className="type-support mt-1">{t('ai.usage.limitReason')}</p>
           </>
         ) : (
           <p className="text-sm text-muted">{t('ai.usage.unavailable')}</p>
         )}
-      </Card>
+      </section>
 
       <SectionTitle>{t('ai.history.title')}</SectionTitle>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <p className="text-sm text-muted">{t('ai.history.clearDescription')}</p>
         <Button className="mt-3" variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm('history')}>
           {t('ai.history.clear')}
         </Button>
-      </Card>
+      </section>
 
       <SectionTitle>{t('ai.data.heading')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <section className="border-t-2 border-line-input pt-4 space-y-3" data-flat="section">
         <DataExplainer provider={provider} />
         <RetentionExplainer provider={provider} />
         {/* The advice disclosure lives here and in the first-run consent (not as a footer on every chat message). */}
         <p className="text-sm text-muted" data-testid="ai-advice-disclosure">{t('ai.chat.adviceHint')}</p>
-      </Card>
+      </section>
 
       {state !== 'off' && (
         <Notice className="mt-4">{t('ai.medicalNotice')}</Notice>

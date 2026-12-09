@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { ChevronRight, Globe, MapPin, MessageSquare } from 'lucide-react';
 import type { CoachCard } from '@/backend/coachingContract';
-import { Card } from '@/components/ui';
+import {  } from '@/components/ui';
 import { areaText, formatsText, locationText } from '@/domain/coaching/display';
 import { languageName, specialtyLabel } from '@/domain/coaching/options';
 import { distanceText } from '@/domain/coaching/search';
@@ -20,7 +20,7 @@ export function CoachCardView({ coach }: { coach: CoachCard }) {
   const dist = coach.match === 'local' ? distanceText(coach.distanceKm) : null;
   const where = serviceAreaSummary(coach, 2, language);
   return (
-    <Card as="li" className="overflow-hidden">
+    <li className="border-t border-line py-4" data-flat="row">
       <Link to={`/coaching/coach/${encodeURIComponent(coach.userId)}`} className="flex gap-3 p-4 hover:bg-surface-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent">
         <CoachPhoto name={coach.displayName} url={coach.photoUrl} />
         <div className="min-w-0 flex-1 flex flex-col gap-1.5">
@@ -32,7 +32,7 @@ export function CoachCardView({ coach }: { coach: CoachCard }) {
             <ChevronRight className="size-5 text-muted shrink-0 mt-0.5" aria-hidden />
           </div>
           {coach.specialties.length > 0 && <TagList label={t('coaching.directory.specialties')} items={coach.specialties.slice(0, 4).map(specialtyLabel)} />}
-          <dl className="text-xs text-muted flex flex-col gap-1">
+          <dl className="type-support flex flex-col gap-1">
             {where && (
               <div className="flex items-start gap-1.5">
                 <dt className="sr-only">{t('coaching.directory.service_area')}</dt>
@@ -56,11 +56,11 @@ export function CoachCardView({ coach }: { coach: CoachCard }) {
               </div>
             )}
           </dl>
-          <p className={coach.acceptingClients ? 'text-xs font-medium text-accent' : 'text-xs font-medium text-warn'}>
+          <p className={coach.acceptingClients ? 'text-[0.875rem] leading-5 font-medium text-accent' : 'text-[0.875rem] leading-5 font-medium text-warn'}>
             {coach.acceptingClients ? t('coaching.apply.accepting_new_clients') : t('coaching.directory.not_taking_new_clients_right_now')}
           </p>
         </div>
       </Link>
-    </Card>
+    </li>
   );
 }

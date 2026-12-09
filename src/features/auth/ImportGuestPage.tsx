@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronLeft, Upload } from 'lucide-react';
-import { Button, Card, EmptyState, IconButton, Notice, Page, Spinner, Toggle } from '@/components/ui';
+import { Button, EmptyState, IconButton, Notice, Page, Spinner, Toggle } from '@/components/ui';
 import { useApp } from '@/state/app';
 import { useToast } from '@/components/toast';
 import { clearGuestData, dismissGuestImport, importGuestData, previewGuestImport, type ImportRow } from './guestImport';
@@ -53,7 +53,7 @@ export default function ImportGuestPage() {
       {rows.length === 0 ? (
         <EmptyState title={t('auth.nothing_to_import')} />
       ) : (
-        <Card className="divide-y divide-line">
+        <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
           {rows.map((r) => (
             <div key={r.entity} className="px-4">
               <Toggle
@@ -70,11 +70,11 @@ export default function ImportGuestPage() {
               />
             </div>
           ))}
-        </Card>
+        </section>
       )}
-      <Card className="px-4 mt-4">
+      <section className="border-t-2 border-line-input pt-4 mt-4" data-flat="section">
         <Toggle label={t('auth.remove_guest_copy_after_importing')} description={t('auth.keeps_this_device_tidy_imported_records')} checked={clearAfter} onChange={setClearAfter} />
-      </Card>
+      </section>
       <div className="flex flex-col gap-2 mt-6">
         <Button
           variant="primary"
