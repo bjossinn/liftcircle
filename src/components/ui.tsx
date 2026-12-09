@@ -561,6 +561,13 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
 
 export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger, onConfirm, onCancel, busy, children }: { open: boolean; title: string; body?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void; busy?: boolean; children?: ReactNode }) {
   const { t } = useT();
+  // A destructive confirmation opens on the safe choice: Enter or Space on arrival keeps things as they are.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open || !danger) return;
+    const id = requestAnimationFrame(() => cancelRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open, danger]);
   return (
     <Sheet
       open={open}
@@ -568,7 +575,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
       title={title}
       footer={
         <>
-          <Button variant="ghost" onClick={onCancel}>
+          <Button ref={cancelRef} variant="ghost" onClick={onCancel} data-safe-default={danger || undefined}>
             {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>

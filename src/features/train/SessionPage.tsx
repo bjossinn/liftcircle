@@ -7,7 +7,7 @@ import {
   SkipForward, StickyNote, Trash2, Timer, Undo2, RotateCcw, Wrench,
 } from 'lucide-react';
 import { useApp, useDb } from '@/state/app';
-import { saveRecord, deleteRecord, alive } from '@/db/repo';
+import { saveRecord, alive } from '@/db/repo';
 import { trackSetLogged, trackWorkoutCompleted } from '@/analytics/analytics';
 import { useToast } from '@/components/toast';
 import { ACTION_LINK, Badge, Button, ConfirmDialog, EmptyState, IconButton, Input, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
@@ -24,6 +24,7 @@ import { usesLoad, validateLoggedSet, type SetField } from '@/domain/setValidati
 import { adaptPrescription, fitsConstraints, hasConstraints, substitutionCandidates } from '@/domain/substitution';
 import { DraftNumberField, type CommitResult } from './DraftNumberField';
 import { DraftRegistry, DraftRegistryContext, clearSessionDrafts, draftKey, formatNumber } from './setDraft';
+import { discardWorkout } from './discard';
 import { useSubstitutionConstraints } from './hooks';
 import { suggestionFor } from '@/domain/program/session';
 import { beep, holdWakeLock, primeAudio, vibrate } from './feedback';
@@ -199,6 +200,7 @@ export default function SessionPage() {
   /** The post-finish steps (auto-share, navigation) ran: never run them twice. */
   const finishedOnce = useRef(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -407,19 +409,36 @@ export default function SessionPage() {
     <div className="min-h-dvh pb-[calc(var(--chrome-bottom)+1.5rem)]">
       {/* Header: minimise · name and time · ⋮ (pause/resume, rename and cheers are in the options sheet; Finish is in the dock). */}
       <header className="sticky top-0 z-30 bg-bg border-b border-line pt-safe">
-        <div className="mx-auto max-w-2xl flex items-center gap-1 px-2 min-h-14">
+        {/* At large text (a header narrower than 20rem of text) the title takes its own second row, so minimise, Discard
+            and ⋮ keep a full-width first row and nothing scrolls sideways. */}
+        <div className="@container mx-auto max-w-2xl">
+        <div className="flex flex-wrap items-center gap-1 px-2 min-h-14 @max-[20rem]:pb-2">
           <IconButton label={t('workout.minimise')} onClick={() => (registry.flushAll(), nav('/train'))}>
             <ChevronDown className="size-6" />
           </IconButton>
-          <div className="flex-1 min-w-0 px-1" data-testid="workout-title">
+          <div className="flex-1 min-w-0 px-1 @max-[20rem]:order-last @max-[20rem]:basis-full" data-testid="workout-title">
             <div className="text-[1rem] leading-6 font-semibold truncate">{workoutDisplayName(session)}</div>
             <div className="text-[0.75rem] leading-4 text-muted tabular">
               {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
             </div>
           </div>
+          {/* Discard is always in reach (product owner, PR 4): a labelled danger button in the sticky header, never only in a
+              menu or at the bottom of a long list. 48 px tall, 2 px danger outline, no fill (the dock's Finish stays the one
+              ember action). The confirmation defaults to Keep training. */}
+          <button
+            type="button"
+            aria-label={t('workout.discardWorkout')}
+            onClick={() => setDiscardOpen(true)}
+            className="pressable shrink-0 inline-flex items-center gap-1.5 min-h-12 min-w-12 px-3 rounded-sm border-2 border-danger @max-[20rem]:ml-auto text-danger font-semibold text-[0.875rem] leading-5 hover:bg-surface-2"
+            data-testid="discard-workout"
+          >
+            <Trash2 className="size-4 shrink-0" aria-hidden />
+            <span aria-hidden>{t('workout.discard')}</span>
+          </button>
           <IconButton label={t('workout.options')} onClick={() => setOptionsOpen(true)}>
             <MoreVertical className="size-5" />
           </IconButton>
+        </div>
         </div>
       </header>
       <ShellBannerSlot />
@@ -498,11 +517,6 @@ export default function SessionPage() {
             </Button>
           </div>
         )}
-        <div className="flex justify-center pt-4">
-          <Button variant="ghost" className="text-danger" icon={<Trash2 className="size-4" />} onClick={() => setDiscardOpen(true)}>
-            {t('workout.discardWorkout')}
-          </Button>
-        </div>
       </div>
 
       <WorkoutDock hidden={editing} session={session} settings={settings} update={update} now={now} onFinish={onFinishTap} />
@@ -618,15 +632,27 @@ export default function SessionPage() {
         open={discardOpen}
         danger
         title={t('workout.discardConfirm')}
-        body={done > 0 ? tp('workout.discardCompleted', done) : t('workout.nothingLogged')}
-        confirmLabel={t('workout.discard')}
+        body={done > 0 ? tp('workout.discardCompleted', done) : t('workout.discardNothingLogged')}
+        cancelLabel={t('workout.keepTraining')}
+        confirmLabel={t('workout.discardWorkout')}
+        busy={discarding}
         onCancel={() => setDiscardOpen(false)}
         onConfirm={async () => {
-          await deleteRecord('sessions', session.id, db);
-          clearSessionDrafts(session.id);
-          cancelRestPush(auth.status === 'signed_in' ? auth.userId : null, session.id);
+          if (discarding) return;
+          setDiscarding(true);
+          try {
+            // Let every queued edit land first (typed values, a set being completed), so none is written after the delete.
+            registry.flushAll();
+            await update(() => null);
+            await discardWorkout(db, session.id, auth.status === 'signed_in' ? auth.userId ?? null : null);
+          } catch {
+            setDiscarding(false);
+            toast.show(t('workout.discardFailed'), { tone: 'error' });
+            return;
+          }
           setDiscardOpen(false);
-          nav('/train', { replace: true });
+          nav('/', { replace: true });
+          toast.show(t('workout.discarded'));
         }}
       />
       <TextSheet open={renameOpen} title={t('workout.name')} value={session.name} onClose={() => setRenameOpen(false)} onSave={(v) => void update((s) => (v.trim() && v.trim() !== s.name ? { ...s, name: v.trim(), nameEdited: true } : s))} />
