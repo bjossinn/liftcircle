@@ -89,17 +89,26 @@ test('discard works offline, and a new workout starts cleanly afterwards', async
   await expect(page.locator('header.sticky').getByRole('button', { name: 'Discard workout' })).toBeVisible();
 });
 
-test('Icelandic at 360×640 and 200 % text: the header keeps Henda in reach beside the title and options, no side scroll', async ({ page }) => {
+test('Icelandic at 360×640: Henda is labelled at 100 %; at 200 % the pinned row is one line (icon-only Henda, 48 px, still named) and the title moves below it; no side scroll', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
   await toIcelandic(page);
   await page.goto('/train');
   await page.getByRole('button', { name: 'Æfing frá grunni' }).click();
   await page.waitForURL(/\/train\/session\//);
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   const discard = page.locator('header.sticky').getByRole('button', { name: 'Henda æfingu' });
+  await expect(discard).toHaveText('Henda'); // 100 %: the visible word
+  await expect(page.getByTestId('workout-title')).toBeVisible();
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   await expect(discard).toBeInViewport();
-  await expect(discard).toHaveText('Henda');
+  // 200 %: icon-only so the pinned row stays one line; same accessible name, danger outline and 48 px (96 px here) target.
+  await expect(discard.locator('span')).toBeHidden();
+  const box = (await discard.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(96);
+  const header = (await page.locator('header.sticky').boundingBox())!;
+  expect(header.height, 'one pinned row').toBeLessThanOrEqual(130);
+  await expect(page.getByTestId('workout-title')).toBeHidden();
+  await expect(page.getByTestId('workout-title-narrow')).toBeVisible();
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
   expect(await hitFailures(page, 'header button')).toEqual([]);
   await discard.click();

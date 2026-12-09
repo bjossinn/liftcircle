@@ -403,6 +403,15 @@ export default function SessionPage() {
   const upNextEx = upNextIdx >= 0 ? get(session.exercises[upNextIdx].exerciseId) : undefined;
   const upNextName = upNextIdx < 0 ? undefined : upNextEx ? exerciseDisplayName(upNextEx) : t('workout.exerciseFallback');
 
+  const workoutTitle = (wrap = false) => (
+    <>
+      <div className={clsx('text-[1rem] leading-6 font-semibold', wrap ? 'break-words hyphens-auto' : 'truncate')}>{workoutDisplayName(session)}</div>
+      <div className="text-[0.75rem] leading-4 text-muted tabular">
+        {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
+      </div>
+    </>
+  );
+
   return (
     <DraftRegistryContext.Provider value={registry}>
     {/* Bottom padding clears the workout dock (Finish + rest timer), which measures itself (src/lib/chrome.ts). */}
@@ -412,16 +421,17 @@ export default function SessionPage() {
         {/* At large text (a header narrower than 20rem of text) the title takes its own second row, so minimise, Discard
             and ⋮ keep a full-width first row and nothing scrolls sideways. */}
         <div className="@container mx-auto max-w-2xl">
-        <div className="flex flex-wrap items-center gap-1 px-2 min-h-14 @max-[20rem]:pb-2">
+        <div className="flex items-center gap-1 px-2 min-h-14">
           <IconButton label={t('workout.minimise')} onClick={() => (registry.flushAll(), nav('/train'))}>
             <ChevronDown className="size-6" />
           </IconButton>
-          <div className="flex-1 min-w-0 px-1 @max-[20rem]:order-last @max-[20rem]:basis-full" data-testid="workout-title">
-            <div className="text-[1rem] leading-6 font-semibold truncate">{workoutDisplayName(session)}</div>
-            <div className="text-[0.75rem] leading-4 text-muted tabular">
-              {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
-            </div>
+          {/* Wide enough: the title sits in the sticky row. Narrow or large text (the query is in rem, so 200 % text counts as
+              narrow): it moves below the header and scrolls with the sets, so the pinned row stays one line and the
+              logger keeps its room between header and dock (Workshop PR 4). */}
+          <div className="flex-1 min-w-0 px-1 @max-[20rem]:hidden" data-testid="workout-title">
+            {workoutTitle()}
           </div>
+          <div className="hidden @max-[20rem]:block flex-1" aria-hidden />
           {/* Discard is always in reach (product owner, PR 4): a labelled danger button in the sticky header, never only in a
               menu or at the bottom of a long list. 48 px tall, 2 px danger outline, no fill (the dock's Finish stays the one
               ember action). The confirmation defaults to Keep training. */}
@@ -429,11 +439,12 @@ export default function SessionPage() {
             type="button"
             aria-label={t('workout.discardWorkout')}
             onClick={() => setDiscardOpen(true)}
-            className="pressable shrink-0 inline-flex items-center gap-1.5 min-h-12 min-w-12 px-3 rounded-sm border-2 border-danger @max-[20rem]:ml-auto text-danger font-semibold text-[0.875rem] leading-5 hover:bg-surface-2"
+            className="pressable shrink-0 inline-flex items-center justify-center gap-1.5 min-h-12 min-w-12 px-3 @max-[20rem]:px-0 rounded-sm border-2 border-danger text-danger font-semibold text-[0.875rem] leading-5 hover:bg-surface-2"
             data-testid="discard-workout"
           >
-            <Trash2 className="size-4 shrink-0" aria-hidden />
-            <span aria-hidden>{t('workout.discard')}</span>
+            <Trash2 className="size-4 @max-[20rem]:size-5 shrink-0" aria-hidden />
+            {/* Narrow or large text: icon only (still 48 px, danger outline, named "Discard workout") so the pinned row fits. */}
+            <span aria-hidden className="@max-[20rem]:hidden">{t('workout.discard')}</span>
           </button>
           <IconButton label={t('workout.options')} onClick={() => setOptionsOpen(true)}>
             <MoreVertical className="size-5" />
@@ -441,6 +452,11 @@ export default function SessionPage() {
         </div>
         </div>
       </header>
+      <div className="@container mx-auto max-w-2xl">
+        <div className="hidden @max-[20rem]:block px-4 pt-2 min-w-0" data-testid="workout-title-narrow">
+          {workoutTitle(true)}
+        </div>
+      </div>
       <ShellBannerSlot />
 
       <div ref={listRef} className="mx-auto max-w-2xl px-4 pt-3 space-y-4">
