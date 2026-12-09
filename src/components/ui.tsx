@@ -488,7 +488,9 @@ const SHEET_CLOSE_MS = 200;
  * Bottom sheet on phones / centered dialog on larger screens, built on <dialog>
  * for native focus trapping, Escape handling and focus return on close.
  */
-export function Sheet({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/** `dismissible={false}` locks the sheet while an irreversible action runs: Escape, a backdrop tap and the close button do
+ *  nothing (the close button is disabled), so the person can't leave the action half-done behind a closed sheet. */
+export function Sheet({ open, onClose, title, children, footer, wide, dismissible = true }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; dismissible?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const kb = useKeyboardInset(open);
@@ -517,10 +519,10 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
       onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (dismissible && e.target === ref.current) onClose();
       }}
       style={inset ? { marginBottom: inset, maxHeight: maxH } : undefined}
       className={clsx(
@@ -538,7 +540,7 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
             <h2 id={titleId} className="type-sheet flex-1 basis-[12rem] min-w-0 break-words">
               {title}
             </h2>
-            <IconButton label={tr('common.close')} onClick={onClose} className="shrink-0 ml-auto">
+            <IconButton label={tr('common.close')} onClick={onClose} disabled={!dismissible} className="shrink-0 ml-auto">
               <X className="size-5" />
             </IconButton>
           </div>
@@ -568,14 +570,20 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
     const id = requestAnimationFrame(() => cancelRef.current?.focus());
     return () => cancelAnimationFrame(id);
   }, [open, danger]);
+  // While the confirmed action runs (busy), nothing can dismiss the dialog: Cancel, the close button, Escape and the
+  // backdrop are inert until it settles, so a cancel can't leave the action running behind a closed dialog.
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
   return (
     <Sheet
       open={open}
-      onClose={onCancel}
+      onClose={cancel}
+      dismissible={!busy}
       title={title}
       footer={
         <>
-          <Button ref={cancelRef} variant="ghost" onClick={onCancel} data-safe-default={danger || undefined}>
+          <Button ref={cancelRef} variant="ghost" onClick={cancel} disabled={busy} data-safe-default={danger || undefined}>
             {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>

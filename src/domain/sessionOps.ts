@@ -70,8 +70,20 @@ export function skipRest(s: S): S {
 }
 
 /* --------------------------------------------------------------------- sets */
-export function updateSet(s: S, exId: string, setId: string, patch: Partial<LoggedSet>): S {
-  return mapSet(s, exId, setId, (st) => ({ ...st, ...patch }));
+/**
+ * Patch a set. `confirmed` names the fields the person just typed or committed: they stop being suggestions. The flags
+ * are cleared from the set as it is stored now (this runs inside the serialized editor), never from a rendered copy,
+ * so two quick commits on different fields can't bring a cleared flag back.
+ */
+export function updateSet(s: S, exId: string, setId: string, patch: Partial<LoggedSet>, confirmed?: readonly SuggestedField[]): S {
+  return mapSet(s, exId, setId, (st) => withoutSuggested({ ...st, ...patch }, confirmed));
+}
+
+/** Drop `fields` from a set's suggestion flags (undefined when none are left). */
+export function withoutSuggested(st: LoggedSet, fields?: readonly SuggestedField[]): LoggedSet {
+  if (!fields?.length || !st.suggested) return st;
+  const rest = st.suggested.filter((f) => !fields.includes(f));
+  return { ...st, suggested: rest.length ? rest : undefined };
 }
 
 /** Values worth carrying into another set: positive measures only (never 0/negative/non-finite reps etc.). */
@@ -165,14 +177,15 @@ export function removeSet(s: S, exId: string, setId: string): S {
   return mapEx(s, exId, (e) => ({ ...e, sets: e.sets.filter((x) => x.id !== setId) }));
 }
 
-/** Adjust the load of every not-yet-completed working set of an exercise. */
+/** Adjust the load of every not-yet-completed working set of an exercise (and confirm it: no longer a suggestion). */
 export function adjustPendingLoad(s: S, exId: string, deltaKg: number, entered?: (kg: number) => LoggedSet['entered']): S {
   return mapEx(s, exId, (e) => ({
     ...e,
     sets: e.sets.map((st) => {
       if (st.completed || st.type === 'warmup') return st;
       const kg = Math.max(0, (st.weightKg ?? 0) + deltaKg);
-      return { ...st, weightKg: kg, entered: entered?.(kg) };
+      // The person chose the new load with ±: it is no longer a suggestion.
+      return withoutSuggested({ ...st, weightKg: kg, entered: entered?.(kg) }, ['weight']);
     }),
   }));
 }

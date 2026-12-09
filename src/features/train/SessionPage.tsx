@@ -652,7 +652,9 @@ export default function SessionPage() {
         cancelLabel={t('workout.keepTraining')}
         confirmLabel={t('workout.discardWorkout')}
         busy={discarding}
-        onCancel={() => setDiscardOpen(false)}
+        onCancel={() => {
+          if (!discarding) setDiscardOpen(false); // once discarding has started it runs to the end (see ConfirmDialog busy)
+        }}
         onConfirm={async () => {
           if (discarding) return;
           setDiscarding(true);
@@ -741,13 +743,13 @@ function ExerciseBlock(props: {
   const timedRx = !!rx?.durationSec && (ex?.tracking === 'duration' || ex?.tracking === 'distance_time');
 
   /** Change a set. Completed sets are re-validated so a correction can't turn them into invalid work. */
-  const changeSet = (set: LoggedSet, patch: Partial<LoggedSet>): CommitResult => {
+  const changeSet = (set: LoggedSet, patch: Partial<LoggedSet>, confirmed?: SuggestedField[]): CommitResult => {
     if (set.completed) {
       const v = validateLoggedSet({ ...set, ...patch }, ex, { mode: 'log', asCompleted: true });
       if (!v.ok) return v.errors[0];
     }
     if (rowErrors[set.id]) setRowErrors(({ [set.id]: _drop, ...rest }) => (void _drop, rest));
-    return update((s) => ops.updateSet(s, se.id, set.id, patch));
+    return update((s) => ops.updateSet(s, se.id, set.id, patch, confirmed));
   };
 
   return (
@@ -879,7 +881,7 @@ function ExerciseBlock(props: {
               errors={rowErrors[set.id]}
               repHint={rx && !timedRx ? (rx.repMin === rx.repMax ? String(rx.repMin) : `${rx.repMin}–${rx.repMax}`) : undefined}
               durationHint={timedRx ? String(rx!.durationSec) : undefined}
-              onChange={(patch) => changeSet(set, patch)}
+              onChange={(patch, confirmed) => changeSet(set, patch, confirmed)}
               onComplete={() => props.onComplete(set, (e) => setRowErrors((m) => (e ? { ...m, [set.id]: e } : (({ [set.id]: _d, ...rest }) => (void _d, rest))(m))))}
               onMenu={() => setSetMenuFor(set)}
             />
@@ -1151,7 +1153,8 @@ export function SetRow(props: {
   durationHint?: string;
   isNext?: boolean;
   errors?: FieldErrors;
-  onChange: (patch: Partial<LoggedSet>) => CommitResult;
+  /** `confirmed`: fields the person just typed or committed; the editor clears their suggestion flags from the stored set. */
+  onChange: (patch: Partial<LoggedSet>, confirmed?: SuggestedField[]) => CommitResult;
   onComplete: () => void;
   onMenu: () => void;
 }) {
@@ -1166,10 +1169,9 @@ export function SetRow(props: {
   const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-ink');
   const sug = (f: SuggestedField) => !set.completed && !!set.suggested?.includes(f);
   /** Commit a field the person typed: its value is theirs now, so it is no longer a suggestion. */
-  const commit = (f: SuggestedField, patch: Partial<LoggedSet>) => {
-    const rest = set.suggested?.filter((x) => x !== f);
-    return props.onChange({ ...patch, ...(set.suggested ? { suggested: rest?.length ? rest : undefined } : {}) });
-  };
+  // The flag is cleared inside the serialized write from the latest stored set (ops.updateSet), not derived here from
+  // the rendered set: two quick commits before a slow first write would otherwise restore a flag the first one cleared.
+  const commit = (f: SuggestedField, patch: Partial<LoggedSet>) => props.onChange(patch, [f]);
   // The current set: a 2 px accent-ink rail on the row, aria-current and a spoken "Current set"; its ✓ is the one
   // local ember action. No wash.
   const next = !set.completed && !!props.isNext;
