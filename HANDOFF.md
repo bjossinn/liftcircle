@@ -3,6 +3,24 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 9 Dec 2026: Workshop PR 4 — Onboarding, settings and complete-app consistency — v1.0.20
+
+Final Workshop pass (docs/specs/workshop.md "PR 4"; notes at the end of the spec). Presentation only: the six-question
+onboarding, the five settings groups, drafts, save errors, backups, privacy, guest state and integrations are unchanged;
+no migration.
+- Onboarding: flat choices (ink edge + soft fill + rail + check), opaque header/footer, ruled plan summary and week strip
+  (lettered sessions show their letter in the day cell, full name for screen readers).
+- Settings/Push/Data/Install: `RowGroup` row bands; theme options flat with a check; auto-fit grids.
+- Social, auth, activity, programme and human-coaching screens: open sections, row bands and ruled lists; neutral
+  avatars/icon wells; toasts and banners are opaque bands with a semantic edge and 48 px dismiss.
+- Removed the obsolete visual aliases (`surface-3`, `accent-2`, `celebrate`, `streak`, `*-soft` status fills, shadow/tint
+  roles and classes, `--radius-md…3xl`) and Card's `tint`; a source-scan unit test guards against their return.
+- Audit (`tests/e2e/workshop-settings.spec.ts`): 175–200 % on 360×640, EN/IS, light/dark, 48 px pointer hits, keyboard,
+  reduced motion. Fixed 200 % overflows in the onboarding header, `Segmented` and `ChipGroup`.
+- PR 3's P3: nutrition/library sheet helpers use `dialog[open]` and assert a nonzero match; the shared helpers no
+  longer pass vacuously.
+- Screenshots: docs/screenshots/workshop-4 (EN/IS × light/dark).
+
 ## 8 Dec 2026: Workshop PR 3 — Library, history, progress and nutrition — v1.0.19
 
 **Review round 1 (still 1.0.19):** the exercise picker's search/filter panel is pinned only on tall viewports (at

@@ -185,11 +185,23 @@ export function WeekStrip({ version, weekStart = 1, highlight }: { version: Pick
           >
             <span className="text-[0.75rem] leading-4 font-semibold text-muted">{weekdayShort(d)}</span>
             {names.length ? (
-              names.map((t, i) => (
-                <span key={i} className="text-[0.75rem] leading-4 text-ink line-clamp-3 break-words hyphens-auto max-w-full">
-                  {displaySessionName(t)}
-                </span>
-              ))
+              names.map((t, i) => {
+                const name = displaySessionName(t);
+                // A seventh of a phone is too narrow for a 12 px "Allur líkaminn A" without breaking inside a word, so a name
+                // that ends in a session letter shows that letter here (the sessions below carry the full name); screen
+                // readers still get the whole name.
+                const letter = /\s([A-Z])$/.exec(name)?.[1];
+                return letter ? (
+                  <span key={i} className="text-[1rem] leading-6 font-semibold text-ink" data-session-letter>
+                    <span aria-hidden>{letter}</span>
+                    <span className="sr-only">{name}</span>
+                  </span>
+                ) : (
+                  <span key={i} className="text-[0.75rem] leading-4 text-ink line-clamp-3 break-words hyphens-auto max-w-full">
+                    {name}
+                  </span>
+                );
+              })
             ) : (
               <span className="text-[0.75rem] leading-4 text-muted break-words hyphens-auto max-w-full">{tr('program.restDay')}</span>
             )}

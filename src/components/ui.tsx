@@ -396,8 +396,8 @@ export function Segmented<T extends string | number>({ value, onChange, options,
             // Workshop PR 4: at 175–200 % text the labels wrap inside their segment instead of pushing the row off screen.
             !scroll && 'min-w-0 break-words hyphens-auto',
             scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-12 min-w-fit [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
-            // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
-            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
+            // Selected: the selected surface plus a 2 px ink boundary and a heavier label (never colour alone; Workshop PR 4).
+            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-text)]' : 'text-muted hover:text-ink',
           )}
         >
           {o.label}

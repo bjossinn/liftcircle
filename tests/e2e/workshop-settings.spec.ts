@@ -90,6 +90,10 @@ test('onboarding: flat choices (ink edge, fill, rail and check), every question 
     await expect(page.getByTestId('onboarding-plan-summary')).toBeVisible();
     await sweep(page, at('plan'), ONB_CHROME);
     await expect(page.getByTestId('week-strip')).toBeVisible();
+    // Lettered sessions ("Full body A") show their letter in the narrow day cell; the full name stays for screen readers.
+    const letters = page.getByTestId('week-strip').locator('[data-session-letter]');
+    expect(await letters.count(), at('week strip letters')).toBeGreaterThan(0);
+    await expect(letters.first().locator('.sr-only')).toHaveText(/\s[A-Z]$/);
     await ctx.close();
   }
 });
