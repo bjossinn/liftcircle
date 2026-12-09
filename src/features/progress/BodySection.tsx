@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Pencil, Plus } from 'lucide-react';
-import { Button, Card, IconButton, Select } from '@/components/ui';
+import { Button, IconButton, Select } from '@/components/ui';
 import { rollingAverage } from '@/domain/stats';
 import type { Measurement, MeasurementKind } from '@/domain/types';
 import { formatDate } from '@/lib/dates';
@@ -52,14 +52,15 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
   const stat = lastV != null ? { value: `${num(lastV)} ${u.unit}`, change: chartData.length > 1 && firstV != null ? signed(lastV - firstV, (v) => `${num(v)} ${u.unit}`) : null } : undefined;
 
   return (
-    <Card className="p-4 flex flex-col gap-3">
-      <div className="flex gap-2 items-end">
-        <Select label={t('progress.measurement')} value={kind} onChange={(e) => setRequested(e.target.value as MeasurementKind)} className="flex-1">
+    <div className="flex flex-col gap-6" data-progress-body>
+      {/* Wraps at large text: the field keeps a 12rem basis, so Add moves under it instead of pushing off-screen. */}
+      <div className="flex flex-wrap gap-2 items-end" data-testid="body-controls">
+        <Select label={t('progress.measurement')} value={kind} onChange={(e) => setRequested(e.target.value as MeasurementKind)} fieldClassName="flex-1 basis-[12rem]">
           {MEASUREMENT_KINDS.filter((k) => available.includes(k.value)).map((k) => (
             <option key={k.value} value={k.value}>{t(k.label)}</option>
           ))}
         </Select>
-        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+        <Button variant="primary" className="shrink-0" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
           {t('progress.add')}
         </Button>
       </div>
@@ -101,10 +102,10 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
       )}
       <ul className="-mx-4 divide-y divide-line border-t border-line max-h-80 overflow-y-auto">
         {all.slice(0, 50).map((m) => (
-          <li key={m.id} className="flex items-center gap-2 px-4 min-h-12">
+          <li key={m.id} className="flex items-center gap-2 px-4 py-2 min-h-16">
             <span className="flex-1 min-w-0">
-              <span className="text-[15px] tabular">{fmt(m)}</span>
-              <span className="block text-xs text-muted truncate">{formatDate(m.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{m.note ? ` · ${m.note}` : ''}</span>
+              <span className="text-[1rem] leading-6 tabular">{fmt(m)}</span>
+              <span className="block text-[0.875rem] leading-5 text-muted break-words">{formatDate(m.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{m.note ? ` · ${m.note}` : ''}</span>
             </span>
             <IconButton label={t('progress.editMeasurementDated', { measurement: lower(kindLabel(kind)), date: formatDate(m.date) })} onClick={() => setEditing(m)}>
               <Pencil className="size-4" />
@@ -114,6 +115,6 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
       </ul>
 
       <MeasurementEditor target={editing} kind={kind} measurements={d.measurements} settings={d.settings} today={today} onClose={() => setEditing(null)} />
-    </Card>
+    </div>
   );
 }

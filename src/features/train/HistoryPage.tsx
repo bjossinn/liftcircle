@@ -6,7 +6,7 @@ import { IconTile } from '@/components/Icon';
 import { SessionMarkTile } from '@/features/program/parts';
 import { workoutHistoryRow, type WorkoutHistoryRow } from './historyItems';
 import { useApp } from '@/state/app';
-import { Card, EmptyState, IconButton, Input, ListRow, Page, Segmented, Spinner, Button } from '@/components/ui';
+import { EmptyState, IconButton, Input, ListRow, Page, Segmented, Spinner, Button } from '@/components/ui';
 import { useAllActivities, useAllPrograms, useAllSessions } from './hooks';
 import { useExercises } from '@/data/catalog';
 import { addDays, formatDate, formatMinutes, startOfWeek, todayISO, weekdayShort } from '@/lib/dates';
@@ -108,19 +108,20 @@ export default function HistoryPage() {
         </IconButton>
       }
     >
-      <Card className="p-3">
-        <div className="flex items-center justify-between">
+      {/* Month calendar: an open, edge-to-edge band (cells are 1/7 of the width, so each stays a 48 px target at 360 px). */}
+      <section className="-mx-4 border-y border-line py-2" data-testid="history-calendar">
+        <div className="flex items-center justify-between px-2">
           <IconButton label={t('train.previousMonth')} onClick={() => shiftMonth(-1)}>
             <ChevronLeft className="size-5" />
           </IconButton>
-          <h2 className="font-semibold">{formatDate(first, { month: 'long', year: 'numeric' })}</h2>
+          <h2 className="type-section text-center min-w-0 break-words">{formatDate(first, { month: 'long', year: 'numeric' })}</h2>
           <IconButton label={t('train.nextMonth')} onClick={() => shiftMonth(1)} disabled={month >= today.slice(0, 7)}>
             <ChevronRight className="size-5" />
           </IconButton>
         </div>
-        <div className="grid grid-cols-7 gap-1 mt-1 text-center" role="grid" aria-label={t('train.calendar')}>
+        <div className="grid grid-cols-7 mt-1 text-center" role="grid" aria-label={t('train.calendar')}>
           {weekdays.map((w) => (
-            <div key={w} className="text-[11px] text-muted py-1" role="columnheader">
+            <div key={w} className="text-xs leading-4 text-muted py-1" role="columnheader">
               {w.slice(0, 2)}
             </div>
           ))}
@@ -137,36 +138,39 @@ export default function HistoryPage() {
                 aria-selected={day === d}
                 onClick={() => setDay(day === d ? null : d)}
                 className={clsx(
-                  'min-h-11 rounded-lg flex flex-col items-center justify-center text-sm tabular',
-                  !inMonth && 'opacity-35',
-                  day === d ? 'bg-ember text-accent-ink' : d === today ? 'ring-1 ring-accent' : 'hover:bg-surface-2',
+                  // Selected: raised surface, 2 px ink box and semibold (not colour alone); today: a 2 px control border.
+                  'min-h-12 min-w-0 rounded-sm border-2 flex flex-col items-center justify-center text-sm tabular',
+                  !inMonth && 'text-faint',
+                  day === d ? 'bg-surface-2 border-ink font-semibold' : d === today ? 'border-line-input' : 'border-transparent hover:bg-surface-2',
                 )}
               >
                 {Number(d.slice(8))}
+                {/* Marks differ in shape as well as colour: a workout is a dot, an activity a small square. */}
                 <span className="flex gap-0.5 h-1.5 mt-0.5">
-                  {hasW && <span className={clsx('size-1.5 rounded-full', day === d ? 'bg-accent-ink' : 'bg-ember')} />}
-                  {hasA && <span className={clsx('size-1.5 rounded-full', day === d ? 'bg-accent-ink' : 'bg-info')} />}
+                  {hasW && <span className="size-1.5 rounded-full bg-ember" data-mark="workout" />}
+                  {hasA && <span className="size-1.5 bg-ink" data-mark="activity" />}
                 </span>
               </button>
             );
           })}
         </div>
-        <div className="flex gap-4 justify-center text-[11px] text-muted mt-2">
-          <span className="flex items-center gap-1">
-            <span className="size-1.5 rounded-full bg-ember" /> {t('train.historyWorkout')}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center text-xs leading-4 text-muted mt-2 px-4">
+          <span className="flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-ember" aria-hidden /> {t('train.historyWorkout')}
           </span>
-          <span className="flex items-center gap-1">
-            <span className="size-1.5 rounded-full bg-info" /> {t('train.historyActivity')}
+          <span className="flex items-center gap-1.5">
+            <span className="size-1.5 bg-ink" aria-hidden /> {t('train.historyActivity')}
           </span>
         </div>
-      </Card>
+      </section>
 
       <div className="mt-4 space-y-3">
         <div className="relative">
-          <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" aria-hidden />
-          <Input aria-label={t('train.searchHistory')} placeholder={t('train.searchHistoryPlaceholder')} className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Search className="size-5 absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <Input aria-label={t('train.searchHistory')} placeholder={t('train.searchHistoryPlaceholder')} className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Segmented
+          wrap
           label={t('train.filterHistory')}
           value={kind}
           onChange={setKind}
@@ -177,9 +181,9 @@ export default function HistoryPage() {
           ]}
         />
         {day && (
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
             <span>{t('train.showingDate', { date: formatDate(day) })}</span>
-            <Button size="sm" variant="ghost" onClick={() => setDay(null)}>
+            <Button variant="ghost" onClick={() => setDay(null)}>
               {t('train.showAll')}
             </Button>
           </div>
@@ -191,7 +195,7 @@ export default function HistoryPage() {
       ) : filtered.length === 0 ? (
         <EmptyState title={t('train.noMatches')} body={t('train.noMatchesHelp')} />
       ) : (
-        <Card className="divide-y divide-line overflow-hidden mt-3">
+        <div className="-mx-4 mt-4 border-y border-line divide-y divide-line" data-testid="history-list">
           {filtered.slice(0, 300).map((i) => (
             <ListRow
               key={`${i.kind}-${i.id}`}
@@ -204,11 +208,11 @@ export default function HistoryPage() {
               }
               title={i.title}
               subtitle={`${formatDate(i.date)} · ${i.subtitle}`}
-              right={<ChevronRight className="size-4" />}
+              right={<ChevronRight className="size-5" />}
               onClick={() => nav(i.href)}
             />
           ))}
-        </Card>
+        </div>
       )}
     </Page>
   );

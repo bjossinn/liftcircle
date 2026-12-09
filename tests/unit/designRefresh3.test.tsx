@@ -82,18 +82,21 @@ describe('logger: completed rows with RIR (PR 2 review P3)', () => {
 
 describe('exercise rows (library, picker, substitutions)', () => {
   const ex = bundledExercise('barbell-bench-press') as Exercise;
-  it('16 px names, readable 13 px metadata on up to two lines, and a gold (not accent) favourite star', () => {
+  // Workshop PR 3 replaced the 13 px two-line clamp with 14/20 metadata that wraps in full, and the gold star with ink.
+  it('16/24 names, 14/20 metadata that wraps in full (no clamp or truncation), and an ink (not accent) favourite star', () => {
     const c = mount(createElement('div', null, createElement(ExerciseRowContent, { ex, favorite: true })));
     const name = c.querySelector('[data-testid="exercise-row-name"]')!;
-    expect(name.className).toContain('text-[16px]');
-    expect(name.className).toContain('font-semibold');
+    expect(name.className).toMatch(/text-\[(1rem|16px)\]/);
+    expect(name.className).toContain('leading-6');
+    expect(name.className).not.toContain('truncate');
     const meta = c.querySelector('[data-testid="exercise-row-meta"]')!;
-    expect(meta.className).toContain('text-[13px]');
-    expect(meta.className).toContain('line-clamp-2');
+    expect(meta.className).toMatch(/text-\[(0\.875rem|14px)\]/);
+    expect(meta.className).toContain('leading-5');
+    expect(meta.className).not.toContain('line-clamp');
     expect(meta.className).not.toContain('truncate');
     expect(meta.textContent!.length).toBeGreaterThan(0);
     const star = c.querySelector('svg[aria-label]')!;
-    expect(star.getAttribute('class')).toContain('text-celebrate');
+    expect(star.getAttribute('class')).toContain('text-ink');
     expect(star.getAttribute('class')).not.toContain('text-accent');
   });
 });
@@ -134,11 +137,13 @@ describe('onboarding option cards', () => {
 });
 
 describe('quieter secondary rows', () => {
-  it('a list row subtitle is 13 px muted', () => {
+  it('a list row subtitle is 14/20 muted and wraps (Workshop PR 3)', () => {
     const c = mount(createElement(ListRow, { title: 'Your data', subtitle: 'Backups and export', onClick: () => undefined }));
     const sub = [...c.querySelectorAll('div')].find((d) => d.textContent === 'Backups and export')!;
-    expect(sub.className).toContain('text-[13px]');
+    expect(sub.className).toContain('text-[0.875rem] leading-5');
     expect(sub.className).toContain('text-muted');
+    expect(sub.className).toContain('break-words');
+    expect(sub.className).not.toContain('truncate');
   });
 });
 

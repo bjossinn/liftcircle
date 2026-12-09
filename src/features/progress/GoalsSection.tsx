@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Pencil, Plus, RotateCcw } from 'lucide-react';
-import { Badge, Button, Card, IconButton, ProgressBar } from '@/components/ui';
+import { Badge, Button, IconButton, ProgressBar } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { saveRecord, StorageWriteError } from '@/db/repo';
@@ -40,16 +40,17 @@ export function GoalsSection({ d, proteinTargetG }: { d: ProgressData; proteinTa
 
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
+        <ul className="divide-y divide-line border-y border-line" data-testid="progress-goals">
         {goals.map((g) => {
           const p = goalProgress(g, ctx, language);
           const shown = goalTitleText(g.title);
           return (
-            <Card key={g.id} as="article" className="p-4 flex flex-col gap-2">
+            <li key={g.id} className="py-4 flex flex-col gap-2">
               <div className="flex items-start gap-2">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold truncate">{shown}</h3>
-                  <p className="text-xs text-muted">
+                  <h3 className="text-[1rem] leading-6 font-semibold break-words">{shown}</h3>
+                  <p className="type-support text-muted">
                     {t(goalKindInfo(g.kind).label)}
                     {g.kind === 'exercise_load' && g.exerciseId ? ` · ${exerciseLabel(g.exerciseId, d.byId)}` : ''}
                     {g.deadline ? ` · ${t('progress.goalDeadline', { date: formatDate(g.deadline, { day: 'numeric', month: 'short', year: 'numeric' }) })}` : ''}
@@ -69,9 +70,10 @@ export function GoalsSection({ d, proteinTargetG }: { d: ProgressData; proteinTa
                   {p.reached ? t('progress.reachedMarkAchieved') : t('progress.markAchieved')}
                 </Button>
               )}
-            </Card>
+            </li>
           );
         })}
+        </ul>
         <Button variant="ghost" icon={<Plus className="size-4" />} onClick={() => setEdit('new')} className="self-start">{t('progress.addGoal')}</Button>
       </div>
       <GoalEditor edit={edit} sessions={d.sessions} exercises={d.exercises} byId={d.byId} unit={unit} today={d.today} onClose={() => setEdit(null)} />

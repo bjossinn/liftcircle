@@ -9,7 +9,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import {
-  Badge, Button, Card, ChipGroup, EmptyState, IconButton, Input, Notice, NumberInput, Page, Segmented, Select, Sheet, Spinner, Toggle, cx,
+  Badge, Button, ChipGroup, EmptyState, IconButton, Input, Notice, NumberInput, Page, Segmented, Select, Sheet, Spinner, Toggle, cx,
 } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
@@ -177,7 +177,7 @@ export default function FoodLogPage() {
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <label htmlFor="log-date" className="text-sm text-muted shrink-0">
             {t('progress.date')}
           </label>
@@ -187,14 +187,14 @@ export default function FoodLogPage() {
             value={date}
             max={today}
             onChange={(e) => e.target.value && set({ date: normalizeLogDate(e.target.value, today) })}
-            className="min-h-11 flex-1 rounded-xl bg-field border border-line-input px-3 text-[16px] text-ink focus:border-accent"
+            className="flex-1 min-w-0 basis-[10rem] min-h-12 rounded-sm bg-field border-2 border-line-input px-3 text-[1rem] text-ink placeholder:text-faint focus:border-ink"
           />
         </div>
-        <Segmented label={t('aiCard.recipe.meal')} value={meal} onChange={(m) => set({ meal: m })} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+        <Segmented wrap label={t('aiCard.recipe.meal')} value={meal} onChange={(m) => set({ meal: m })} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
         <Button variant="outline" size="sm" icon={<Copy className="size-4" />} onClick={copyYesterday} disabled={pending} className="self-start">
           {t('foodLog.copyPrevious')}
         </Button>
-        <div role="tablist" aria-label={t('foodLog.ways')} className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
+        <div role="tablist" aria-label={t('foodLog.ways')} className="flex flex-wrap gap-2">
           {TABS.map((x, i) => (
             <button
               key={x.id}
@@ -210,8 +210,8 @@ export default function FoodLogPage() {
               onClick={() => set({ tab: x.id })}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cx(
-                'shrink-0 min-h-11 px-3.5 rounded-full border text-sm transition-colors',
-                tab === x.id ? 'bg-accent-soft border-accent text-accent font-medium' : 'border-line text-ink hover:bg-surface-2',
+                'min-h-12 px-3.5 rounded-sm border-2 text-sm transition-colors break-words',
+                tab === x.id ? 'bg-surface-2 border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
               )}
             >
               {t(x.label)}
@@ -235,14 +235,14 @@ export default function FoodLogPage() {
 function QuickProtein({ onLog, pending, onOther }: { onLog: LogFn; pending: boolean; onOther: () => void }) {
   const { t } = useT();
   return (
-    <Card as="section" aria-labelledby="quick-protein-title" className="p-4 flex flex-col gap-3">
+    <section aria-labelledby="quick-protein-title" className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
       <div>
-        <h2 id="quick-protein-title" className="text-sm font-semibold">
+        <h2 id="quick-protein-title" className="type-section">
           {t('foodLog.quickProtein.title')}
         </h2>
-        <p className="text-xs text-muted mt-0.5">{t('foodLog.quickProtein.help')}</p>
+        <p className="type-support text-muted mt-0.5">{t('foodLog.quickProtein.help')}</p>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-2">
         {QUICK_PROTEIN_PRESETS.map((g) => (
           <Button
             key={g}
@@ -258,7 +258,7 @@ function QuickProtein({ onLog, pending, onOther }: { onLog: LogFn; pending: bool
       <Button variant="ghost" size="sm" className="self-start" onClick={onOther}>
         {t('foodLog.quickProtein.other')}
       </Button>
-    </Card>
+    </section>
   );
 }
 
@@ -283,17 +283,17 @@ function RecentTab({ onLog, today, pending, onOther }: { onLog: LogFn; today: st
       ) : !res.ok ? (
         <Notice tone="warn">{t('foodLog.loadError')}</Notice>
       ) : !res.value.length ? (
-        <Card>
+        <div className="-mx-4 border-y border-line" data-flat="list">
           <EmptyState title={t('foodLog.recent.empty')} body={t('foodLog.recent.emptyHelp')} />
-        </Card>
+        </div>
       ) : (
-        <Card>
+        <div className="-mx-4 border-y border-line" data-flat="list">
           <ul className="divide-y divide-line">
             {res.value.map((e) => (
               <li key={recentKey(e)} className="flex items-center gap-2 pl-4 pr-2 py-2 min-h-14">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-medium truncate">{entryDisplayName(e, language)}</div>
-                  <div className="text-xs text-muted truncate">
+                  <div className="text-[1rem] leading-6 font-medium break-words">{entryDisplayName(e, language)}</div>
+                  <div className="text-[0.875rem] leading-5 text-muted break-words">
                     {e.servings != null ? `${numberText(e.servings)}× · ` : e.grams != null ? `${numberText(e.grams)} g · ` : ''}
                     {macroLine(e)}
                   </div>
@@ -304,7 +304,7 @@ function RecentTab({ onLog, today, pending, onOther }: { onLog: LogFn; today: st
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -342,9 +342,9 @@ function QuickTab({ onLog, fullMode, pending, focusProtein, onFocused }: { onLog
     }
   }
   return (
-    <Card className="p-4 flex flex-col gap-3">
+    <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
       <Input label={t('foodLog.quick.description')} placeholder={t('foodLog.quick.placeholder')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={MACRO_LABEL.kcal} suffix="kcal" decimals={false} min={0} max={10000} value={m.kcal} onChange={(v) => setM((x) => ({ ...x, kcal: v }))} />
         <NumberInput id={QUICK_PROTEIN_INPUT_ID} label={MACRO_LABEL.protein} suffix="g" min={0} max={1000} value={m.protein} onChange={(v) => setM((x) => ({ ...x, protein: v }))} />
         {fullMode && (
@@ -359,11 +359,11 @@ function QuickTab({ onLog, fullMode, pending, focusProtein, onFocused }: { onLog
           {error}
         </p>
       )}
-      <p className="text-xs text-muted">{t('foodLog.unknownHelp')}</p>
+      <p className="type-support text-muted">{t('foodLog.unknownHelp')}</p>
       <Button variant="primary" onClick={submit} loading={pending} disabled={pending} icon={<Plus className="size-4" />}>
         {t('foodLog.add')}
       </Button>
-    </Card>
+    </div>
   );
 }
 
@@ -387,7 +387,7 @@ function RecipesTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
   return (
     <>
       <SearchBox value={q} onChange={setQ} label={t('foodLog.recipes.search')} />
-      <Card className="mt-3">
+      <div className="-mx-4 border-y border-line mt-3" data-flat="list">
         {list.length === 0 ? (
           <EmptyState title={t('foodLog.recipes.empty')} body={t('foodLog.recipes.emptyHelp')} />
         ) : (
@@ -406,8 +406,8 @@ function RecipesTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
                     }}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-medium truncate">{recipeDisplayName(r, language)}</div>
-                      <div className="text-xs text-muted">
+                      <div className="text-[1rem] leading-6 font-medium break-words">{recipeDisplayName(r, language)}</div>
+                      <div className="text-[0.875rem] leading-5 text-muted break-words">
                         {mealLabel(r.meal, language)} · {t('foodLog.recipes.perServing', { macros: macroLine({ kcal: n.kcal, protein: n.protein }, false) })}
                       </div>
                     </div>
@@ -420,7 +420,7 @@ function RecipesTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
             })}
           </ul>
         )}
-      </Card>
+      </div>
       <Sheet
         open={!!picked}
         onClose={() => setPicked(null)}
@@ -448,8 +448,8 @@ function RecipesTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
             <NumberInput label={t('foodLog.recipes.servingsEaten')} value={servings} min={0.25} max={10} suffix="×" onChange={(v) => v != null && setServings(v)} />
             <ChipGroup label={t('foodLog.recipes.portions')} single values={[servings]} onChange={(v) => setServings(v[0])} options={[0.5, 1, 1.5, 2].map((x) => ({ value: x, label: `${numberText(x)}×` }))} />
             <p className="text-sm">{macroLine(preview)}</p>
-            <p className="text-xs text-muted">{tp('foodLog.recipes.estimate', picked.servings)}</p>
-            <Link to={`/nutrition/recipes/${picked.id}`} className="text-sm text-accent font-medium min-h-11 inline-flex items-center self-start">
+            <p className="type-support text-muted">{tp('foodLog.recipes.estimate', picked.servings)}</p>
+            <Link to={`/nutrition/recipes/${picked.id}`} className="text-sm text-ink font-semibold underline underline-offset-4 decoration-line-input min-h-12 inline-flex items-center self-start">
               {t('foodLog.recipes.view')}
             </Link>
           </div>
@@ -484,7 +484,7 @@ function FoodsTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
   return (
     <>
       <SearchBox value={q} onChange={setQ} label={t('foodLog.foods.search')} />
-      <Card className="mt-3">
+      <div className="-mx-4 border-y border-line mt-3" data-flat="list">
         {list.length === 0 ? (
           <EmptyState title={t('foodLog.foods.empty')} body={t('foodLog.foods.emptyHelp')} />
         ) : (
@@ -500,8 +500,8 @@ function FoodsTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
                   }}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-medium truncate">{ingredientDisplayName(i, language)}</div>
-                    <div className="text-xs text-muted">{t('foodLog.foods.per100g', { macros: macroLine({ kcal: i.per100g.kcal, protein: i.per100g.protein }, false) })}</div>
+                    <div className="text-[1rem] leading-6 font-medium break-words">{ingredientDisplayName(i, language)}</div>
+                    <div className="text-[0.875rem] leading-5 text-muted break-words">{t('foodLog.foods.per100g', { macros: macroLine({ kcal: i.per100g.kcal, protein: i.per100g.protein }, false) })}</div>
                   </div>
                   {i.state !== 'as_sold' && <Badge>{t(`foodLog.foods.state.${i.state}`)}</Badge>}
                 </button>
@@ -509,7 +509,7 @@ function FoodsTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
             ))}
           </ul>
         )}
-      </Card>
+      </div>
       <Sheet
         open={!!picked}
         onClose={() => setPicked(null)}
@@ -538,7 +538,7 @@ function FoodsTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
             {unitChips.length > 0 && <ChipGroup label={t('foodLog.foods.measures')} single values={[grams ?? 0]} onChange={(v) => setGrams(v[0])} options={unitChips} />}
             {preview && <p className="text-sm">{macroLine(preview)}</p>}
             {state && <Notice>{t(`foodLog.foods.stateHelp.${state}`)}</Notice>}
-            <p className="text-xs text-muted">{t('foodLog.foods.source', { source: picked.source })}</p>
+            <p className="type-support text-muted">{t('foodLog.foods.source', { source: picked.source })}</p>
           </div>
         )}
       </Sheet>
@@ -581,7 +581,7 @@ function CustomTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
       <Button block icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
         {t('foodLog.custom.new')}
       </Button>
-      <Card className="mt-3">
+      <div className="-mx-4 border-y border-line mt-3" data-flat="list">
         {res === undefined ? (
           <Spinner label={t('common.loading')} />
         ) : !res.ok ? (
@@ -600,11 +600,11 @@ function CustomTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
                     setAmount(f.per.amount);
                   }}
                 >
-                  <div className="text-[15px] font-medium truncate">
+                  <div className="text-[1rem] leading-6 font-medium break-words">
                     {f.name}
                     {f.brand && <span className="text-muted font-normal"> · {f.brand}</span>}
                   </div>
-                  <div className="text-xs text-muted truncate">
+                  <div className="text-[0.875rem] leading-5 text-muted break-words">
                     {t('foodLog.custom.per', { amount: numberText(f.per.amount), unit: perUnitText(f.per.amount, f.per.unit), macros: macroLine(f.macros) })} ·{' '}
                     {t(f.isLabel ? 'foodLog.custom.label' : 'foodLog.custom.estimate')}
                   </div>
@@ -619,7 +619,7 @@ function CustomTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
             ))}
           </ul>
         )}
-      </Card>
+      </div>
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? t('foodLog.custom.new') : t('foodLog.custom.edit')}>
         {editing !== null && <CustomFoodForm key={editing === 'new' ? 'new' : editing.id} food={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       </Sheet>
@@ -656,7 +656,7 @@ function CustomTab({ onLog, pending }: { onLog: LogFn; pending: boolean }) {
               onChange={setAmount}
             />
             {amount ? <p className="text-sm">{macroLine(entryFromCustom(picked, amount))}</p> : null}
-            <p className="text-xs text-muted">{t(picked.isLabel ? 'foodLog.custom.fromLabel' : 'foodLog.custom.fromEstimate')}</p>
+            <p className="type-support text-muted">{t(picked.isLabel ? 'foodLog.custom.fromLabel' : 'foodLog.custom.fromEstimate')}</p>
           </div>
         )}
       </Sheet>
@@ -704,7 +704,7 @@ function CustomFoodForm({ food, onDone }: { food: CustomFood | null; onDone: () 
     <div className="flex flex-col gap-3">
       <Input label={t('program.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} error={tried ? nameErr : null} />
       <Input label={t('foodLog.custom.brand')} value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={t('foodLog.custom.valuesPer')} value={perAmount} min={0.1} max={5000} onChange={setPerAmount} error={tried ? amountErr : null} />
         <Select label={t('foodLog.custom.unit')} value={perUnit} onChange={(e) => setPerUnit(e.target.value as CustomFood['per']['unit'])}>
           <option value="g">{t('foodLog.custom.grams')}</option>
@@ -785,7 +785,7 @@ function SavedTab({ onLog, date, meal, pending }: { onLog: LogFn; date: string; 
 
   return (
     <div className="flex flex-col gap-3">
-      <Card className="p-4 flex flex-col gap-3">
+      <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
         <h3 className="text-sm font-semibold">
           {t('foodLog.saved.title')} <span className="text-muted font-normal">· {mealLabel(meal, language)}</span>
         </h3>
@@ -802,8 +802,8 @@ function SavedTab({ onLog, date, meal, pending }: { onLog: LogFn; date: string; 
             </Button>
           </>
         )}
-      </Card>
-      <Card>
+      </div>
+      <div className="-mx-4 border-y border-line" data-flat="list">
         {res === undefined ? (
           <Spinner label={t('common.loading')} />
         ) : !res.ok ? (
@@ -815,8 +815,8 @@ function SavedTab({ onLog, date, meal, pending }: { onLog: LogFn; date: string; 
             {res.value.map((sm) => (
               <li key={sm.id} className="flex items-center gap-1 pl-4 pr-1 py-2 min-h-14">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-medium truncate">{sm.name}</div>
-                  <div className="text-xs text-muted truncate">
+                  <div className="text-[1rem] leading-6 font-medium break-words">{sm.name}</div>
+                  <div className="text-[0.875rem] leading-5 text-muted break-words">
                     {tp('foodLog.itemCount', sm.items.length)} · {savedMealSummary(sm.items, t)}
                   </div>
                 </div>
@@ -830,7 +830,7 @@ function SavedTab({ onLog, date, meal, pending }: { onLog: LogFn; date: string; 
             ))}
           </ul>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

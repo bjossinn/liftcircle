@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft, Drumstick, Search, Star, Timer } from 'lucide-react';
-import { Button, Card, ChipGroup, EmptyState, IconButton, Input, Page, Segmented, Sheet, Toggle, cx } from '@/components/ui';
+import { Button, ChipGroup, EmptyState, IconButton, Input, Page, Segmented, Sheet, Toggle, cx } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import type { DietTag, MealSlot, ProteinGroup, Recipe } from '@/domain/types';
@@ -103,8 +103,8 @@ export default function RecipesPage() {
   };
   const chip = (on: boolean) =>
     cx(
-      'min-h-11 px-3.5 rounded-full border text-sm inline-flex items-center gap-1.5',
-      on ? 'bg-accent-soft border-accent text-accent font-medium' : 'border-line text-ink hover:bg-surface-2',
+      'min-h-12 max-w-full px-3.5 rounded-sm border-2 text-sm text-left inline-flex items-center gap-1.5 [overflow-wrap:anywhere]',
+      on ? 'bg-surface-2 border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
     );
 
   return (
@@ -127,6 +127,7 @@ export default function RecipesPage() {
           <Input aria-label={t('nutrition.recipes.search_recipes_or_ingredients')} placeholder={t('nutrition.recipes.search_recipes_or_ingredients')} type="search" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
         <Segmented
+          wrap
           label={t('aiCard.recipe.meal')}
           size="sm"
           value={meal}
@@ -176,10 +177,10 @@ export default function RecipesPage() {
         <AllergenNote />
       </div>
 
-      <p className="text-xs text-muted mt-4 mb-2 px-1" aria-live="polite">
+      <p className="type-support text-muted mt-4 mb-2 px-1" aria-live="polite">
         {tp('nutrition.recipes.count', list.length)}
       </p>
-      <Card>
+      <div className="-mx-4 border-y border-line" data-flat="list">
         {list.length === 0 ? (
           <EmptyState
             title={t('nutrition.recipes.no_recipes_match')}
@@ -198,21 +199,21 @@ export default function RecipesPage() {
               const name = recipeDisplayName(r, language);
               return (
                 <li key={r.id} className="flex items-center pr-1">
-                  <Link to={`/nutrition/recipes/${r.id}`} className="flex-1 min-w-0 px-4 py-3 min-h-16 hover:bg-surface-2 rounded-l-2xl">
-                    <div className="text-[15px] font-medium">{name}</div>
-                    <div className="text-xs text-muted mt-0.5">
+                  <Link to={`/nutrition/recipes/${r.id}`} className="flex-1 min-w-0 px-4 py-3 min-h-16 hover:bg-surface-2">
+                    <div className="text-[1rem] leading-6 font-medium break-words">{name}</div>
+                    <div className="text-[0.875rem] leading-5 text-muted mt-0.5 break-words">
                       {t('nutrition.recipes.meta', { meal: mealLabel(r.meal, language), minutes: recipeMinutes(r), kcal: displayMacro(n.kcal, 'kcal'), protein: displayMacro(n.protein, 'protein') })}
                     </div>
                   </Link>
                   <IconButton label={fav ? t('nutrition.recipes.remove_x_from_favourites', { name }) : t('nutrition.recipes.add_x_to_favourites', { name })} aria-pressed={fav} onClick={() => toggleFav(r.id)}>
-                    <Star className={cx('size-5', fav ? 'fill-current text-accent' : 'text-muted')} />
+                    <Star className={cx('size-5', fav ? 'fill-current text-ink' : 'text-muted')} />
                   </IconButton>
                 </li>
               );
             })}
           </ul>
         )}
-      </Card>
+      </div>
       {list.length > shown && (
         <div className="flex justify-center mt-3">
           <Button onClick={() => setShown(shown + PAGE)}>{t('nutrition.recipes.show_more', { count: list.length - shown })}</Button>

@@ -17,6 +17,7 @@ import { GuestImportPrompt } from '@/features/auth/GuestImportPrompt';
 import { usePushScheduler } from '@/pwa/pushScheduler';
 import { isFeatureEnabled, type FeatureFlag } from '@/config/featureFlags';
 import { t as translate, useT, type MessageKey } from '@/i18n';
+import { tabLabelText } from './tabLabels';
 
 // The demo module bundles the program generator and the exercise catalogue to seed sample data;
 // load it only when the demo is actually open so it stays out of the startup bundle.
@@ -61,16 +62,9 @@ export function mainTabs(): MainTab[] {
  * TabBar: the five-tab Icelandic bar at 200 % on a 360 px phone). Then a word breaks only at these compound/syllable
  * boundaries, with a visible hyphen, never at an arbitrary letter.
  */
-const TAB_BREAKS: Readonly<Record<string, string>> = {
-  Framfarir: 'Fram\u00ADfarir',
-  Fréttaveita: 'Frétta\u00ADveita',
-  Æfingar: 'Æf\u00ADingar',
-  Þjálfari: 'Þjálf\u00ADari',
-};
-export const tabLabelText = (label: string, tight = false): string => (tight && TAB_BREAKS[label]) || label;
 
 /**
- * Whether the tab row can't fit every label's longest whole word (then it uses TAB_BREAKS). Checked before paint with
+ * Whether the tab row can't fit every label's longest whole word (then it uses tabLabels.ts's breaks). Checked before paint with
  * the plain labels, and again when the bar's width or the root text size changes, or the web font finishes loading.
  */
 function useTightTabs(labels: string) {
@@ -187,7 +181,7 @@ function PushRunner() {
 function TabBar() {
   const coachingUnread = useCoachingUnread();
   const { pathname } = useLocation();
-  const { t: tr, tp } = useT();
+  const { t: tr, tp, language } = useT();
   const tabs = mainTabs();
   const ref = useChromeHeight<HTMLElement>('tabbar');
   const { ul, tight } = useTightTabs(tabs.map((t) => t.label).join('|'));
@@ -197,7 +191,7 @@ function TabBar() {
     // and wrap only between words (two lines at most in practice); the bar measures its real height into --chrome-tabbar.
     // Tabs take equal shares, but a tab never gets narrower than its longest word (flex-basis 0, min-width auto), so at
     // large text a long label borrows width from short ones instead of breaking mid-word. If even that can't fit, the
-    // row turns `tight` and long words may break at TAB_BREAKS. overflow-x-clip: while the web font is still loading
+    // row turns `tight` and long words may break at tabLabels.ts's soft hyphens. overflow-x-clip: while the web font is still loading
     // (wider fallback metrics) a frame of overflow must not widen the page.
     <nav ref={ref} aria-label={tr('nav.main')} data-testid="tab-bar" className="fixed bottom-0 inset-x-0 z-40 bg-bg border-t border-line pb-safe overflow-x-clip">
       <ul ref={ul} className="mx-auto max-w-2xl flex" data-tabs={tabs.length} data-tight={tight || undefined}>
@@ -216,7 +210,7 @@ function TabBar() {
                   {t.to === '/coach' && coachingUnread > 0 && <span className="absolute top-0 right-2 size-2 rounded-full bg-ember" aria-hidden />}
                 </span>
                 <span className="relative pb-1.5 max-w-full" data-testid="tab-label">
-                  {tabLabelText(tr(t.labelKey), tight)}
+                  {tabLabelText(t.labelKey, language, tr(t.labelKey), tight)}
                   {/* The selected indicator: a 2 px accent-ink bar under the label; it fades in (styles.css → .tab-bounce). */}
                   {isActive && <span data-testid="tab-indicator" className="tab-bounce absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-8 bg-accent" aria-hidden />}
                 </span>

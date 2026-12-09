@@ -3,7 +3,7 @@
  * Earned chart roles (--c-chart-1…5): each has its own colour, marker shape and line style, so identity never relies
  * on colour alone.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { TooltipPayloadEntry } from 'recharts';
 import { formatDate } from '@/lib/dates';
 import { numberText, t, useT } from '@/i18n';
@@ -11,11 +11,14 @@ import { Button } from '@/components/ui';
 import type { ISODate } from '@/domain/types';
 
 export interface ChartColors {
-  /** Series 1 (the main series). */
+  /** Series 1 (the main series): --c-chart-1. */
   accent: string;
-  /** Series 1–5 colours (--c-chart-1…5). */
+  /** Series identity colours, --c-chart-1…5. Every series also has its own marker and line style (SERIES). */
   series: [string, string, string, string, string];
-  accentSoft: string;
+  /**
+   * Information-status colour (--c-info): for notices about the data, never a series. Series identity comes only from
+   * `series` (Workshop PR 3: series 2 used to borrow the blue comparison colour).
+   */
   info: string;
   warn: string;
   danger: string;
@@ -24,15 +27,14 @@ export interface ChartColors {
   faint: string;
   line: string;
   surface: string;
-  surface3: string;
-  /** Comparison series (a second line or stack beside the main one): the chart secondary blue, --c-accent-2. */
-  compare: string;
+  /** The raised neutral surface (--c-surface-2): tooltip body and the hover band behind a bar. */
+  raised: string;
 }
 
 function readColors(): ChartColors {
   // Hard Earned dark-theme values, used only where CSS variables can't be read (tests, SSR).
   const fallback: ChartColors = {
-    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], accentSoft: '#392b29', info: '#aee9dd', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#394249', surface: '#1e2326', surface3: '#252b2f', compare: '#89bfff',
+    accent: '#ff694f', series: ['#ff694f', '#aee9dd', '#89bfff', '#c5a7f2', '#e9c16c'], info: '#9cccf5', warn: '#e9c16c', danger: '#ff9c91', text: '#f3efe7', muted: '#b7babb', faint: '#939a9d', line: '#394249', surface: '#1e2326', raised: '#2a3035',
   };
   if (typeof document === 'undefined') return fallback;
   const cs = getComputedStyle(document.documentElement);
@@ -41,9 +43,7 @@ function readColors(): ChartColors {
   return {
     accent: series[0],
     series,
-    accentSoft: v('--c-accent-soft', fallback.accentSoft),
-    // "info" is the comparison series in the charts (not the information status colour): the secondary blue.
-    info: v('--c-accent-2', fallback.compare),
+    info: v('--c-info', fallback.info),
     warn: v('--c-warn', fallback.warn),
     danger: v('--c-danger', fallback.danger),
     text: v('--c-text', fallback.text),
@@ -51,8 +51,7 @@ function readColors(): ChartColors {
     faint: v('--c-faint', fallback.faint),
     line: v('--c-border', fallback.line),
     surface: v('--c-surface', fallback.surface),
-    surface3: v('--c-surface-3', fallback.surface3),
-    compare: v('--c-accent-2', fallback.compare),
+    raised: v('--c-surface-2', fallback.raised),
   };
 }
 
@@ -67,15 +66,17 @@ export function useChartColors(): ChartColors {
   return c;
 }
 
-/** Axes: 12 px muted labels, no axis or tick lines (the grid carries the scale). */
+/** Axes: 12 px labels in secondary text, no axis or tick lines (the grid carries the scale). */
 export const axisProps = (c: ChartColors) => ({
   stroke: c.line,
   tick: { fill: c.muted, fontSize: 12 },
   tickLine: false,
   axisLine: false,
 });
-/** Light grid: thin, dashed, half-strength lines so the data leads. */
-export const gridProps = (c: ChartColors) => ({ stroke: c.line, strokeOpacity: 0.55, strokeDasharray: '2 4' });
+/** Flat plot: a solid 1 px grid in the subtle border colour, so dashed lines always mean a series. */
+export const gridProps = (c: ChartColors) => ({ stroke: c.line, strokeDasharray: undefined as string | undefined });
+/** The band behind the hovered bar/point: the raised neutral surface (never a series or accent wash). */
+export const cursorProps = (c: ChartColors) => ({ fill: c.raised });
 
 export const shortDate = (d: ISODate) => formatDate(d, { day: 'numeric', month: 'short' });
 export const weekLabel = (d: ISODate) => t('progress.weekOf', { date: formatDate(d, { day: 'numeric', month: 'short' }) });
@@ -101,11 +102,11 @@ export function ChartFigure({ title, summary, table, children, height = 200, sta
   const { t } = useT();
   return (
     <figure className="m-0" data-testid="chart-figure">
-      <figcaption className="text-[15px] leading-[22px] font-semibold px-1 break-words">{title}</figcaption>
+      <figcaption className="type-section break-words">{title}</figcaption>
       {stat && (
-        <p className="px-1 mt-0.5 flex flex-wrap items-baseline gap-x-2" data-testid="chart-stat">
-          <span className="text-[22px] leading-7 font-semibold tabular">{stat.value}</span>
-          {stat.change && <span className="text-[13px] text-muted">{t('progress.changeInPeriod', { change: stat.change })}</span>}
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2" data-testid="chart-stat">
+          <span className="type-metric tabular">{stat.value}</span>
+          {stat.change && <span className="text-sm text-muted">{t('progress.changeInPeriod', { change: stat.change })}</span>}
         </p>
       )}
       {children != null && (
@@ -116,12 +117,12 @@ export function ChartFigure({ title, summary, table, children, height = 200, sta
           </div>
         </>
       )}
-      <p className="text-[13px] leading-[18px] text-muted px-1 mt-1.5">{summary}</p>
+      <p className="type-support text-muted mt-2">{summary}</p>
       {table && table.rows.length > 0 && (
-        <details className="mt-1 px-1">
-          <summary className="text-xs text-accent cursor-pointer min-h-11 inline-flex items-center">{t('progress.showDataTable')}</summary>
-          <div className="overflow-x-auto max-h-64 overflow-y-auto mt-1 rounded-lg border border-line">
-            <table className="w-full text-xs tabular">
+        <details className="mt-1">
+          <summary className="text-sm font-medium text-ink cursor-pointer min-h-12 inline-flex items-center underline underline-offset-4 decoration-line-input">{t('progress.showDataTable')}</summary>
+          <div className="overflow-x-auto max-h-64 overflow-y-auto mt-1 border-y border-line">
+            <table className="w-full text-sm tabular">
               <thead className="bg-surface-2 sticky top-0">
                 <tr>
                   {table.headers.map((h) => (
@@ -161,7 +162,7 @@ export function ChartTip({ active, payload, label, labelFmt, valueFmt }: {
   if (!active || !payload?.length) return null;
   const l = label == null ? '' : String(label);
   return (
-    <div className="rounded-lg border border-line bg-surface-3 px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-sm border border-line bg-surface-2 px-3 py-2 text-xs" data-testid="chart-tip">
       {l && <div className="font-medium text-ink mb-1">{labelFmt ? labelFmt(l) : l}</div>}
       {payload
         .filter((p) => p.value != null)
@@ -170,7 +171,7 @@ export function ChartTip({ active, payload, label, labelFmt, valueFmt }: {
           const v = typeof p.value === 'number' ? p.value : Number(p.value);
           return (
             <div key={i} className="flex items-center gap-2 text-muted">
-              <span className="inline-block size-2 rounded-full" style={{ background: p.color ?? (p.payload as { fill?: string } | undefined)?.fill }} aria-hidden />
+              <TipSwatch paint={p.color ?? (p.payload as { fill?: string } | undefined)?.fill} />
               <span>{name}:</span>
               <span className="text-ink tabular">{valueFmt ? valueFmt(v, name) : typeof p.value === 'number' ? num(p.value) : String(p.value)}</span>
             </div>
@@ -207,8 +208,48 @@ export function Marker({ shape, cx, cy, r = 4, fill, stroke }: { shape: MarkerSh
   }
 }
 
-/** Series colour: the main series is chart-1; series 1 is a comparison and uses the secondary blue; others chart-n. */
-export const seriesColor = (i: number, c: ChartColors) => (i === 1 ? c.compare : c.series[i]);
+/** Series colour: always the canonical chart-(i+1) (index 1 is series 2: --c-chart-2, square marker, dashed line). */
+export const seriesColor = (i: number, c: ChartColors) => c.series[i];
+
+/**
+ * Bar fills that carry series identity without colour: series 1 is solid; 2–5 lay a pattern over their colour
+ * (2 diagonal hatch, 3 dots, 4 cross-hatch, 5 horizontal rules) in the surface colour. Render `defs` inside the chart
+ * and use `fill(i)` / `bar(i)` on each <Bar>; the legend shows the same swatch.
+ */
+export function useSeriesFills(c: ChartColors) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const pid = (i: number) => `he-series-${id}-${i}`;
+  const defs = (
+    <defs>
+      {[1, 2, 3, 4].map((i) => (
+        <pattern key={i} id={pid(i)} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform={i === 1 ? 'rotate(45)' : undefined}>
+          <rect width="6" height="6" fill={c.series[i]} />
+          <SeriesTexture i={i} color={c.surface} />
+        </pattern>
+      ))}
+    </defs>
+  );
+  const fill = (i: number) => (i === 0 ? c.series[0] : `url(#${pid(i)})`);
+  /** Flat bar props for series i: square corners, a 1 px surface outline between stacked segments. */
+  const bar = (i: number) => ({ fill: fill(i), stroke: c.surface, strokeWidth: 1, radius: 0 as const });
+  return { defs, fill, bar };
+}
+
+/** The pattern drawn over a series colour in a 6×6 tile (series index 1–4). */
+function SeriesTexture({ i, color }: { i: number; color: string }) {
+  switch (i) {
+    case 1:
+      return <line x1="0" y1="0" x2="0" y2="6" stroke={color} strokeWidth="2" />;
+    case 2:
+      return <circle cx="3" cy="3" r="1.2" fill={color} />;
+    case 3:
+      return <path d="M0 3H6M3 0V6" stroke={color} strokeWidth="1.2" />;
+    case 4:
+      return <line x1="0" y1="3" x2="6" y2="3" stroke={color} strokeWidth="1.5" />;
+    default:
+      return null;
+  }
+}
 
 /**
  * Recharts line props for series i: colour, line style and its marker shape as the dot. With `lastIndex` (the index of
@@ -243,19 +284,51 @@ export function signed(delta: number, fmt: (abs: number) => string): string | nu
   return `${delta > 0 ? '+' : '\u2212'}${fmt(Math.abs(delta))}`;
 }
 
-/** Small inline legend; identity never relies on colour alone (names, line styles and marker shapes are shown). */
-export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean; series?: number }[] }) {
+/** A 12 px patterned bar swatch for series i (the same texture as the bars), drawn as SVG so it works anywhere. */
+export function BarSwatch({ series, color, size = 12 }: { series: number; color: string; size?: number }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 mb-1 text-xs text-muted" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 12 12" className="shrink-0" aria-hidden data-swatch={series}>
+      <rect width="12" height="12" fill={color} />
+      {series > 0 && (
+        <g transform={series === 1 ? 'rotate(45 6 6)' : undefined}>
+          {series === 1 && [-3, 3, 9, 15].map((x) => <line key={x} x1={x} y1={-6} x2={x} y2={18} stroke="var(--c-surface)" strokeWidth="2" />)}
+          {series === 2 && [3, 9].flatMap((x) => [3, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.2" fill="var(--c-surface)" />))}
+          {series === 3 && <path d="M0 3H12M0 9H12M3 0V12M9 0V12" stroke="var(--c-surface)" strokeWidth="1.2" />}
+          {series === 4 && <path d="M0 3H12M0 9H12" stroke="var(--c-surface)" strokeWidth="1.5" />}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** A series' paint as a tooltip swatch: a patterned bar fill (`url(#he-series-…-i)`, an SVG paint server that CSS
+ *  backgrounds can't use) becomes a BarSwatch in that series' colour; a plain colour stays a square. */
+export function TipSwatch({ paint }: { paint?: string }) {
+  const m = paint?.match(/^url\(#he-series-[^)]*-(\d)\)$/);
+  if (m) return <BarSwatch series={Number(m[1])} color={`var(--c-chart-${Number(m[1]) + 1})`} size={10} />;
+  return <span className="inline-block size-2.5 shrink-0" style={{ background: paint }} aria-hidden data-swatch="plain" />;
+}
+
+/**
+ * Small inline legend; identity never relies on colour alone. A line series shows its line style and marker shape; a
+ * bar series (`bar`) shows a square swatch with the same pattern as its bars (series 1 solid).
+ */
+export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean; series?: number; bar?: boolean }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 px-1 mb-1 text-xs leading-4 text-muted" aria-hidden data-testid="chart-legend">
       {items.map((i) => {
         const s = i.series != null ? SERIES[i.series] : undefined;
         const dash = s ? s.dash : i.dashed ? '4 3' : undefined;
         return (
-          <li key={i.label} className="flex items-center gap-1.5">
-            <svg width="22" height="10" viewBox="0 0 22 10" className="shrink-0">
-              <line x1="1" y1="5" x2="21" y2="5" stroke={i.color} strokeWidth="2" strokeDasharray={dash} />
-              {s && <Marker shape={s.shape} cx={11} cy={5} r={3} fill={i.color} />}
-            </svg>
+          <li key={i.label} className="flex items-center gap-1.5" data-series={i.series}>
+            {i.bar ? (
+              <BarSwatch series={i.series ?? 0} color={i.color} />
+            ) : (
+              <svg width="22" height="10" viewBox="0 0 22 10" className="shrink-0">
+                <line x1="1" y1="5" x2="21" y2="5" stroke={i.color} strokeWidth="2" strokeDasharray={dash} />
+                {s && <Marker shape={s.shape} cx={11} cy={5} r={3} fill={i.color} />}
+              </svg>
+            )}
             {i.label}
           </li>
         );

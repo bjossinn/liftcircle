@@ -232,7 +232,8 @@ test('progress: the first observation leads; charts share one anatomy, 12 px axe
       await expect(fig.locator('[data-latest="true"]')).toHaveCount(1);
       const tick = fig.locator('.recharts-cartesian-axis-tick-value').first();
       expect(await tick.evaluate((e) => getComputedStyle(e).fontSize), at).toBe('12px');
-      expect(await fig.locator('.recharts-cartesian-grid line').first().getAttribute('stroke-dasharray')).toBe('2 4');
+      // Workshop PR 3: the canonical chart grid is solid (was dashed '2 4').
+      expect(await fig.locator('.recharts-cartesian-grid line').first().getAttribute('stroke-dasharray')).toBeNull();
       // 12 px y-axis labels with units ("90 kg") fit: none starts left of the chart area.
       const clipped = await fig.locator('[role="img"]').evaluate((box) => {
         const left = box.getBoundingClientRect().left;

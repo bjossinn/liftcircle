@@ -446,3 +446,77 @@ The result should feel like the same Hard Earned brand, built with a different c
   to an older message first, then streams six chunks and checks after each that the older message hasn't moved, and that
   the preview really grew.
 
+
+## Implementation notes — PR 3 (v1.0.19)
+
+- **Charts.** `ChartColors` carries the five canonical series (`--c-chart-1..5`) plus status colours (`info`, `warn`,
+  `danger`) as separate fields; `seriesColor(i)` is `series[i]` with no override, so series 2 is `--c-chart-2` with its
+  square marker and `8 4` dash, and the information blue never identifies a series. Bars get `useSeriesFills`: per-chart
+  SVG patterns (series 1 solid, 2 diagonal hatch, 3 dots, 4 cross-hatch, 5 horizontal) with a 1 px surface stroke, and
+  the legend's bar swatches use the same patterns, so all five series are distinguishable without colour. Grid solid
+  (`--c-line`), tooltip flat on `surface-2`, cursor `surface-2`. Values and aggregation untouched.
+- **Progress.** Sections are open (`mt-8 border-t-2 border-line-input`, `SectionTitle variant="heading"`); metric grids
+  are ruled `auto-fit minmax(6.5rem)`; goals, body entries and records are ruled lists with wrapping text. Sections and
+  their availability rules are unchanged; the Sections sheet lists exactly the rendered sections (E2E).
+- **Library/picker/detail.** Ruled lists bleeding to the screen edge (`-mx-4 border-y divide-y`); names 16/24, metadata
+  14/20, both wrap in full; filter chips 48 px with `border-ink` + check when on. Detail: `type-page` title, open
+  sections under rules, load note as a ruled `surface-2` block with an `info` edge. `ExerciseGlyph` untouched.
+- **History/session/templates.** Calendar cells 48 px with 2 px corners; workout mark a dot, activity mark a square.
+  Session detail: one ruled section per exercise, set rows wrap (`basis-[6.5rem]` fields), actions auto-fit.
+- **Nutrition.** `Card` removed from every nutrition screen: padded cards became open sections (`border-t-2
+  border-line-input pt-4`, `data-flat="section"`), list cards became ruled lists (`-mx-4 border-y`, `data-flat="list"`).
+  Chips, inputs and links are 48 px with 2 px corners; accent-soft icon wells and `rounded-xl/2xl` removed; checked
+  items in the ingredient and shopping checklists use `surface-2 + border-ink + check` instead of ember. Two/three/four
+  column grids became `auto-fit` so they reflow at 200 %.
+- **Follow-up (a), cold-load overflow.** Root cause: Today's week stats were `grid-cols-3`; at 175–200 % the third
+  column (~85 px) was narrower than the Icelandic word "hreyfingu" ("Tími í hreyfingu"), whose text overflowed its
+  `dt`. With mobile emulation Chrome widens the layout viewport to contain overflow (`innerWidth` 379 vs visual 360), so
+  every full-width fixed element (tab bar, toasts, header scrim) grew with it. It reproduced when the text scale applied
+  to a fresh load while the web fonts were still loading (a frame-by-frame probe caught the spilled text at that moment
+  and the viewport stayed wide afterwards); the exact interplay with font swap was not pinned down further. Fix: `auto-fit minmax(min(100%,6rem),1fr)` with `break-words` as a last resort. The regression test opens Today
+  in a fresh context, scales while fonts load and asserts `innerWidth` = 360 and no spilled `dt`/`dd`.
+- **Reflow fixes from the new specs.** `Segmented wrap` (PR 2) now gives equal-width 48 px options on one row while their
+  labels fit (`flex-1 basis-12 min-w-fit`) and wraps at large text; PR 3 screens use it instead of the default 40 px
+  control (whose invisible hit extension can't wrap) or `scroll`. Food Log's tabs wrap; recipe filter chips wrap their
+  label; the storage health banner's dismiss button no longer has `-mr-2` (it pushed past the edge at 200 % and widened
+  the layout viewport); Progress's range bar and the recipe action stack are sticky only when `useShortViewport()` is
+  false, so at 175–200 % on 360×640 they don't cover the content.
+- **Page header.** `Page`'s header wraps (`flex-wrap`, title `flex-1 basis-[9rem]`): one row at 100 %, the title on its
+  own line at large text rather than broken mid-word (asserted with `brokenWords` on the library title at 175/200 %).
+  Today's header does the same (wordmark basis 6rem; asserted with `overlaps` in the cold-load test).
+- **Known, left for PR 4.** The local-storage health banner (`src/pwa/HealthBanner.tsx`, not a PR 3 file) keeps its
+  icon and 48 px dismiss beside the text at 200 %, so the message wraps into a ~136 px column and fills a 360×640 screen
+  until dismissed. Only its dismiss button's overflow (`-mr-2`) is fixed here.
+- **Follow-up (b).** `src/app/tabLabels.ts` holds the soft-hyphenated labels per language and translation key; an entry
+  is used only while its text (minus U+00AD) equals the current translation.
+- **Follow-up (c).** The composer test clicks "Remove photo 1", expects the preview and button gone, re-attaches, then sends.
+
+### PR 3 review round 1 (still v1.0.19)
+
+- **P2-1, exercise picker at large text.** `PickerBody` pins its search/filter/fit panel (`sticky top-0`) only when
+  `useShortViewport()` is false; at 360×640 and 175–200 % the panel was taller than the sheet's scroll area and covered
+  every result, so there it scrolls away with the list. E2E opens the real Add and Swap pickers from the logger at
+  175/200 % in EN and IS, hit-tests the first result and selects it with a real pointer click (the sheet closes and the
+  picked exercise is in the workout).
+- **P2-2, form sheets at 200 %.** Every `repeat(auto-fit,minmax(Xrem,1fr))` grid is now
+  `minmax(min(Xrem,100%),1fr)` (Progress, session detail, Food Log, Targets, Nutrition, recipe detail), and `Field` is
+  `min-w-0`, so a field shrinks to the ~278 px a 360 px sheet leaves instead of needing 288 px. E2E opens Log this meal,
+  the new-custom-food form and the entry editor at 200 % (EN/IS) and asserts every control inside the sheet, no
+  sideways scroll, 48 px targets and pointer hits.
+- **P2-3, Body controls.** The selector + Add row wraps (`flex-wrap`); `Select` takes `fieldClassName` for its outer
+  `Field` (the old `className` went to the native control), here `flex-1 basis-[12rem]`; Add is `shrink-0`. The Progress
+  test seeds two bodyweight entries through the real editor, sweeps `select` too, and asserts the row's controls stay
+  inside it at every scale and that Add wraps under the field at 200 %.
+- **P2-4, real 48 px targets.** The recipe checklist's `label` (not the `li`) carries `min-h-12`; meal-plan recipe links
+  are `flex min-h-12` (`data-testid="plan-recipe-link"`). New E2E generates a plan, then checks plan links and checkbox
+  labels for 48 px and pointer hits at 100–200 % (EN/IS), and that a tap in a label's padding toggles only that item.
+  That test found a further bug: an ingredient's Swap button squeezed the label to a few letters wide at 200 % (the
+  row didn't wrap); the row now wraps (`flex-wrap`, label `basis-[12rem]`, action `shrink-0`), asserted per label.
+- **Targets Save.** Running the sweep again showed Targets' sticky Save covering the form at 360×640 / 200 %; like the
+  other pinned bars it is sticky only when `useShortViewport()` is false.
+- **P3, cold-font test.** The cold-load test now routes every `.woff2` request from context creation and holds it, so
+  onboarding never warms the fonts; it asserts that font requests are held and no `FontFace` is loaded, runs the width,
+  spill and header-overlap checks, then releases the fonts, waits for them to load and runs the same checks again.
+- **P3, tooltip swatches.** `ChartTip` rendered `url(#he-series-…)` (an SVG paint server) as a CSS background, which
+  paints nothing. `TipSwatch` turns pattern paints into the same SVG `BarSwatch` the legend uses (unit-tested in
+  `tests/unit/chartSwatch.test.tsx`); plain colours stay a CSS swatch.

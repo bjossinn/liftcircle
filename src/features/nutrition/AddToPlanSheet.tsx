@@ -89,9 +89,9 @@ export function AddToPlanSheet({
         ) : (
           <p className="text-sm text-muted">{t('aiCard.recipe.weekOver')}</p>
         )}
-        <Segmented<MealSlot> label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
+        <Segmented<MealSlot> wrap label={t('aiCard.recipe.meal')} value={slot} onChange={setSlot} options={MEAL_ORDER.map((m) => ({ value: m, label: mealLabel(m, language) }))} />
         <NumberInput label={t('foodLog.custom.servings')} suffix="×" value={servings} min={0.25} max={12} step={0.25} onChange={setServings} error={servings ? null : t('nutrition.recipe.enter_servings')} />
-        {swaps.length > 0 && <p className="text-xs text-muted">{t('nutrition.addToPlan.your_ingredient_swaps_are_kept_in')}</p>}
+        {swaps.length > 0 && <p className="type-support text-muted">{t('nutrition.addToPlan.your_ingredient_swaps_are_kept_in')}</p>}
       </div>
     </Sheet>
   );

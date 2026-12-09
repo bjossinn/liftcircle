@@ -57,9 +57,11 @@ export default function TemplatesPage() {
           action={<Button variant="primary" onClick={() => setCreating(true)}>{t('workout.savedTemplate.create_template')}</Button>}
         />
       ) : (
-        <div className="space-y-3">
+        // A ruled list of templates: each is its session (expandable) with Start/Duplicate under it. Start is neutral here;
+        // ember is kept for the page's one primary action (New).
+        <ul className="-mx-4 border-t border-line" data-testid="templates-list">
           {templates.map((st) => (
-            <div key={st.id}>
+            <li key={st.id} className="px-4 py-3 border-b border-line">
               <SessionCard
                 template={st.template}
                 byId={byId}
@@ -73,12 +75,11 @@ export default function TemplatesPage() {
                 }
                 onDelete={() => void deleteRecord('templates', st.id, db).then(() => toast.show(t('activities.form.template_deleted')))}
               />
-              <div className="flex gap-2 mt-1.5 px-1">
-                <Button size="sm" variant="primary" icon={<Play className="size-4" />} disabled={st.template.exercises.length === 0} onClick={() => void startTemplate(st.template)}>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <Button variant="outline" icon={<Play className="size-4" />} disabled={st.template.exercises.length === 0} onClick={() => void startTemplate(st.template)}>
                   {t('common.start')}
                 </Button>
                 <Button
-                  size="sm"
                   variant="ghost"
                   icon={<Copy className="size-4" />}
                   onClick={() =>
@@ -88,9 +89,9 @@ export default function TemplatesPage() {
                   {t('workout.savedTemplate.duplicate')}
                 </Button>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       <Sheet
         open={creating}

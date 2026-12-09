@@ -4,7 +4,7 @@ import {
   Beef, BookOpen, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, ShoppingCart, Target, Trash2, Utensils,
 } from 'lucide-react';
 import {
-  Button, Card, IconButton, Input, Notice, NumberInput, Page, SectionTitle, Select, Sheet, Spinner,
+  Button, IconButton, Input, Notice, NumberInput, Page, SectionTitle, Select, Sheet, Spinner,
 } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { TopActions } from '@/app/TopActions';
@@ -84,8 +84,8 @@ function OptIn() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="p-5">
-        <div className="size-12 rounded-2xl bg-accent-soft text-accent flex items-center justify-center mb-3">
+      <div className="border-t-2 border-line-input pt-4" data-flat="section">
+        <div className="text-muted mb-3" aria-hidden>
           <Utensils className="size-6" aria-hidden />
         </div>
         <h2 className="text-lg font-semibold">{t('nutrition.home.nutrition_is_optional')}</h2>
@@ -112,8 +112,8 @@ function OptIn() {
             {t('nutrition.home.just_log_food_no_targets')}
           </Button>
         </div>
-      </Card>
-      <div className="grid grid-cols-2 gap-3">
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NavTile to="/nutrition/recipes" icon={<BookOpen className="size-5" />} label={t('nutrition.home.browse_recipes')} />
         <NavTile to="/nutrition/plan" icon={<CalendarDays className="size-5" />} label={t('nutrition.home.meal_plan')} />
       </div>
@@ -123,8 +123,8 @@ function OptIn() {
 
 function NavTile({ to, icon, label }: { to: string; icon: ReactNode; label: string }) {
   return (
-    <Link to={to} className="flex items-center gap-3 rounded-2xl bg-surface border border-line px-4 min-h-14 hover:bg-surface-2 transition-colors">
-      <span className="text-accent">{icon}</span>
+    <Link to={to} className="flex items-center gap-3 rounded-sm border-2 border-line-input px-4 py-2 min-h-14 hover:bg-surface-2 transition-colors break-words">
+      <span className="text-muted shrink-0">{icon}</span>
       <span className="text-sm font-medium">{label}</span>
     </Link>
   );
@@ -210,7 +210,7 @@ function DayView() {
         <div className="text-center">
           <div className="font-semibold">{date === today ? t('nav.today') : date === addDays(today, -1) ? t('format.relative.yesterday') : formatDate(date)}</div>
           {date !== today && (
-            <button type="button" className="text-xs text-accent min-h-6" onClick={() => setDate(today)}>
+            <button type="button" className="text-[0.875rem] leading-5 text-ink font-semibold underline underline-offset-4 decoration-line-input min-h-12 min-w-12" onClick={() => setDate(today)}>
               {t('nutrition.home.back_to_today')}
             </button>
           )}
@@ -220,7 +220,7 @@ function DayView() {
         </IconButton>
       </div>
 
-      <Card className="p-4">
+      <div className="border-t-2 border-line-input pt-4" data-flat="section">
         {entries === undefined ? (
           <Spinner />
         ) : (
@@ -229,13 +229,13 @@ function DayView() {
             {noTargets && (
               <p className="text-sm text-muted mt-3">
                 {t('nutrition.home.no_targets_set')}{' '}
-                <Link to="/nutrition/targets" className="text-accent font-medium">
+                <Link to="/nutrition/targets" className="text-ink font-semibold underline underline-offset-4 decoration-line-input">
                   {t('nutrition.home.add_targets')}
                 </Link>
               </p>
             )}
             {perMeal && (
-              <p className="text-xs text-muted mt-3">
+              <p className="type-support text-muted mt-3">
                 {tp('nutrition.home.spread', perMeal.length, { grams: perMeal[0] })}
               </p>
             )}
@@ -249,12 +249,12 @@ function DayView() {
             </div>
           </>
         )}
-      </Card>
+      </div>
 
       {staleWeight && (
         <Notice className="mt-3">
           {t('nutrition.home.your_targets_use', { target: formatWeight(targets.referenceWeightKg, unit), latest: formatWeight(weight, unit) })}{' '}
-          <button type="button" className="text-accent font-medium min-h-9" onClick={updateForWeight}>
+          <button type="button" className="text-ink font-semibold underline underline-offset-4 decoration-line-input min-h-12" onClick={updateForWeight}>
             {t('nutrition.home.update_targets')}
           </button>
         </Notice>
@@ -282,11 +282,11 @@ function DayView() {
                 </span>
               )}
             </SectionTitle>
-            <Card>
+            <div className="-mx-4 border-y border-line" data-flat="list">
               {list.length === 0 ? (
                 <button
                   type="button"
-                  className="w-full text-left px-4 min-h-12 text-sm text-muted hover:bg-surface-2 rounded-2xl"
+                  className="w-full text-left px-4 min-h-12 text-sm text-muted hover:bg-surface-2"
                   onClick={() => nav(`/nutrition/log?date=${date}&meal=${meal}`)}
                 >
                   {t('exercise.library.nothing_logged_yet')}
@@ -298,8 +298,8 @@ function DayView() {
                     return (
                       <li key={e.id} className="flex items-center gap-1 pl-4 pr-1 py-2 min-h-14">
                         <div className="min-w-0 flex-1">
-                          <div className="text-[15px] font-medium truncate">{name}</div>
-                          <div className="text-xs text-muted truncate">
+                          <div className="text-[1rem] leading-6 font-medium break-words">{name}</div>
+                          <div className="text-[0.875rem] leading-5 text-muted break-words">
                             {e.servings != null ? `${tp('nutrition.home.servings_amount', e.servings)} · ` : e.grams != null ? `${numberText(e.grams)} g · ` : ''}
                             {macroLine(e, targets.mode !== 'protein_only')}
                           </div>
@@ -315,7 +315,7 @@ function DayView() {
                   })}
                 </ul>
               )}
-            </Card>
+            </div>
           </section>
         );
       })}
@@ -323,7 +323,7 @@ function DayView() {
       {suggestions.length > 0 && (
         <section aria-labelledby="gap-title">
           <SectionTitle id="gap-title">{t('nutrition.home.ideas_for_the_last', { grams: displayMacro(gap, 'protein') })}</SectionTitle>
-          <Card>
+          <div className="-mx-4 border-y border-line" data-flat="list">
             <ul className="divide-y divide-line">
               {suggestions.map((s) => {
                 const foodText =
@@ -334,17 +334,17 @@ function DayView() {
                 return (
                   <li key={`${s.kind}:${s.id}`} className="flex items-center gap-2 pl-4 pr-2 py-2 min-h-14">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-medium truncate">
+                      <div className="text-[1rem] leading-6 font-medium break-words">
                         {foodText}
                       </div>
-                      <div className="text-xs text-muted">{t(s.kind === 'recipe' ? 'nutrition.home.gap_recipe_meta' : 'nutrition.home.gap_food_meta', meta)}</div>
+                      <div className="text-[0.875rem] leading-5 text-muted break-words">{t(s.kind === 'recipe' ? 'nutrition.home.gap_recipe_meta' : 'nutrition.home.gap_food_meta', meta)}</div>
                     </div>
                     {s.kind === 'food' ? (
                       <Button size="sm" onClick={() => logSuggestion(s.id, s.grams!)} aria-label={t('nutrition.home.log_x_x', { food: foodText })}>
                         {t('foodLog.log')}
                       </Button>
                     ) : (
-                      <Link to={`/nutrition/recipes/${s.id}`} className="text-sm text-accent font-medium px-3 min-h-9 inline-flex items-center">
+                      <Link to={`/nutrition/recipes/${s.id}`} className="text-sm text-ink font-semibold underline underline-offset-4 decoration-line-input px-3 min-h-12 inline-flex items-center">
                         {t('program.view')}
                       </Link>
                     )}
@@ -352,13 +352,13 @@ function DayView() {
                 );
               })}
             </ul>
-            <p className="text-xs text-muted px-4 pb-3">{t('nutrition.home.everyday_foods_work_well_protein_powders')}</p>
-          </Card>
+            <p className="type-support text-muted px-4 pb-3">{t('nutrition.home.everyday_foods_work_well_protein_powders')}</p>
+          </div>
         </section>
       )}
 
       <SectionTitle>{t('nutrition.home.plan_tools')}</SectionTitle>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NavTile to="/nutrition/recipes" icon={<BookOpen className="size-5" />} label={t('foodLog.tab.recipes')} />
         <NavTile to="/nutrition/plan" icon={<CalendarDays className="size-5" />} label={t('nutrition.home.meal_plan')} />
         <NavTile to="/nutrition/shopping" icon={<ShoppingCart className="size-5" />} label={t('nutrition.mealPlan.shopping_list')} />
@@ -427,13 +427,13 @@ function EntryForm({ entry, onDone }: { entry: FoodLogEntry; onDone: () => void 
           }}
         />
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={t('aiCard.macro.calories')} suffix="kcal" value={draft.kcal} min={0} max={10000} decimals={false} onChange={setMacro('kcal')} placeholder={t('settings.unknown')} />
         <NumberInput label={t('progress.protein')} suffix="g" value={draft.protein} min={0} max={1000} onChange={setMacro('protein')} placeholder={t('settings.unknown')} />
         <NumberInput label={t('aiCard.macro.carbs')} suffix="g" value={draft.carbs} min={0} max={2000} onChange={setMacro('carbs')} placeholder={t('settings.unknown')} />
         <NumberInput label={t('aiCard.macro.fat')} suffix="g" value={draft.fat} min={0} max={1000} onChange={setMacro('fat')} placeholder={t('settings.unknown')} />
       </div>
-      <p className="text-xs text-muted">{t('nutrition.home.leave_a_value_empty_if_you')}</p>
+      <p className="type-support text-muted">{t('nutrition.home.leave_a_value_empty_if_you')}</p>
       <div className="flex gap-2 justify-end pt-1">
         <Button variant="ghost" onClick={onDone}>
           {t('common.cancel')}

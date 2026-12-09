@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, Layers, Plus, Repeat, Share2, Trash2, X } from 'lucide-react';
 import { useApp } from '@/state/app';
 import { deleteRecord, newRecord, saveRecord } from '@/db/repo';
-import { Button, Card, ConfirmDialog, EmptyState, IconButton, Input, NumberInput, Page, SectionTitle, Sheet, Spinner, Stat, Textarea, Toggle } from '@/components/ui';
+import { Button, ConfirmDialog, EmptyState, IconButton, Input, NumberInput, Page, SectionTitle, Sheet, Spinner, Stat, Textarea, Toggle } from '@/components/ui';
 import { useExercises } from '@/data/catalog';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import type { Exercise, LoggedSet, Prescription, SavedTemplate, WorkoutSession } from '@/domain/types';
@@ -83,9 +83,9 @@ export default function SessionDetailPage() {
         </IconButton>
       }
     >
-      <Card className="p-4 space-y-3">
+      <section className="space-y-4" data-testid="session-detail-meta">
         <Input label={t('workout.custom.name')} defaultValue={session.name} maxLength={80} onBlur={(e) => e.target.value.trim() && e.target.value !== session.name && void save((s) => ({ ...s, name: e.target.value.trim(), nameEdited: true }))} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
           <Input
             label={t('progress.date')}
             type="date"
@@ -103,30 +103,31 @@ export default function SessionDetailPage() {
           />
         </div>
         {summary && (
-          <div className="grid grid-cols-3 gap-3 pt-1">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="session-detail-metrics">
             <Stat label={t('program.workingSets')} value={summary.workingSets} />
             <Stat label={t('workout.historyDetail.warm_up_sets')} value={summary.warmupSets} />
             <Stat label={t('summary.exercises')} value={summary.exercisesDone} />
           </div>
         )}
-        <p className="text-xs text-faint">{t('workout.historyDetail.edits_here_update_your_progress_charts')}</p>
-      </Card>
+        <p className="type-support text-muted">{t('workout.historyDetail.edits_here_update_your_progress_charts')}</p>
+      </section>
 
-      <SectionTitle>{t('summary.exercises')}</SectionTitle>
-      <div className="space-y-3">
+      <SectionTitle variant="heading">{t('summary.exercises')}</SectionTitle>
+      <div className="-mx-4 border-t border-line" data-testid="session-detail-exercises">
         {session.exercises.map((se) => {
           const ex = byId.get(se.exerciseId);
           const exName = ex ? exerciseDisplayName(ex) : t('workout.unknownExercise');
           return (
-            <Card key={se.id} className="p-3">
-              <div className="flex items-center gap-2 px-1">
-                <h3 className="font-semibold flex-1 min-w-0 truncate">{exName}</h3>
-                <IconButton size="sm" label={t('program.remove', { exercise: exName })} onClick={() => void save((s) => ops.removeExercise(s, se.id))}>
-                  <Trash2 className="size-4" />
+            // An open exercise section between rules; the sets below form a ruled table.
+            <section key={se.id} className="px-4 py-3 border-b border-line" data-testid="session-detail-exercise">
+              <div className="flex items-center gap-2">
+                <h3 className="type-section flex-1 min-w-0 break-words">{exName}</h3>
+                <IconButton label={t('program.remove', { exercise: exName })} onClick={() => void save((s) => ops.removeExercise(s, se.id))}>
+                  <Trash2 className="size-5" />
                 </IconButton>
               </div>
-              {se.discomfort && se.sets.length === 0 && <p className="text-xs text-muted px-1 mt-1">{t('workout.historyDetail.stopped_with_discomfort_no_sets_completed')}</p>}
-              <div className="mt-1 space-y-1">
+              {se.discomfort && se.sets.length === 0 && <p className="type-support text-muted mt-1">{t('workout.historyDetail.stopped_with_discomfort_no_sets_completed')}</p>}
+              <div className="mt-1 divide-y divide-line">
                 {se.sets.map((st, i) => (
                   <EditSetRow
                     key={st.id}
@@ -141,8 +142,8 @@ export default function SessionDetailPage() {
                 ))}
               </div>
               <Button
-                size="sm"
                 variant="ghost"
+                className="mt-1"
                 icon={<Plus className="size-4" />}
                 onClick={() =>
                   void save((s) => {
@@ -157,18 +158,18 @@ export default function SessionDetailPage() {
               >
                 {t('workout.addSet')}
               </Button>
-            </Card>
+            </section>
           );
         })}
-        <Button block icon={<Plus className="size-4" />} onClick={() => setPicker(true)}>
-          {t('workout.addExercise')}
-        </Button>
       </div>
+      <Button block className="mt-4" icon={<Plus className="size-4" />} onClick={() => setPicker(true)}>
+        {t('workout.addExercise')}
+      </Button>
 
-      <SectionTitle>{t('workout.custom.notes')}</SectionTitle>
+      <SectionTitle variant="heading">{t('workout.custom.notes')}</SectionTitle>
       <Textarea aria-label={t('workout.notes')} defaultValue={session.notes ?? ''} onBlur={(e) => e.target.value !== (session.notes ?? '') && void save((s) => ({ ...s, notes: e.target.value.trim() || undefined }))} />
 
-      <div className="grid grid-cols-2 gap-2 mt-6">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2 mt-6">
         <Button icon={<Repeat className="size-4" />} onClick={() => void repeat(session)}>
           {t('workout.historyDetail.repeat')}
         </Button>
@@ -235,12 +236,13 @@ function EditSetRow({ set, label, ex, unit, sessionId, onChange, onDelete }: { s
   const key = (f: string) => draftKey(`hist-${sessionId}`, set.id, f);
   const issue = validateLoggedSet(set, ex, { mode: 'record', asCompleted: true }).errors[0] ?? null;
   return (
-    <div>
-      <div className="flex items-center gap-1.5">
-        <span className={`w-8 text-center text-sm font-semibold ${set.type === 'warmup' ? 'text-warn' : 'text-muted'}`}>{label}</span>
+    <div className="py-2" data-testid="session-detail-set">
+      {/* One ruled set row; at larger text the fields keep a readable width and wrap onto a second line. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`w-8 shrink-0 text-center text-sm font-semibold ${set.type === 'warmup' ? 'text-warn' : 'text-muted'}`}>{label}</span>
         {showLoad && (
           <DraftNumberField
-            className="flex-1"
+            className="flex-1 basis-[6.5rem] min-w-[6.5rem]"
             ariaLabel={tr('workout.historyDetail.set_x_load_x', { set: label, unit })}
             value={set.weightKg == null ? null : displayWeight(set.weightKg, unit, set.entered)}
             draftKey={key('weight')}
@@ -248,17 +250,17 @@ function EditSetRow({ set, label, ex, unit, sessionId, onChange, onDelete }: { s
             onCommit={(v) => onChange(v == null ? { weightKg: null, entered: undefined } : { weightKg: toKg(v, unit), entered: { value: v, unit } })}
           />
         )}
-        {t === 'distance_time' && <DraftNumberField className="flex-1" ariaLabel={tr('workout.historyDetail.set_x_distance_m', { set: label })} placeholder="m" value={set.distanceM ?? null} draftKey={key('distance')} onCommit={(v) => onChange({ distanceM: v })} />}
+        {t === 'distance_time' && <DraftNumberField className="flex-1 basis-[6.5rem] min-w-[6.5rem]" ariaLabel={tr('workout.historyDetail.set_x_distance_m', { set: label })} placeholder="m" value={set.distanceM ?? null} draftKey={key('distance')} onCommit={(v) => onChange({ distanceM: v })} />}
         {t === 'duration' || t === 'distance_time' ? (
-          <DraftNumberField className="flex-1" ariaLabel={tr('workout.historyDetail.set_x_seconds', { set: label })} placeholder="s" decimals={false} value={set.durationSec ?? null} draftKey={key('duration')} onCommit={(v) => onChange({ durationSec: v })} />
+          <DraftNumberField className="flex-1 basis-[6.5rem] min-w-[6.5rem]" ariaLabel={tr('workout.historyDetail.set_x_seconds', { set: label })} placeholder="s" decimals={false} value={set.durationSec ?? null} draftKey={key('duration')} onCommit={(v) => onChange({ durationSec: v })} />
         ) : (
-          <DraftNumberField className="flex-1" ariaLabel={tr('workout.historyDetail.set_x_reps', { set: label })} placeholder={tr('workout.historyDetail.reps')} decimals={false} value={set.reps ?? null} draftKey={key('reps')} onCommit={(v) => onChange({ reps: v })} />
+          <DraftNumberField className="flex-1 basis-[6.5rem] min-w-[6.5rem]" ariaLabel={tr('workout.historyDetail.set_x_reps', { set: label })} placeholder={tr('workout.historyDetail.reps')} decimals={false} value={set.reps ?? null} draftKey={key('reps')} onCommit={(v) => onChange({ reps: v })} />
         )}
-        <IconButton size="sm" label={tr('workout.historyDetail.delete_set_x', { set: label })} onClick={onDelete}>
-          <X className="size-4" />
+        <IconButton className="ml-auto" label={tr('workout.historyDetail.delete_set_x', { set: label })} onClick={onDelete}>
+          <X className="size-5" />
         </IconButton>
       </div>
-      {issue && <p className="pl-10 text-xs text-warn">{tr('workout.historyDetail.not_counted', { reason: issue.charAt(0).toLowerCase() + issue.slice(1) })}</p>}
+      {issue && <p className="pl-10 text-[0.875rem] leading-5 text-warn">{tr('workout.historyDetail.not_counted', { reason: issue.charAt(0).toLowerCase() + issue.slice(1) })}</p>}
     </div>
   );
 }
@@ -316,7 +318,7 @@ function SaveTemplateSheet({ open, onClose, session, byId, catalog }: { open: bo
       }
     >
       <Input label={t('activities.form.template_name')} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-      <p className="text-xs text-muted mt-2">{t('workout.historyDetail.uses_this_workouts_exercises_set_counts')}</p>
+      <p className="type-support text-muted mt-2">{t('workout.historyDetail.uses_this_workouts_exercises_set_counts')}</p>
     </Sheet>
   );
 }

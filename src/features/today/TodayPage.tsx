@@ -93,10 +93,12 @@ export default function TodayPage() {
   return (
     <Page>
       {/* Compact header: the approved mark and the wordmark, Profile/Notifications on the right. */}
-      <header className="flex items-center gap-2 min-h-14 pt-1 border-b border-line" data-testid="today-header">
+      {/* Wraps at large text: the wordmark keeps a 6rem basis, so at 175–200 % the actions move to a second line
+          instead of the wordmark running under the bell (Workshop PR 3). */}
+      <header className="flex flex-wrap items-center gap-x-2 min-h-14 pt-1 border-b border-line" data-testid="today-header">
         <BrandMark size={28} className="-ml-1.5" />
-        <span className="wordmark text-[1.125rem] leading-6 text-ink flex-1 min-w-0">{BRAND.wordmark}</span>
-        <div className="flex items-center gap-1 -mr-2">
+        <span className="wordmark text-[1.125rem] leading-6 text-ink flex-1 basis-[6rem] min-w-0" data-testid="today-wordmark">{BRAND.wordmark}</span>
+        <div className="flex items-center gap-1 -mr-2 ml-auto">
           <TopActions />
         </div>
       </header>
@@ -291,7 +293,9 @@ export default function TodayPage() {
             );
           })}
         </div>
-        <dl className="grid grid-cols-3 mt-4 border-t border-line divide-x divide-line">
+        {/* Auto-fit, not three fixed columns: at 175–200 % text a 3-up row leaves ~85 px a column, and an unbreakable label
+            word ("hreyfingu") overflowed its track and widened the mobile layout viewport (Workshop PR 3, follow-up a). */}
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-3 mt-4 border-t border-line" data-testid="today-week-stats">
           <Mini label={t('today.workouts')} value={String(weekSessions.length)} />
           <Mini label={t('today.activities')} value={String(weekActs.length)} />
           <Mini label={t('today.activeTime')} value={formatMinutes(weekMinutes * 60)} />
@@ -337,9 +341,9 @@ export default function TodayPage() {
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 first:pl-0 pt-3">
-      <dt className="type-support">{label}</dt>
-      <dd className="text-[1.25rem] leading-6 font-semibold tabular">{value}</dd>
+    <div className="pt-3 min-w-0">
+      <dt className="type-support break-words">{label}</dt>
+      <dd className="text-[1.25rem] leading-6 font-semibold tabular break-words">{value}</dd>
     </div>
   );
 }

@@ -3,6 +3,53 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 8 Dec 2026: Workshop PR 3 — Library, history, progress and nutrition — v1.0.19
+
+**Review round 1 (still 1.0.19):** the exercise picker's search/filter panel is pinned only on tall viewports (at
+360×640 and 175–200 % it covered every result); auto-fit form grids use `minmax(min(Xrem,100%),1fr)` and fields shrink
+(`Field` is `min-w-0`), so Log this meal, the custom-food form and the entry editor fit a 360 px sheet at 200 %; the Body
+measurement selector and Add wrap (`Select fieldClassName` puts the basis on the outer field); recipe checkbox labels and
+meal-plan recipe links are real 48 px targets, and an ingredient's Swap button wraps under it instead of squeezing the
+name to a few letters; Targets' Save is pinned only on tall viewports; patterned-bar tooltip swatches are SVG (CSS can't
+paint `url(#pattern)`). The cold-load test now holds the web fonts and checks before and after they arrive. See the
+spec's "PR 3 review round 1".
+
+Workshop styling for browsing and review screens (docs/specs/workshop.md "PR 3"; notes at the end of the spec).
+Presentation and layout only: search, filters, query state and Back scroll restoration, exercise glyph mappings and
+images, Progress data/aggregation, Food Log behaviour (Recent landing, idempotent Quick protein, atomic batch logging),
+recipe exclusions/substitutions and meal-plan swaps, the data layer and Edge Functions are unchanged.
+- Charts (`progress/charts.tsx`): series 2 is canonical `--c-chart-2` (square marker, `8 4` dashed line) instead of the
+  blue comparison colour; `--c-info` is status only and never draws a series. Five series = five colours + five marker
+  shapes + five dash patterns; bar series add SVG patterns (solid, hatch, dots, cross, horizontal) with matching legend
+  swatches. Solid grid, flat tooltip on `surface-2`, neutral cursor.
+- Progress: sections are open (2 px top rule, 18/24 headings), metrics in a ruled auto-fit grid, goals/body/records as
+  ruled lists; every data-bearing section and the Sections sheet unchanged.
+- Exercise library/picker: ruled list, 16/24 names and 14/20 metadata that wrap in full (no clamp), ink favourite star,
+  48 px filter chips with a check. Detail: 28/32 title, then sections under rules; recent sets and substitutes ruled.
+- History: ruled calendar (48 px days; workout = dot, activity = square) and list; session detail per-exercise sections
+  with wrapping set rows; templates as a ruled list with wrapping actions.
+- Nutrition: cards replaced by open sections (2 px rule) and ruled lists; 48 px chips/links; checklists use a neutral
+  checked state (no ember); macro/stat grids auto-fit so they reflow at 200 %.
+- PR 2 follow-ups: (a) Today at 200 % in Icelandic, cold load: the week stats' fixed three columns let "hreyfingu"
+  overflow and widened the mobile layout viewport to 379 px; they now auto-fit (regression test in
+  `workshop-library.spec.ts`). (b) Tab soft hyphens live in `src/app/tabLabels.ts`, keyed by language + translation
+  key (unit-tested). (c) The coach composer test really removes the photo, re-attaches it and sends.
+- Fixes found by the new real-browser tests: `Segmented wrap` options are now equal-width on one row while labels fit
+  (basis 3rem, min-width fit-content) and wrap at large text; PR 3 screens use it instead of the 40 px default or a
+  sideways-scrolling row (library tabs, history filter, progress range/metrics, nutrition). Food Log's ways-to-log tabs
+  wrap; the storage banner's dismiss button lost its negative margin (it widened the page at 200 %); Progress's range
+  bar and the recipe's action stack are sticky only on tall viewports (`useShortViewport`).
+  The shared `Page` header wraps (title basis 9rem) so a long title moves to its own line at 200 % instead of breaking
+  mid-word; the recipe action stack is opaque while sticky. Today's header wraps the same way (actions under the
+  wordmark at large text; the wordmark ran under the bell at 200 %).
+- Known, pre-existing, left for PR 4 (outside this PR's files): at 200 % the local-storage health banner keeps its icon
+  and 48 px dismiss beside the text, so the message wraps into a narrow column and fills a 360×640 screen until dismissed.
+- No new i18n keys.
+- Tests: `tests/e2e/workshop-library.spec.ts` (main app, history seeded by a generated Strong CSV) and
+  `tests/e2e/workshop-nutrition.spec.ts` (coach harness `?seed=1`). Obsolete appearance assertions (13 px clamped
+  rows, gold star, 13 px list subtitles, grouped exercise card) updated deliberately.
+
+
 ## 8 Dec 2026: Workshop PR 2 — Coach conversation and actionable proposals — v1.0.18
 
 **Review round 1 (still 1.0.18):** the short-viewport Coach header no longer takes the status-bar protection with it
