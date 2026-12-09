@@ -242,7 +242,7 @@ function QuickProtein({ onLog, pending, onOther }: { onLog: LogFn; pending: bool
         </h2>
         <p className="type-support text-muted mt-0.5">{t('foodLog.quickProtein.help')}</p>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-2">
         {QUICK_PROTEIN_PRESETS.map((g) => (
           <Button
             key={g}
@@ -344,7 +344,7 @@ function QuickTab({ onLog, fullMode, pending, focusProtein, onFocused }: { onLog
   return (
     <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
       <Input label={t('foodLog.quick.description')} placeholder={t('foodLog.quick.placeholder')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={MACRO_LABEL.kcal} suffix="kcal" decimals={false} min={0} max={10000} value={m.kcal} onChange={(v) => setM((x) => ({ ...x, kcal: v }))} />
         <NumberInput id={QUICK_PROTEIN_INPUT_ID} label={MACRO_LABEL.protein} suffix="g" min={0} max={1000} value={m.protein} onChange={(v) => setM((x) => ({ ...x, protein: v }))} />
         {fullMode && (
@@ -704,7 +704,7 @@ function CustomFoodForm({ food, onDone }: { food: CustomFood | null; onDone: () 
     <div className="flex flex-col gap-3">
       <Input label={t('program.name')} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} error={tried ? nameErr : null} />
       <Input label={t('foodLog.custom.brand')} value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={60} />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={t('foodLog.custom.valuesPer')} value={perAmount} min={0.1} max={5000} onChange={setPerAmount} error={tried ? amountErr : null} />
         <Select label={t('foodLog.custom.unit')} value={perUnit} onChange={(e) => setPerUnit(e.target.value as CustomFood['per']['unit'])}>
           <option value="g">{t('foodLog.custom.grams')}</option>

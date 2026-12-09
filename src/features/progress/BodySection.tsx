@@ -53,13 +53,14 @@ export function BodySection({ d, today }: { d: ProgressData; today: string }) {
 
   return (
     <div className="flex flex-col gap-6" data-progress-body>
-      <div className="flex gap-2 items-end">
-        <Select label={t('progress.measurement')} value={kind} onChange={(e) => setRequested(e.target.value as MeasurementKind)} className="flex-1">
+      {/* Wraps at large text: the field keeps a 12rem basis, so Add moves under it instead of pushing off-screen. */}
+      <div className="flex flex-wrap gap-2 items-end" data-testid="body-controls">
+        <Select label={t('progress.measurement')} value={kind} onChange={(e) => setRequested(e.target.value as MeasurementKind)} fieldClassName="flex-1 basis-[12rem]">
           {MEASUREMENT_KINDS.filter((k) => available.includes(k.value)).map((k) => (
             <option key={k.value} value={k.value}>{t(k.label)}</option>
           ))}
         </Select>
-        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+        <Button variant="primary" className="shrink-0" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
           {t('progress.add')}
         </Button>
       </div>

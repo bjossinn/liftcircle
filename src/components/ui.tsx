@@ -169,7 +169,7 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
 /* ----------------------------------------------------------------- Form */
 export function Field({ label, hint, error, children, htmlFor, className }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string; className?: string }) {
   return (
-    <div className={clsx('flex flex-col gap-1.5', className)}>
+    <div className={clsx('flex flex-col gap-1.5 min-w-0', className)}>
       <label htmlFor={htmlFor} className="text-[0.875rem] leading-5 font-semibold text-ink">
         {label}
       </label>
@@ -314,7 +314,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   },
 );
 
-export function Select({ label, hint, error, className, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label?: ReactNode; hint?: ReactNode; error?: string | null }) {
+/** `className` styles the native control; `fieldClassName` sizes the labelled wrapper (e.g. its flex basis in a row). */
+export function Select({ label, hint, error, className, fieldClassName, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label?: ReactNode; hint?: ReactNode; error?: string | null; fieldClassName?: string }) {
   const auto = useId();
   const iid = id ?? auto;
   const el = (
@@ -324,7 +325,7 @@ export function Select({ label, hint, error, className, id, children, ...rest }:
   );
   if (!label) return el;
   return (
-    <Field label={label} hint={hint} error={error} htmlFor={iid}>
+    <Field label={label} hint={hint} error={error} htmlFor={iid} className={fieldClassName}>
       {el}
     </Field>
   );

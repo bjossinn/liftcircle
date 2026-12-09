@@ -89,7 +89,7 @@ export function CardioSection({ d }: { d: ProgressData }) {
 
   return (
     <div className="flex flex-col gap-6" data-progress-body>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.activitiesLabel')} value={d.rangeActivities.length} />
         <Stat label={t('progress.activityTime')} value={formatMinutes(totalMin * 60)} />
         {anyDistance && <Stat label={t('progress.distance')} value={distanceText(totalDist, du, 1)} />}

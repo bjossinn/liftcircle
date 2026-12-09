@@ -49,7 +49,7 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
     const points = logged.map((x) => ({ date: x.date, value: round(x.proteinG!, 1) }));
     return (
       <div className="flex flex-col gap-6" data-progress-body>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
           <Stat label={t('progress.loggedDays')} value={logged.length} />
           <Stat label={t('progress.average')} value={`${num(avg)} g`} />
         </div>
@@ -82,7 +82,7 @@ export function NutritionSection({ d, proteinTargetG }: { d: ProgressData; prote
 
   return (
     <div className="flex flex-col gap-6" data-progress-body>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.targetMet')} value={`${met}/${logged.length}`} sub={t('progress.loggedDays')} />
         <Stat label={t('progress.average')} value={`${num(avg)} g`} sub={t('progress.proteinTargetValue', { target })} />
         <Stat label={t('progress.noData')} value={tp('progress.dayCount', noData)} />

@@ -8,6 +8,7 @@ import { useExercises } from '@/data/catalog';
 import { useFavoriteExercises, useRecentExerciseIds } from '@/features/exercises/useExerciseData';
 import { CustomExerciseForm } from '@/features/exercises/CustomExerciseForm';
 import { useT } from '@/i18n';
+import { useShortViewport } from '@/lib/chrome';
 import { exerciseDisplayName } from '@/data/catalogText';
 
 /* ------------------------------------------------------------ filters */
@@ -167,6 +168,9 @@ function PickerBody({ onClose, onPick, suggestIds, excludeIds, fits, fitsNote, o
   const results = useMemo(() => (searching ? searchExercises(available, query, filters) : []), [searching, available, query, filters]);
   const all = useMemo(() => [...available].sort((a, b) => exerciseDisplayName(a).localeCompare(exerciseDisplayName(b), locale)), [available]);
 
+  // Search, filters and the fit note stay pinned only when there's room: at large text on a short screen the pinned
+  // panel would be taller than the sheet's scroll area and cover every result (Workshop PR 3 review).
+  const shortViewport = useShortViewport();
   const pick = (ex: Exercise) => {
     onPick(ex);
     onClose();
@@ -179,7 +183,7 @@ function PickerBody({ onClose, onPick, suggestIds, excludeIds, fits, fitsNote, o
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 bg-surface pb-2 -mx-5 px-5">
+      <div className={cx('bg-surface pb-2 -mx-5 px-5', !shortViewport && 'sticky top-0 z-10')} data-testid="picker-controls">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-5 text-muted" aria-hidden />
           <Input

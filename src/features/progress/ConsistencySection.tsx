@@ -72,7 +72,7 @@ export function ConsistencySection({ d }: { d: ProgressData }) {
 
   return (
     <div className="flex flex-col gap-6" data-progress-body>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.workouts')} value={workouts} />
         <Stat label={t('progress.activitiesLabel')} value={acts} />
         <Stat label={t('progress.perWeek')} value={num(avg)} />

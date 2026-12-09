@@ -171,7 +171,7 @@ export function ChartTip({ active, payload, label, labelFmt, valueFmt }: {
           const v = typeof p.value === 'number' ? p.value : Number(p.value);
           return (
             <div key={i} className="flex items-center gap-2 text-muted">
-              <span className="inline-block size-2" style={{ background: p.color ?? (p.payload as { fill?: string } | undefined)?.fill }} aria-hidden />
+              <TipSwatch paint={p.color ?? (p.payload as { fill?: string } | undefined)?.fill} />
               <span>{name}:</span>
               <span className="text-ink tabular">{valueFmt ? valueFmt(v, name) : typeof p.value === 'number' ? num(p.value) : String(p.value)}</span>
             </div>
@@ -284,6 +284,31 @@ export function signed(delta: number, fmt: (abs: number) => string): string | nu
   return `${delta > 0 ? '+' : '\u2212'}${fmt(Math.abs(delta))}`;
 }
 
+/** A 12 px patterned bar swatch for series i (the same texture as the bars), drawn as SVG so it works anywhere. */
+export function BarSwatch({ series, color, size = 12 }: { series: number; color: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" className="shrink-0" aria-hidden data-swatch={series}>
+      <rect width="12" height="12" fill={color} />
+      {series > 0 && (
+        <g transform={series === 1 ? 'rotate(45 6 6)' : undefined}>
+          {series === 1 && [-3, 3, 9, 15].map((x) => <line key={x} x1={x} y1={-6} x2={x} y2={18} stroke="var(--c-surface)" strokeWidth="2" />)}
+          {series === 2 && [3, 9].flatMap((x) => [3, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.2" fill="var(--c-surface)" />))}
+          {series === 3 && <path d="M0 3H12M0 9H12M3 0V12M9 0V12" stroke="var(--c-surface)" strokeWidth="1.2" />}
+          {series === 4 && <path d="M0 3H12M0 9H12" stroke="var(--c-surface)" strokeWidth="1.5" />}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** A series' paint as a tooltip swatch: a patterned bar fill (`url(#he-series-…-i)`, an SVG paint server that CSS
+ *  backgrounds can't use) becomes a BarSwatch in that series' colour; a plain colour stays a square. */
+export function TipSwatch({ paint }: { paint?: string }) {
+  const m = paint?.match(/^url\(#he-series-[^)]*-(\d)\)$/);
+  if (m) return <BarSwatch series={Number(m[1])} color={`var(--c-chart-${Number(m[1]) + 1})`} size={10} />;
+  return <span className="inline-block size-2.5 shrink-0" style={{ background: paint }} aria-hidden data-swatch="plain" />;
+}
+
 /**
  * Small inline legend; identity never relies on colour alone. A line series shows its line style and marker shape; a
  * bar series (`bar`) shows a square swatch with the same pattern as its bars (series 1 solid).
@@ -297,17 +322,7 @@ export function Legend({ items }: { items: { label: string; color: string; dashe
         return (
           <li key={i.label} className="flex items-center gap-1.5" data-series={i.series}>
             {i.bar ? (
-              <svg width="12" height="12" viewBox="0 0 12 12" className="shrink-0">
-                <rect width="12" height="12" fill={i.color} />
-                {i.series != null && i.series > 0 && (
-                  <g transform={i.series === 1 ? 'rotate(45 6 6)' : undefined}>
-                    {i.series === 1 && [-3, 3, 9, 15].map((x) => <line key={x} x1={x} y1={-6} x2={x} y2={18} stroke="var(--c-surface)" strokeWidth="2" />)}
-                    {i.series === 2 && [3, 9].flatMap((x) => [3, 9].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.2" fill="var(--c-surface)" />))}
-                    {i.series === 3 && <path d="M0 3H12M0 9H12M3 0V12M9 0V12" stroke="var(--c-surface)" strokeWidth="1.2" />}
-                    {i.series === 4 && <path d="M0 3H12M0 9H12" stroke="var(--c-surface)" strokeWidth="1.5" />}
-                  </g>
-                )}
-              </svg>
+              <BarSwatch series={i.series ?? 0} color={i.color} />
             ) : (
               <svg width="22" height="10" viewBox="0 0 22 10" className="shrink-0">
                 <line x1="1" y1="5" x2="21" y2="5" stroke={i.color} strokeWidth="2" strokeDasharray={dash} />

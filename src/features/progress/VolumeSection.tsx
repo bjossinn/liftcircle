@@ -64,7 +64,7 @@ export function VolumeSection({ d }: { d: ProgressData }) {
 
   return (
     <div className="flex flex-col gap-6" data-progress-body>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="progress-metrics">
         <Stat label={t('progress.workingSets')} value={totals.workingSets} sub={tp('progress.setsPerWeek', round(totals.workingSets / weeks, 1))} />
         {available.includes('freeWeightKg') && <Stat label={t('progress.freeWeights')} value={`${fmtInt(fromKg(totals.freeWeightKg, unit))}`} sub={unit} />}
         {available.includes('machineKg') && <Stat label={t('progress.machines')} value={`${fmtInt(fromKg(totals.machineKg, unit))}`} sub={unit} />}

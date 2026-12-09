@@ -113,7 +113,7 @@ function OptIn() {
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NavTile to="/nutrition/recipes" icon={<BookOpen className="size-5" />} label={t('nutrition.home.browse_recipes')} />
         <NavTile to="/nutrition/plan" icon={<CalendarDays className="size-5" />} label={t('nutrition.home.meal_plan')} />
       </div>
@@ -358,7 +358,7 @@ function DayView() {
       )}
 
       <SectionTitle>{t('nutrition.home.plan_tools')}</SectionTitle>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NavTile to="/nutrition/recipes" icon={<BookOpen className="size-5" />} label={t('foodLog.tab.recipes')} />
         <NavTile to="/nutrition/plan" icon={<CalendarDays className="size-5" />} label={t('nutrition.home.meal_plan')} />
         <NavTile to="/nutrition/shopping" icon={<ShoppingCart className="size-5" />} label={t('nutrition.mealPlan.shopping_list')} />
@@ -427,7 +427,7 @@ function EntryForm({ entry, onDone }: { entry: FoodLogEntry; onDone: () => void 
           }}
         />
       )}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
         <NumberInput label={t('aiCard.macro.calories')} suffix="kcal" value={draft.kcal} min={0} max={10000} decimals={false} onChange={setMacro('kcal')} placeholder={t('settings.unknown')} />
         <NumberInput label={t('progress.protein')} suffix="g" value={draft.protein} min={0} max={1000} onChange={setMacro('protein')} placeholder={t('settings.unknown')} />
         <NumberInput label={t('aiCard.macro.carbs')} suffix="g" value={draft.carbs} min={0} max={2000} onChange={setMacro('carbs')} placeholder={t('settings.unknown')} />

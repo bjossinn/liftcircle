@@ -93,3 +93,118 @@ test('recipe detail: ingredient swaps and exclusions stay visible; the ingredien
     await sweep(page, `recipe detail @${pct}%`);
   }
 });
+
+/**
+ * PR 3 review P2-2: an open form sheet at 360×640 and 200 % text. Every field and button stays inside the sheet (no
+ * field wider than the ~278 px the sheet leaves), nothing scrolls sideways, and each control takes a real pointer hit.
+ */
+const SHEET_CONTROLS = '[role="dialog"] input:not([type="checkbox"]):not([type="radio"]), [role="dialog"] select, [role="dialog"] textarea, [role="dialog"] button';
+async function sheetCheck(page: Page, at: string) {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const r = await dialog.evaluate((d) => {
+    const b = d.getBoundingClientRect();
+    const out = [...d.querySelectorAll('input, select, textarea, button, label')]
+      .filter((f) => {
+        const x = f.getBoundingClientRect();
+        return x.width > 0 && (x.left < b.left - 0.5 || x.right > b.right + 0.5);
+      })
+      .map((f) => `${f.tagName} ${f.getAttribute('aria-label') ?? f.textContent?.slice(0, 24)} ${Math.round(f.getBoundingClientRect().right)}>${Math.round(b.right)}`);
+    const sideways = [d, ...d.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => String((e as HTMLElement).className).slice(0, 50));
+    return { out, sideways };
+  });
+  expect(r.out, `${at} fields outside the sheet`).toEqual([]);
+  expect(r.sideways, `${at} sideways scroll inside the sheet`).toEqual([]);
+  expect(await noSideScroll(page), `${at} page side scroll: ${await wide(page)}`).toBeLessThanOrEqual(0);
+  expect(await minTarget(page, SHEET_CONTROLS), `${at} smallest target`).toBeGreaterThanOrEqual(48);
+  expect(await hitFailures(page, SHEET_CONTROLS), `${at} hit test`).toEqual([]);
+}
+
+test('nutrition form sheets at 200 % (Log this meal, custom food, edit entry): fields stay inside the sheet and take pointer hits (EN/IS)', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await expect(page.getByTestId('today-nutrition')).toBeVisible();
+  for (const lang of ['en', 'is'] as const) {
+    if (lang === 'is') await toIcelandic(page);
+    const t = S(lang);
+    await page.setViewportSize({ width: 360, height: 640 });
+    // Recipe detail → Log this meal.
+    await page.goto('/nutrition/recipes');
+    await page.locator('main a[href^="/nutrition/recipes/"]').first().click();
+    await expect(page).toHaveURL(/\/nutrition\/recipes\/[^/?]+/);
+    await scaleText(page, 200);
+    await page.getByRole('button', { name: t['nutrition.recipe.log_this_meal'] }).first().click();
+    await sheetCheck(page, `${lang} log this meal`);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Food Log → Custom → New custom food.
+    await page.goto('/nutrition/log');
+    await scaleText(page, 200);
+    await page.getByRole('tab', { name: t['foodLog.tab.custom'] }).click();
+    await page.getByRole('button', { name: t['foodLog.custom.new'] }).first().click();
+    await sheetCheck(page, `${lang} custom food`);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Nutrition → edit a logged entry (logged with Quick protein first).
+    await page.getByRole('tab', { name: t['foodLog.tab.recent'] }).click();
+    await page.getByRole('button', { name: t['foodLog.quickProtein.add'].replace('{{grams}}', '30') }).click();
+    // Wait for the saved confirmation before leaving, so the entry exists.
+    await expect(page.getByText(t['foodLog.added'].split('{{')[0].trim()).first()).toBeVisible();
+    await page.goto('/nutrition');
+    await scaleText(page, 200);
+    const editPrefix = t['foodLog.editNamed'].split('{{name}}')[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await page.getByRole('button', { name: new RegExp(`^${editPrefix}`) }).first().click();
+    await sheetCheck(page, `${lang} edit entry`);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('nutrition targets: ingredient checkbox labels and populated meal-plan recipe links are real 48 px pointer targets (EN/IS, 100–200 %)', async ({ page }) => {
+  // PR 3 review P2-4: the clickable label (not the list item around it) and the plan's recipe links carry the 48 px.
+  await page.goto('/?seed=1');
+  await expect(page.getByTestId('today-nutrition')).toBeVisible();
+  for (const lang of ['en', 'is'] as const) {
+    if (lang === 'is') await toIcelandic(page);
+    const t = S(lang);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/nutrition/plan');
+    const generate = page.getByRole('button', { name: t['nutrition.mealPlan.generate_a_week_plan'] });
+    await expect(generate.or(page.getByTestId('plan-recipe-link').first())).toBeVisible();
+    if (await generate.isVisible()) await generate.click();
+    await expect(page.getByTestId('plan-recipe-link').first()).toBeVisible();
+    for (const pct of [100, 175, 200]) {
+      if (pct !== 100) await scaleText(page, pct);
+      const at = `${lang} meal plan @${pct}%`;
+      expect(await page.getByTestId('plan-recipe-link').count(), at).toBeGreaterThan(3);
+      expect(await minTarget(page, '[data-testid="plan-recipe-link"]'), at).toBeGreaterThanOrEqual(48);
+      expect(await hitFailures(page, '[data-testid="plan-recipe-link"]', TAB_BAR), at).toEqual([]);
+    }
+    await page.reload();
+    await page.getByTestId('plan-recipe-link').first().click();
+    await expect(page).toHaveURL(/\/nutrition\/recipes\/[^/?]+/);
+    await expect(page.getByTestId('tick-label').first()).toBeVisible();
+    for (const pct of [100, 175, 200]) {
+      if (pct !== 100) await scaleText(page, pct);
+      const at = `${lang} recipe checklist @${pct}%`;
+      expect(await minTarget(page, '[data-testid="tick-label"]'), at).toBeGreaterThanOrEqual(48);
+      // A row action (Swap) wraps below rather than squeezing the ingredient: each label keeps its 12rem (or the full row).
+      const squeezed = await page.getByTestId('tick-label').evaluateAll((ls) => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return ls.filter((l) => l.getBoundingClientRect().width < Math.min(12 * rem, l.parentElement!.getBoundingClientRect().width) - 1).map((l) => l.textContent?.slice(0, 30));
+      });
+      expect(squeezed, `${at} squeezed ingredient labels`).toEqual([]);
+      expect(await hitFailures(page, '[data-testid="tick-label"]', TAB_BAR), at).toEqual([]);
+    }
+    // A pointer tap anywhere in the 48 px label (here its top-right padding, away from the text and the checkbox) toggles
+    // that ingredient and only that one.
+    const first = page.getByTestId('tick-label').first();
+    await first.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const box = (await first.boundingBox())!;
+    const boxes = page.locator('[data-testid="tick-label"] input[type="checkbox"]');
+    const before = await boxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).checked));
+    await page.mouse.click(box.x + box.width - 8, box.y + 4);
+    // The checked state is persisted and read back, so poll for it.
+    await expect
+      .poll(async () => (await boxes.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).checked))).map((c, i) => c !== before[i]), { message: `${lang} only the tapped ingredient toggles` })
+      .toEqual(before.map((_, i) => i === 0));
+  }
+});

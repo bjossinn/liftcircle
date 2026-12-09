@@ -5,6 +5,15 @@ Supabase project **LiftCircle** (display name, unchanged: renaming it is an owne
 
 ## 8 Dec 2026: Workshop PR 3 — Library, history, progress and nutrition — v1.0.19
 
+**Review round 1 (still 1.0.19):** the exercise picker's search/filter panel is pinned only on tall viewports (at
+360×640 and 175–200 % it covered every result); auto-fit form grids use `minmax(min(Xrem,100%),1fr)` and fields shrink
+(`Field` is `min-w-0`), so Log this meal, the custom-food form and the entry editor fit a 360 px sheet at 200 %; the Body
+measurement selector and Add wrap (`Select fieldClassName` puts the basis on the outer field); recipe checkbox labels and
+meal-plan recipe links are real 48 px targets, and an ingredient's Swap button wraps under it instead of squeezing the
+name to a few letters; Targets' Save is pinned only on tall viewports; patterned-bar tooltip swatches are SVG (CSS can't
+paint `url(#pattern)`). The cold-load test now holds the web fonts and checks before and after they arrive. See the
+spec's "PR 3 review round 1".
+
 Workshop styling for browsing and review screens (docs/specs/workshop.md "PR 3"; notes at the end of the spec).
 Presentation and layout only: search, filters, query state and Back scroll restoration, exercise glyph mappings and
 images, Progress data/aggregation, Food Log behaviour (Recent landing, idempotent Quick protein, atomic batch logging),

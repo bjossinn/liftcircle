@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
-import { Button, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner } from '@/components/ui';
+import { Button, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner, cx } from '@/components/ui';
+import { useShortViewport } from '@/lib/chrome';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import type { ActivityLevel, Goal, NutritionTargets, SexParam } from '@/domain/types';
@@ -39,6 +40,8 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
   const { account, updateAccount } = useApp();
   const toast = useToast();
   const { t, tp, language } = useT();
+  // At large text on a short screen a pinned Save would cover the form; there it stays in place at the end instead.
+  const shortViewport = useShortViewport();
   const factorText = (v: number) => numberText(v, 3);
   const unit = account.settings.units.weight;
   const lengthUnit = account.settings.units.length;
@@ -180,12 +183,12 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
               <NumberInput label={t('nutrition.targets.age')} suffix={t('nutrition.targets.age_suffix')} decimals={false} min={10} max={110} value={age} onChange={setAge} />
               {lengthUnit === 'cm' ? (
                 <NumberInput label={t('nutrition.targets.height')} suffix="cm" min={100} max={250} value={heightCm != null ? round(heightCm, 1) : null} onChange={setHeightCm} />
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
                   <NumberInput label={t('nutrition.targets.height_ft')} suffix="ft" decimals={false} min={3} max={8} value={ft?.ft ?? null} onChange={(v) => setHeightCm(v == null ? null : ftInToCm(v, ft?.inch ?? 0))} />
                   <NumberInput label="in" suffix="in" min={0} max={11.9} value={ft?.inch ?? null} onChange={(v) => setHeightCm(ftInToCm(ft?.ft ?? 5, v ?? 0))} />
                 </div>
@@ -340,7 +343,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
         <>
           <SectionTitle>{t('nutrition.targets.your_targets')}</SectionTitle>
           <div className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
               <NumberInput label={t('progress.protein')} suffix="g" decimals={false} min={0} max={500} value={manual.proteinG} onChange={(v) => setManual({ ...manual, proteinG: v })} placeholder={t('nutrition.targets.none')} />
               <NumberInput label={t('aiCard.macro.calories')} suffix="kcal" decimals={false} min={0} max={8000} value={manual.calories} onChange={(v) => setManual({ ...manual, calories: v })} placeholder={t('nutrition.targets.none')} />
               <NumberInput label={t('aiCard.macro.carbs')} suffix="g" decimals={false} min={0} max={1000} value={manual.carbsG} onChange={(v) => setManual({ ...manual, carbsG: v })} placeholder={t('nutrition.targets.none')} />
@@ -403,7 +406,7 @@ function TargetsForm({ weightKg }: { weightKg: number | null }) {
         <p>{t('nutrition.targets.protein_powders_and_other_supplements_are')}</p>
       </div>
 
-      <div className="sticky bottom-[calc(var(--chrome-bottom)+0.75rem)] mt-4">
+      <div className={cx('mt-4', !shortViewport && 'sticky bottom-[calc(var(--chrome-bottom)+0.75rem)]')} data-testid="targets-save">
         <Button variant="primary" size="lg" block onClick={save} loading={busy}>
           {t('common.save')}
         </Button>
@@ -422,7 +425,7 @@ function ResultSummary({ targets: tg, full }: { targets: NutritionTargets; full:
       [t('aiCard.macro.fat'), tg.fatG != null ? `${numberText(tg.fatG)} g` : '–'],
     );
   return (
-    <div className={full ? 'grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-2' : 'grid grid-cols-1'}>
+    <div className={full ? 'grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-3 gap-y-2' : 'grid grid-cols-1'}>
       {items.map(([k, v]) => (
         <div key={k}>
           <div className="text-[0.875rem] leading-5 text-muted break-words">{k}</div>

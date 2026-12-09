@@ -76,8 +76,10 @@ export default function RecipeDetailPage() {
 /** A tick-off row: a real checkbox with a large tap target; ticked rows are struck through. */
 function TickRow({ checked, onChange, label, children, action }: { checked: boolean; onChange: (v: boolean) => void; label: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <li className="flex items-start gap-2 py-2.5">
-      <label className="flex flex-1 min-w-0 items-start gap-3 cursor-pointer">
+    <li className="flex flex-wrap items-start gap-x-2">
+      {/* The label itself is the 48 px target (the list item's padding isn't clickable). Its 12rem basis lets a row action
+          (Swap / Leave out) wrap underneath at large text instead of squeezing the ingredient to a few letters wide. */}
+      <label className="flex flex-1 basis-[12rem] min-w-0 min-h-12 items-start gap-3 py-2.5 cursor-pointer" data-testid="tick-label">
         <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
         <span
           aria-hidden
@@ -90,7 +92,7 @@ function TickRow({ checked, onChange, label, children, action }: { checked: bool
         </span>
         <span className={cx('min-w-0 flex-1', checked && 'line-through text-muted')}>{children}</span>
       </label>
-      {action}
+      {action && <div className="shrink-0 ml-auto">{action}</div>}
     </li>
   );
 }
@@ -265,7 +267,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
       <section aria-labelledby="recipe-macros" data-section="macros">
         <SectionTitle id="recipe-macros">{t('nutrition.recipe.per_serving')}</SectionTitle>
         <div className="border-t-2 border-line-input pt-4" data-flat="section">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-3 gap-y-2">
             <Stat label="kcal" value={displayMacro(ps.kcal, 'kcal')} />
             <Stat label={t('progress.protein')} value={`${displayMacro(ps.protein, 'protein')} g`} />
             <Stat label={t('aiCard.macro.carbs')} value={`${displayMacro(ps.carbs, 'carbs')} g`} />
@@ -390,7 +392,7 @@ function RecipeView({ recipeId, back }: { recipeId: ID; back: ReactNode }) {
         <Button variant="primary" size="lg" block icon={<NotebookPen className="size-5" />} onClick={() => setLogOpen(true)}>
           {t('nutrition.recipe.log_this_meal')}
         </Button>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
           <Button variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => setPlanOpen(true)}>
             {t('nutrition.recipe.add_to_meal_plan')}
           </Button>
@@ -502,7 +504,7 @@ function LogSheet({ open, onClose, recipeId, swaps }: { open: boolean; onClose: 
       }
     >
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="log-recipe-date" className="text-sm font-medium">
               {t('progress.date')}

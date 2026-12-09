@@ -85,7 +85,7 @@ export default function SessionDetailPage() {
     >
       <section className="space-y-4" data-testid="session-detail-meta">
         <Input label={t('workout.custom.name')} defaultValue={session.name} maxLength={80} onBlur={(e) => e.target.value.trim() && e.target.value !== session.name && void save((s) => ({ ...s, name: e.target.value.trim(), nameEdited: true }))} />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
           <Input
             label={t('progress.date')}
             type="date"
@@ -103,7 +103,7 @@ export default function SessionDetailPage() {
           />
         </div>
         {summary && (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="session-detail-metrics">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6.5rem,100%),1fr))] gap-x-4 gap-y-3 border-y border-line py-3" data-testid="session-detail-metrics">
             <Stat label={t('program.workingSets')} value={summary.workingSets} />
             <Stat label={t('workout.historyDetail.warm_up_sets')} value={summary.warmupSets} />
             <Stat label={t('summary.exercises')} value={summary.exercisesDone} />
@@ -169,7 +169,7 @@ export default function SessionDetailPage() {
       <SectionTitle variant="heading">{t('workout.custom.notes')}</SectionTitle>
       <Textarea aria-label={t('workout.notes')} defaultValue={session.notes ?? ''} onBlur={(e) => e.target.value !== (session.notes ?? '') && void save((s) => ({ ...s, notes: e.target.value.trim() || undefined }))} />
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 mt-6">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2 mt-6">
         <Button icon={<Repeat className="size-4" />} onClick={() => void repeat(session)}>
           {t('workout.historyDetail.repeat')}
         </Button>

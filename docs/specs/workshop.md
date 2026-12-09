@@ -490,3 +490,33 @@ The result should feel like the same Hard Earned brand, built with a different c
 - **Follow-up (b).** `src/app/tabLabels.ts` holds the soft-hyphenated labels per language and translation key; an entry
   is used only while its text (minus U+00AD) equals the current translation.
 - **Follow-up (c).** The composer test clicks "Remove photo 1", expects the preview and button gone, re-attaches, then sends.
+
+### PR 3 review round 1 (still v1.0.19)
+
+- **P2-1, exercise picker at large text.** `PickerBody` pins its search/filter/fit panel (`sticky top-0`) only when
+  `useShortViewport()` is false; at 360×640 and 175–200 % the panel was taller than the sheet's scroll area and covered
+  every result, so there it scrolls away with the list. E2E opens the real Add and Swap pickers from the logger at
+  175/200 % in EN and IS, hit-tests the first result and selects it with a real pointer click (the sheet closes and the
+  picked exercise is in the workout).
+- **P2-2, form sheets at 200 %.** Every `repeat(auto-fit,minmax(Xrem,1fr))` grid is now
+  `minmax(min(Xrem,100%),1fr)` (Progress, session detail, Food Log, Targets, Nutrition, recipe detail), and `Field` is
+  `min-w-0`, so a field shrinks to the ~278 px a 360 px sheet leaves instead of needing 288 px. E2E opens Log this meal,
+  the new-custom-food form and the entry editor at 200 % (EN/IS) and asserts every control inside the sheet, no
+  sideways scroll, 48 px targets and pointer hits.
+- **P2-3, Body controls.** The selector + Add row wraps (`flex-wrap`); `Select` takes `fieldClassName` for its outer
+  `Field` (the old `className` went to the native control), here `flex-1 basis-[12rem]`; Add is `shrink-0`. The Progress
+  test seeds two bodyweight entries through the real editor, sweeps `select` too, and asserts the row's controls stay
+  inside it at every scale and that Add wraps under the field at 200 %.
+- **P2-4, real 48 px targets.** The recipe checklist's `label` (not the `li`) carries `min-h-12`; meal-plan recipe links
+  are `flex min-h-12` (`data-testid="plan-recipe-link"`). New E2E generates a plan, then checks plan links and checkbox
+  labels for 48 px and pointer hits at 100–200 % (EN/IS), and that a tap in a label's padding toggles only that item.
+  That test found a further bug: an ingredient's Swap button squeezed the label to a few letters wide at 200 % (the
+  row didn't wrap); the row now wraps (`flex-wrap`, label `basis-[12rem]`, action `shrink-0`), asserted per label.
+- **Targets Save.** Running the sweep again showed Targets' sticky Save covering the form at 360×640 / 200 %; like the
+  other pinned bars it is sticky only when `useShortViewport()` is false.
+- **P3, cold-font test.** The cold-load test now routes every `.woff2` request from context creation and holds it, so
+  onboarding never warms the fonts; it asserts that font requests are held and no `FontFace` is loaded, runs the width,
+  spill and header-overlap checks, then releases the fonts, waits for them to load and runs the same checks again.
+- **P3, tooltip swatches.** `ChartTip` rendered `url(#he-series-…)` (an SVG paint server) as a CSS background, which
+  paints nothing. `TipSwatch` turns pattern paints into the same SVG `BarSwatch` the legend uses (unit-tested in
+  `tests/unit/chartSwatch.test.tsx`); plain colours stay a CSS swatch.

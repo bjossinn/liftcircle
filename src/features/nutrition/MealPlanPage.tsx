@@ -138,7 +138,7 @@ export default function MealPlanPage() {
                       <div className="min-w-0 flex-1">
                         <div className="text-[0.875rem] leading-5 text-muted break-words">{mealLabel(it.slot, language)}</div>
                         {/* The item's ingredient swaps travel with the link, so removed ingredients stay removed. */}
-                        <Link to={recipeLink(r.id, it.swaps)} className="text-[1rem] leading-6 font-medium underline-offset-4 hover:underline block break-words">
+                        <Link to={recipeLink(r.id, it.swaps)} className="text-[1rem] leading-6 font-medium underline-offset-4 hover:underline flex items-center min-h-12 break-words" data-testid="plan-recipe-link">
                           {name}
                         </Link>
                         {it.extras?.length ? (
