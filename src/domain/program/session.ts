@@ -3,7 +3,7 @@
  * warm-up sets for main lifts and working sets pre-filled from progression suggestions and the
  * previous comparable performance. Suggestions only pre-fill; nothing is completed until the user logs it.
  */
-import type { EnteredValue, Exercise, Experience, ID, ISODate, LoggedSet, Prescription, SessionExercise, SessionTemplate, Settings, WeightUnit, WorkoutSession } from '@/domain/types';
+import type { EnteredValue, Exercise, Experience, ID, ISODate, LoggedSet, Prescription, SuggestedField, SessionExercise, SessionTemplate, Settings, WeightUnit, WorkoutSession } from '@/domain/types';
 import { uuid } from '@/lib/id';
 import { fromKg, round } from '@/domain/units';
 import { comparableHistory, incrementFor, isBeginner, lastPerformed, plateIncrementKg, suggestNext, workingSets, type Suggestion } from '@/domain/progression';
@@ -104,6 +104,7 @@ export function buildSessionFromTemplate(t: SessionTemplate, ctx: BuildCtx): Wor
       }
       sets.push(set);
     }
+    for (const st of sets) markSuggested(st);
     return { id: uuid(), exerciseId: rx.exerciseId, order, prescription, sets };
   });
 
@@ -125,4 +126,16 @@ export function buildSessionFromTemplate(t: SessionTemplate, ctx: BuildCtx): Wor
   if (ctx.programVersion != null) s.programVersion = ctx.programVersion;
   if (ctx.plannedDate) s.plannedDate = ctx.plannedDate;
   return s;
+}
+
+/** Mark every pre-filled value of a not-yet-logged set as a suggestion (shown faint until typed over or confirmed). */
+export function markSuggested(st: LoggedSet): LoggedSet {
+  const f: SuggestedField[] = [];
+  if (st.weightKg != null) f.push('weight');
+  if (st.reps != null) f.push('reps');
+  if (st.durationSec != null) f.push('duration');
+  if (st.distanceM != null) f.push('distance');
+  if (f.length) st.suggested = f;
+  else delete st.suggested;
+  return st;
 }

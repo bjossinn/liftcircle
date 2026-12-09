@@ -290,7 +290,15 @@ export interface LoggedSet {
   rir?: number | null;
   completed: boolean;
   completedAt?: Epoch;
+  /**
+   * Values the app pre-filled (program suggestion, last time, a repeated workout) that the person has not typed or
+   * confirmed yet. The logger shows them faint until they are typed over or the set is completed, which clears them.
+   * Display-only: optional, absent on older records and ignored by stats and history.
+   */
+  suggested?: SuggestedField[];
 }
+
+export type SuggestedField = 'weight' | 'reps' | 'duration' | 'distance';
 
 export interface SessionExercise {
   id: ID;

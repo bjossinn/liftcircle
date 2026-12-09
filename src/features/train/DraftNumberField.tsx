@@ -24,6 +24,12 @@ export interface DraftNumberFieldProps {
   max?: number;
   className?: string;
   inputClassName?: string;
+  /**
+   * The value is a suggestion the person hasn't typed or confirmed (LoggedSet.suggested). It is shown faint and at
+   * normal weight (placeholder-like, ≥ 3:1 in both themes) until they type in the field; committing it, even unchanged
+   * (Enter or blur after typing), confirms it.
+   */
+  suggested?: boolean;
   /** Local-draft key (session:set:field). Enables restore after reload/close. */
   draftKey?: string;
   /** Lets the logger flush this set's fields before completing it. */
@@ -56,6 +62,8 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
   langRef.current = language;
   const textRef = useRef(text);
   const dirty = useRef(false);
+  // Set on the first keystroke: from then on the value is the person's own, shown at full strength straight away.
+  const [typed, setTyped] = useState(false);
   const focused = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const propsRef = useRef(props);
@@ -82,7 +90,8 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
     const v = p.kind === 'empty' ? null : p.value;
     const key = propsRef.current.draftKey;
     dirty.current = false;
-    if (v === propsRef.current.value) {
+    // An unchanged value is not re-written, except a suggestion typed over with the same number: committing it confirms it.
+    if (v === propsRef.current.value && !propsRef.current.suggested) {
       if (key) clearLocalDraft(key);
       setLocalError(null);
       return null;
@@ -150,12 +159,16 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
       autoComplete="off"
       placeholder={props.placeholder}
       aria-invalid={!!error || undefined}
+      data-suggested={props.suggested && !typed && value != null ? 'true' : undefined}
       title={error ?? undefined}
       className={clsx(
         // Workshop field: opaque field surface, 2 px functional border, 2 px corners, 48 px tall. Callers may add a type
         // role (.type-set-value) for the logger's 20/24 values.
         'w-full min-h-12 rounded-sm bg-field border-2 border-line-input px-2 text-[1rem] text-ink placeholder:text-faint focus:border-ink aria-[invalid=true]:border-danger tabular text-center',
         props.inputClassName,
+        // Suggested (pre-filled, not yet the person's): faint and regular weight, so it never reads as a logged value.
+        props.suggested && !typed && value != null && 'text-faint! font-normal!',
+        'placeholder:font-normal',
       )}
       value={text}
       onFocus={(e) => {
@@ -165,6 +178,7 @@ export function DraftNumberField(props: DraftNumberFieldProps) {
       onChange={(e) => {
         const typed = e.currentTarget.value;
         setText(typed);
+        setTyped(true);
         dirty.current = true;
         const p = parseNumberText(typed, opts.current);
         setLocalError(p.kind === 'invalid' ? p.problem : null);

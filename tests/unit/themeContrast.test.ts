@@ -143,6 +143,14 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
     expect(ratio(c(fg), over(c(soft), c('surface')))).toBeGreaterThanOrEqual(4.5);
   });
 
+  // Product owner (PR 4): a suggested set value (faint, regular weight) stays legible (≥ 3:1, in fact ≥ 4.5:1) on the
+  // field in both themes, yet reads clearly lighter than an entered value (primary text).
+  it('suggested set values: faint on the field ≥ 3:1 and clearly lighter than entered text', () => {
+    const faint = ratio(c('faint'), c('field'));
+    expect(faint).toBeGreaterThanOrEqual(3);
+    expect(ratio(c('text'), c('field')) / faint).toBeGreaterThanOrEqual(1.8);
+  });
+
   it('labels on fills: primary (rest, hover, pressed), destructive, disabled, completed sets ≥ 4.5:1', () => {
     for (const fill of ['ember', 'ember-hover', 'ember-pressed']) expect(ratio(c('accent-ink'), c(fill)), fill).toBeGreaterThanOrEqual(4.5);
     for (const fill of ['danger-fill', 'danger-fill-hover', 'danger-fill-pressed']) expect(ratio(c('on-danger'), c(fill)), fill).toBeGreaterThanOrEqual(4.5);

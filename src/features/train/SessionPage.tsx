@@ -11,7 +11,7 @@ import { saveRecord, alive } from '@/db/repo';
 import { trackSetLogged, trackWorkoutCompleted } from '@/analytics/analytics';
 import { useToast } from '@/components/toast';
 import { ACTION_LINK, Badge, Button, ConfirmDialog, EmptyState, IconButton, Input, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
-import type { CoachStyle, Exercise, Experience, ID, LoggedSet, SessionExercise, SetType, Settings, WeightUnit, WorkoutSession } from '@/domain/types';
+import type { CoachStyle, Exercise, Experience, ID, LoggedSet, SessionExercise, SetType, Settings, SuggestedField, WeightUnit, WorkoutSession } from '@/domain/types';
 import { useExercises } from '@/data/catalog';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseIllustration, ExerciseThumb, hasIllustration } from '@/components/ExerciseVisual';
@@ -1146,7 +1146,14 @@ export function SetRow(props: {
   const key = (f: string) => draftKey(props.sessionId, set.id, f);
   // Values use the set-value role (20/24 Inter 600, tabular). Completed rows lose emphasis (no field fill, the subtle
   // rule as their boundary, secondary-text values) but stay fully opaque and editable; the ✓ carries the state.
-  const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-muted');
+  // Product owner (PR 4): a confirmed value is full-strength ink, never secondary text; only a suggestion is faint.
+  const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-ink');
+  const sug = (f: SuggestedField) => !set.completed && !!set.suggested?.includes(f);
+  /** Commit a field the person typed: its value is theirs now, so it is no longer a suggestion. */
+  const commit = (f: SuggestedField, patch: Partial<LoggedSet>) => {
+    const rest = set.suggested?.filter((x) => x !== f);
+    return props.onChange({ ...patch, ...(set.suggested ? { suggested: rest?.length ? rest : undefined } : {}) });
+  };
   // The current set: a 2 px accent-ink rail on the row, aria-current and a spoken "Current set"; its ✓ is the one
   // local ember action. No wash.
   const next = !set.completed && !!props.isNext;
@@ -1187,7 +1194,8 @@ export function SetRow(props: {
               draftKey={key('weight')}
               setId={set.id}
               error={errors?.weight}
-              onCommit={(v) => props.onChange(v == null ? { weightKg: null, entered: undefined } : { weightKg: toKg(v, unit), entered: { value: v, unit } })}
+              onCommit={(v) => commit('weight', v == null ? { weightKg: null, entered: undefined } : { weightKg: toKg(v, unit), entered: { value: v, unit } })}
+              suggested={sug('weight')}
               inputClassName={cls}
             />
           </div>
@@ -1202,7 +1210,8 @@ export function SetRow(props: {
               draftKey={key('distance')}
               setId={set.id}
               error={errors?.distance}
-              onCommit={(v) => props.onChange({ distanceM: v })}
+              onCommit={(v) => commit('distance', { distanceM: v })}
+              suggested={sug('distance')}
               inputClassName={cls}
             />
           </div>
@@ -1218,7 +1227,8 @@ export function SetRow(props: {
               draftKey={key('duration')}
               setId={set.id}
               error={errors?.duration}
-              onCommit={(v) => props.onChange({ durationSec: v })}
+              onCommit={(v) => commit('duration', { durationSec: v })}
+              suggested={sug('duration')}
               inputClassName={cls}
             />
           ) : (
@@ -1231,7 +1241,8 @@ export function SetRow(props: {
               draftKey={key('reps')}
               setId={set.id}
               error={errors?.reps}
-              onCommit={(v) => props.onChange({ reps: v })}
+              onCommit={(v) => commit('reps', { reps: v })}
+              suggested={sug('reps')}
               inputClassName={cls}
             />
           )}
