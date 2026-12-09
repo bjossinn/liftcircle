@@ -44,7 +44,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       if (!mounted.current) return;
       const id = nextId++;
       setItems((xs) => {
-        const plain = xs.filter((x) => x.variant !== 'coach');
+        // The same plain message already on screen (e.g. "Ready to work offline" from several service-worker events) is
+        // replaced rather than stacked, so the newest copy keeps its full duration and only one is shown.
+        const plain = xs.filter((x) => x.variant !== 'coach' && !(opts.variant !== 'coach' && x.message === message && !x.action));
         const coach = xs.filter((x) => x.variant === 'coach');
         return opts.variant === 'coach' ? [...plain, { id, message, ...opts }] : [...plain.slice(-2), ...coach, { id, message, ...opts }];
       });
