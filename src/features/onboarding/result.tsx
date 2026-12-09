@@ -1,9 +1,11 @@
 /** The program preview at the end of onboarding: the suggested plan, editable before it's saved. */
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { LayoutGrid, Pencil, Shuffle } from 'lucide-react';
-import { Badge, Button, Card, Notice, SectionTitle, Sheet } from '@/components/ui';
+import { Badge, Button, Notice, SectionTitle, Sheet } from '@/components/ui';
 import { weekdaysText } from '@/domain/program/explain';
 import { regenerateTemplates, suggestProgramName } from '@/domain/program/generator';
+import { planAnswers } from '@/domain/program/planAnswers';
 import { effectiveLiftingDays, resolveSplit, splitKeyOfVersion } from '@/domain/program/splits';
 import { localizeGeneratedText, programDisplayName, splitLabel } from '@/domain/program/localize';
 import { locale, t, useT } from '@/i18n';
@@ -64,13 +66,16 @@ export function ResultStep({
   };
   const totalMin = version.schedule.reduce((s, slot) => s + (version.templates.find((t) => t.id === slot.templateId)?.estimatedMinutes ?? 0), 0);
   const [splitOpen, setSplitOpen] = useState(false);
-  const split = resolveSplit(a, effectiveLiftingDays(a));
+  // Resolve the split from the answers the plan is built from (lose fat moves 1–2 days to easy cardio).
+  const pa = planAnswers(a);
+  const split = resolveSplit(pa, effectiveLiftingDays(pa));
   const shownKey = splitKeyOfVersion(version) ?? split.key;
   const canShuffle = version.templates.some((t) => t.exercises.length > 0);
   return (
     <div className="flex flex-col">
-      <Card className="px-4 py-3">
-        <h2 className="text-lg font-semibold">{programDisplayName(suggestProgramName(a, version))}</h2>
+      {/* The plan at a glance: an open section under a 2 px rule (Workshop: no card island). */}
+      <section className="border-t-2 border-line-input pt-4" data-flat="section" data-testid="onboarding-plan-summary">
+        <h2 className="type-section break-words">{programDisplayName(suggestProgramName(a, version))}</h2>
         <p className="text-sm mt-1" data-testid="answers-summary">
           {answersSummary(a)}
         </p>
@@ -86,7 +91,7 @@ export function ResultStep({
             <span className="font-medium">{splitLabel(shownKey)}</span>
             {split.recommended && shownKey === split.key && ' '}
             {split.recommended && shownKey === split.key && (
-              <Badge tone="accent" className="ml-1">
+              <Badge className="ml-1">
                 {t('onboarding.result.recommended')}
               </Badge>
             )}
@@ -96,6 +101,16 @@ export function ResultStep({
           <Notice tone="warn" className="mt-2 py-2.5">
             {localizeGeneratedText(split.adjustment.message)}
           </Notice>
+        )}
+        {a.goal === 'lose_fat' && (
+          // Product owner (PR 4): training supports fat loss, but nutrition drives most of it; the targets already apply a
+          // small deficit (src/domain/nutrition/targets.ts).
+          <p className="mt-3 border-l-[3px] border-line-input pl-3 text-[0.875rem] leading-5" data-testid="fat-loss-nutrition">
+            <span className="text-muted">{t('onboarding.result.fatLossNutrition')}</span>{' '}
+            <Link to="/nutrition/targets" className="inline-flex items-center min-h-12 font-semibold text-ink underline underline-offset-2">
+              {t('onboarding.result.fatLossNutritionLink')}
+            </Link>
+          </p>
         )}
         <div className="flex flex-wrap gap-2 mt-3">
           {split.options.length > 1 && (
@@ -114,7 +129,7 @@ export function ResultStep({
             </Button>
           )}
         </div>
-      </Card>
+      </section>
 
       <WhyItFits version={version} defaultOpen={false} experience={a.experience} />
 

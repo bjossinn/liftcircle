@@ -184,7 +184,7 @@ function NotificationList() {
       {hidden && (
         <Notice className="mb-3">
           {t('social.some_notification_types_are_turned_off')}{' '}
-          <Link to="/settings" className="font-semibold text-accent inline-flex min-h-11 items-center">
+          <Link to="/settings" className="font-semibold text-accent inline-flex min-h-12 items-center">
             {t('social.notification_settings')}
           </Link>
         </Notice>
@@ -202,22 +202,22 @@ function NotificationList() {
               {error}
             </Notice>
           )}
-          <ul className="flex flex-col gap-1">
+          <ul className="-mx-4 border-y border-line divide-y divide-line" data-flat="list">
             {items.map((n) => {
               const Icon = ICON[n.type];
               const unread = freshIds.has(n.id);
               const { who, text } = describeNotification(n, me, language);
               return (
                 <li key={n.id}>
-                  <Link to={linkFor(n, me)} className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 min-h-16 hover:bg-surface-2', unread && 'bg-surface')}>
+                  <Link to={linkFor(n, me)} className={cx('pressable flex items-center gap-3 px-3 py-2.5 min-h-16 hover:bg-surface-2', unread && 'bg-surface ws-rail')}>
                     <span className="relative shrink-0">
                       <Avatar profile={n.actor} />
-                      <span className="absolute -bottom-1.5 -right-1.5 size-6 rounded-full bg-surface-3 border border-line flex items-center justify-center">
+                      <span className="absolute -bottom-1.5 -right-1.5 size-6 rounded-full bg-surface-2 border border-line flex items-center justify-center">
                         <Icon className="size-4 text-accent" aria-hidden />
                       </span>
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px]">
+                      <span className="block text-[1rem] leading-6">
                         {who ? (
                           <>
                             <span className="font-semibold">{who}</span> {text}
@@ -226,7 +226,7 @@ function NotificationList() {
                           text
                         )}
                       </span>
-                      <Time iso={n.createdAt} className="text-xs text-muted" />
+                      <Time iso={n.createdAt} className="type-support" />
                     </span>
                     {unread && (
                       <>

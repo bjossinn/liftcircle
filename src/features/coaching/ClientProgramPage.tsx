@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FilePlus2, Layers, Save, Send, Sparkles, Undo2, Wand2 } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, Input, ListRow, Notice, Page, SectionTitle, Segmented, Sheet, Spinner, Textarea } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, Input, ListRow, Notice, Page, SectionTitle, Segmented, Sheet, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { useExercises } from '@/data/catalog';
@@ -268,11 +268,11 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
 
   return (
     <>
-      <Card className="px-4 py-3">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <p className="text-sm">
           {withSlots(t('coaching.client.building_for', { name: slot('name') }), { name: <span className="font-semibold">{who}</span> })}
         </p>
-        <p className="text-xs text-muted mt-1">
+        <p className="type-support mt-1">
           {overview.training === null
             ? t('coaching.client.x_doesnt_share_training_so_you', { name: who })
             : overview.training.activeProgram
@@ -282,12 +282,12 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
                 })
               : t('coaching.client.x_has_no_active_plan', { name: who })}
         </p>
-      </Card>
+      </section>
 
       {draft === null ? (
         <>
           <SectionTitle>{t('coaching.client.start_from')}</SectionTitle>
-          <Card className="overflow-hidden">
+          <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
             <ul className="divide-y divide-line">
               {base && (
                 <li>
@@ -328,8 +328,8 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
                 </li>
               ))}
             </ul>
-          </Card>
-          {assumed.length > 0 && <p className="text-xs text-muted mt-2 px-1">{t('coaching.client.the_generator_assumes', { assumptions: listText(assumed, language) })}</p>}
+          </section>
+          {assumed.length > 0 && <p className="type-support mt-2 px-1">{t('coaching.client.the_generator_assumes', { assumptions: listText(assumed, language) })}</p>}
         </>
       ) : (
         <>
@@ -343,7 +343,7 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
           )}
           <div className="flex items-center gap-2 mt-3">
             <Badge>{serverStatus === 'draft' ? t('coaching.apply.draft_saved') : t('coaching.client.not_saved_to_the_server_yet')}</Badge>
-            <span className="text-xs text-faint">{t('coaching.client.autosaved_on_this_device')}</span>
+            <span className="type-support">{t('coaching.client.autosaved_on_this_device')}</span>
           </div>
 
           {base && (
@@ -358,7 +358,7 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
                   { value: 'new', label: t('coaching.client.a_new_plan') },
                 ]}
               />
-              <p className="text-xs text-muted mt-1">
+              <p className="type-support mt-1">
                 {draft.revise
                   ? t('coaching.client.adds_a_new_version_to_their', { version: base.version, name: who })
                   : t('coaching.client.becomes_their_single_active_plan_if')}
@@ -382,7 +382,7 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
           </div>
 
           <SectionTitle>{t('coaching.client.for_x', { name: who })}</SectionTitle>
-          <Card className="px-4 py-3 flex flex-col gap-3">
+          <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
             <Textarea label={t('coaching.client.message_with_the_proposal_optional')} maxLength={2000} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
             <Input
               type="date"
@@ -392,20 +392,20 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
               onChange={(e) => setDraft({ ...draft, effectiveDate: e.target.value || null })}
               hint={draft.revise && base ? t('coaching.client.updates_apply_to_their_next_sessions') : t('coaching.client.leave_empty_to_start_when_they')}
             />
-          </Card>
+          </section>
 
           <SectionTitle>{useBase ? t('coaching.client.changes_vs_version', { version: base!.version }) : t('coaching.client.changes')}</SectionTitle>
-          <Card className="px-4 py-3">
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">
             {useBase && !base!.content && base!.approxContent && (
-              <p className="text-xs text-warn mb-2">{t('coaching.client.compared_with_the_version_you_wrote', { name: who })}</p>
+              <p className="text-[0.875rem] leading-5 text-warn mb-2">{t('coaching.client.compared_with_the_version_you_wrote', { name: who })}</p>
             )}
             <ul className="list-disc pl-4 text-sm flex flex-col gap-1">
               {changes.map((c, i) => (
                 <li key={i}>{c}</li>
               ))}
             </ul>
-            <p className="text-xs text-muted mt-2">{t('coaching.client.the_client_sees_this_list_completed')}</p>
-          </Card>
+            <p className="type-support mt-2">{t('coaching.client.the_client_sees_this_list_completed')}</p>
+          </section>
 
           {errors.length > 0 && (
             <Notice tone="danger" className="mt-3">
@@ -415,7 +415,7 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
                   <li key={e}>{e}</li>
                 ))}
               </ul>
-              {unknownCustom && <p className="mt-2 text-xs">{t('coaching.client.custom_exercises_from_your_own_library')}</p>}
+              {unknownCustom && <p className="mt-2 text-[0.875rem] leading-5">{t('coaching.client.custom_exercises_from_your_own_library')}</p>}
             </Notice>
           )}
 
@@ -437,9 +437,9 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
 
       <SectionTitle>{t('coaching.client.proposal_history')}</SectionTitle>
       {history.length === 0 ? (
-        <Card className="px-4 py-3 text-sm text-muted">{t('coaching.client.nothing_sent_yet')}</Card>
+        <section className="border-t-2 border-line-input pt-4 text-sm text-muted" data-flat="section">{t('coaching.client.nothing_sent_yet')}</section>
       ) : (
-        <Card className="overflow-hidden">
+        <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
           <ul className="divide-y divide-line">
             {history.map((p) => (
               <li key={p.id} className="flex items-center">
@@ -468,8 +468,8 @@ function Builder({ rel, overview, proposals, reloadProposals }: { rel: CoachingR
               </li>
             ))}
           </ul>
-          <p className="px-4 py-2 text-xs text-muted">{t('coaching.client.tap_a_proposal_to_start_a')}</p>
-        </Card>
+          <p className="px-4 py-2 type-support">{t('coaching.client.tap_a_proposal_to_start_a')}</p>
+        </section>
       )}
 
       <TemplatePicker
@@ -551,11 +551,11 @@ function TemplatePicker({ open, templates, onClose, onPick }: { open: boolean; t
           const on = sel.includes(st.id);
           return (
             <li key={st.id}>
-              <label className="flex items-center gap-3 min-h-12 px-2 rounded-xl hover:bg-surface-2 cursor-pointer">
+              <label className="flex items-center gap-3 min-h-12 px-2 rounded-sm hover:bg-surface-2 cursor-pointer">
                 <input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={on} onChange={() => setSel(on ? sel.filter((x) => x !== st.id) : [...sel, st.id])} />
                 <span className="min-w-0">
                   <span className="block font-medium truncate">{displaySessionName(st.template)}</span>
-                  <span className="block text-xs text-muted">
+                  <span className="block type-support">
                     {tp('coaching.client.exercises_count', st.template.exercises.length)} · ~{t('coaching.client.x_min', { minutes: st.template.estimatedMinutes })}
                   </span>
                 </span>

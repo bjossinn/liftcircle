@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Send } from 'lucide-react';
-import { Button, Card, EmptyState, ErrorState, Notice, NumberInput, Page, SectionTitle, Segmented, Spinner, Textarea } from '@/components/ui';
+import { Button, EmptyState, ErrorState, Notice, NumberInput, Page, SectionTitle, Segmented, Spinner, Textarea } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { coachingApi } from '@/backend/coaching';
@@ -118,14 +118,14 @@ export default function CheckInPage() {
           )}
 
           <SectionTitle>{t('coaching.checkIn.how_are_you_feeling')}</SectionTitle>
-          <Card className="px-4 py-3 flex flex-col gap-4">
+          <section className="border-t-2 border-line-input pt-4 flex flex-col gap-4" data-flat="section">
             {SCALES.map((s) => (
               <div key={s.key}>
                 <div className="flex items-baseline justify-between mb-1.5">
                   <span className="text-sm font-medium" id={`lbl-${s.key}`}>
                     {t(s.label)}
                   </span>
-                  <span className="text-xs text-faint">
+                  <span className="type-support">
                     1 = {t(s.low)} · 5 = {t(s.high)}
                   </span>
                 </div>
@@ -138,7 +138,7 @@ export default function CheckInPage() {
               </div>
             ))}
             <NumberInput label={t('coaching.checkIn.bodyweight_optional_x', { unit })} value={bw} onChange={setBw} suffix={unit} min={0} error={bwError} hint={t('coaching.checkIn.only_if_you_want_your_coach')} />
-          </Card>
+          </section>
 
           <SectionTitle>{t('coaching.checkIn.since_your_last_check_in')}</SectionTitle>
           <div className="flex flex-col gap-3">
@@ -146,7 +146,7 @@ export default function CheckInPage() {
             <Textarea label={t('coaching.checkIn.struggles')} placeholder={t('coaching.checkIn.missed_sessions_low_energy_an_exercise')} maxLength={1000} value={struggles} onChange={(e) => setStruggles(e.target.value)} />
             <Textarea label={t('coaching.checkIn.anything_else_for_your_coach')} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          <p className="text-xs text-muted mt-2">{t('coaching.checkIn.describe_how_things_feel_not_a')}</p>
+          <p className="type-support mt-2">{t('coaching.checkIn.describe_how_things_feel_not_a')}</p>
           {error && (
             <p role="alert" className="text-sm text-danger mt-2">
               {error}

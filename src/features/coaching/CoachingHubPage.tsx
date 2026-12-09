@@ -4,16 +4,16 @@ import { isFeatureEnabled } from '@/config/featureFlags';
 import { coachingApi } from '@/backend/coaching';
 import { aiApi } from '@/backend/ai';
 import type { AiAvailability, CoachingRelationship, CoachProfile } from '@/backend/coachingContract';
-import { Badge, Card, ErrorState, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
+import { Badge, ErrorState, Notice, Page, SectionTitle, Spinner } from '@/components/ui';
 import { TopActions } from '@/app/TopActions';
 import { STATUS_LABELS, STATUS_TONE, dateText } from '@/domain/coaching/display';
 import { CoachPhoto, CoachingAccessNotice, GuestCoachingIntro, useCoachingAccess, useLoad, type Loaded } from './directory/common';
 import { ChannelTitle, useHumanCoaching } from './coachChannels';
 import { useT, type MessageKey } from '@/i18n';
 
-const linkBtn = 'inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl text-[15px] transition-colors';
+const linkBtn = 'inline-flex items-center justify-center gap-2 min-h-12 px-4 rounded-sm text-[1rem] leading-6 transition-colors';
 const primaryLink = `${linkBtn} ember-fill font-semibold`;
-const secondaryLink = `${linkBtn} bg-surface-2 text-ink hover:bg-surface-3 border border-line`;
+const secondaryLink = `${linkBtn} bg-surface-2 text-ink hover:bg-surface-2 border border-line`;
 
 /**
  * /coaching — human coaching (My coach, past coaching, the coach workspace, applications, admin). Part of the Coach tab:
@@ -55,16 +55,16 @@ function HubContent() {
       {roles.data?.admin && (
         <>
           <SectionTitle>{t('coaching.hub.admin')}</SectionTitle>
-          <Card>
-            <Link to="/coaching/admin" className="flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-surface-2 rounded-2xl">
+          <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
+            <Link to="/coaching/admin" className="flex items-center gap-3 px-4 py-3 min-h-14 hover:bg-surface-2 rounded-none">
               <ShieldCheck className="size-5 text-accent" aria-hidden />
               <span className="flex-1">
                 <span className="block font-medium">{t('coaching.admin.coach_applications')}</span>
-                <span className="block text-xs text-muted">{t('coaching.hub.review_applications_qualifications_and_suspensions')}</span>
+                <span className="block type-support">{t('coaching.hub.review_applications_qualifications_and_suspensions')}</span>
               </span>
               <ChevronRight className="size-5 text-muted" aria-hidden />
             </Link>
-          </Card>
+          </section>
         </>
       )}
     </>
@@ -84,9 +84,9 @@ function MyCoachSection({ rels, marketplace }: { rels: Loaded<CoachingRelationsh
       return (
         <section aria-labelledby="hub-my-coach">
           <SectionTitle id="hub-my-coach">{t('coaching.hub.my_coach')}</SectionTitle>
-          <Card className="pb-4 flex flex-col items-center">
+          <section className="border-t-2 border-line-input pt-4 pb-4 flex flex-col items-center" data-flat="section">
             <ErrorState title={t('coaching.hub.couldnt_load_your_coaching')} message={rels.error} onRetry={rels.reload} />
-          </Card>
+          </section>
         </section>
       );
     if (mine.length === 0) return null;
@@ -95,18 +95,18 @@ function MyCoachSection({ rels, marketplace }: { rels: Loaded<CoachingRelationsh
     <section aria-labelledby="hub-my-coach">
       <SectionTitle id="hub-my-coach">{t('coaching.hub.my_coach')}</SectionTitle>
       {rels.loading && !rels.data ? (
-        <Card className="p-2">
+        <section className="border-t-2 border-line-input pt-4" data-flat="section">
           <Spinner label={t('coaching.hub.loading_your_coaching')} />
-        </Card>
+        </section>
       ) : rels.error && !rels.data ? (
-        <Card className="pb-4 flex flex-col items-center">
+        <section className="border-t-2 border-line-input pt-4 pb-4 flex flex-col items-center" data-flat="section">
           <ErrorState title={t('coaching.hub.couldnt_load_your_coaching')} message={rels.error} onRetry={rels.reload} />
           {marketplace && (
-            <Link to="/coaching/find" className="text-sm text-accent font-medium min-h-11 inline-flex items-center">
+            <Link to="/coaching/find" className="text-sm text-accent font-medium min-h-12 inline-flex items-center">
               {t('coaching.hub.look_for_a_coach')}
             </Link>
           )}
-        </Card>
+        </section>
       ) : (
         <div className="flex flex-col gap-2">
           {active && <RelationshipCard rel={active} />}
@@ -115,21 +115,21 @@ function MyCoachSection({ rels, marketplace }: { rels: Loaded<CoachingRelationsh
           ))}
           {!active && !marketplace && pending.length === 0 && (
             // Only past coaching: a quiet link to its history (data is kept), no prompt to find someone new.
-            <Card>
-              <Link to="/coaching/my" className="flex items-center gap-3 p-4 hover:bg-surface-2 rounded-2xl">
+            <section className="border-t-2 border-line-input pt-4" data-flat="section">
+              <Link to="/coaching/my" className="flex items-center gap-3 p-4 hover:bg-surface-2 rounded-none">
                 <History className="size-5 text-muted" aria-hidden />
                 <span className="flex-1">
                   <span className="block font-medium">{t('coaching.hub.past_coaching')}</span>
-                  <span className="block text-xs text-muted">{t('coaching.hub.your_earlier_coaches_feedback_and_check')}</span>
+                  <span className="block type-support">{t('coaching.hub.your_earlier_coaches_feedback_and_check')}</span>
                 </span>
                 <ChevronRight className="size-5 text-muted" aria-hidden />
               </Link>
-            </Card>
+            </section>
           )}
           {!active && marketplace && (
-            <Card className="p-4 flex flex-col gap-3">
+            <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
               <div className="flex items-start gap-3">
-                <span className="size-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center shrink-0">
+                <span className="size-10 rounded-sm bg-surface-2 text-ink flex items-center justify-center shrink-0">
                   <GraduationCap className="size-5" aria-hidden />
                 </span>
                 <div>
@@ -145,10 +145,10 @@ function MyCoachSection({ rels, marketplace }: { rels: Loaded<CoachingRelationsh
                 <Search className="size-4" aria-hidden />
                 {t('coaching.hub.look_for_a_coach')}
               </Link>
-            </Card>
+            </section>
           )}
           {active && marketplace && (
-            <Link to="/coaching/find" className="text-sm text-accent font-medium min-h-11 inline-flex items-center px-1">
+            <Link to="/coaching/find" className="text-sm text-accent font-medium min-h-12 inline-flex items-center px-1">
               {t('coaching.hub.look_for_a_different_coach')}
             </Link>
           )}
@@ -162,8 +162,8 @@ function RelationshipCard({ rel }: { rel: CoachingRelationship }) {
   const { t, tp } = useT();
   const pending = rel.status === 'requested';
   return (
-    <Card>
-      <Link to="/coaching/my" className="flex items-center gap-3 p-4 hover:bg-surface-2 rounded-2xl">
+    <section className="border-t-2 border-line-input pt-4" data-flat="section">
+      <Link to="/coaching/my" className="flex items-center gap-3 p-4 hover:bg-surface-2 rounded-none">
         <CoachPhoto name={rel.coach.displayName} url={rel.coach.photoUrl} size={48} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold truncate">{rel.coach.displayName}</span>
@@ -175,13 +175,13 @@ function RelationshipCard({ rel }: { rel: CoachingRelationship }) {
             ) : (
               <Badge tone="accent">{t('coaching.hub.your_coach')}</Badge>
             )}
-            {pending && <span className="text-xs text-muted">{t('coaching.hub.sent_on', { date: dateText(rel.requestedAt) })}</span>}
+            {pending && <span className="type-support">{t('coaching.hub.sent_on', { date: dateText(rel.requestedAt) })}</span>}
             {!pending && rel.unread > 0 && <Badge tone="info">{tp('coaching.hub.unreadCount', rel.unread)}</Badge>}
           </span>
         </span>
         <ChevronRight className="size-5 text-muted" aria-hidden />
       </Link>
-    </Card>
+    </section>
   );
 }
 
@@ -213,9 +213,9 @@ function AiSection() {
   return (
     <section aria-labelledby="hub-ai">
       <SectionTitle id="hub-ai">{t('ai.title')}</SectionTitle>
-      <Card className="p-4 flex flex-col gap-3">
+      <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
         <div className="flex items-start gap-3">
-          <span className="size-10 rounded-xl bg-surface-3 text-info flex items-center justify-center shrink-0">
+          <span className="size-10 rounded-sm bg-surface-2 text-info flex items-center justify-center shrink-0">
             <Bot className="size-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -228,7 +228,7 @@ function AiSection() {
         ) : status.error || !st ? (
           <Notice>
             {t('coaching.hub.the_training_assistant_isnt_available_right')}{' '}
-            <button type="button" className="text-accent font-medium min-h-11 px-1" onClick={status.reload}>
+            <button type="button" className="text-accent font-medium min-h-12 px-1" onClick={status.reload}>
               {t('ai.chat.checkAgain')}
             </button>
           </Notice>
@@ -247,7 +247,7 @@ function AiSection() {
             )}
           </>
         )}
-      </Card>
+      </section>
     </section>
   );
 }
@@ -271,7 +271,7 @@ function ForCoachesSection({ profile, rels }: { profile: Loaded<CoachProfile | n
     return (
       <Notice className="mt-4">
         {t('coaching.hub.some_of_your_coaching_details_couldnt')}{' '}
-        <button type="button" className="text-accent font-medium min-h-11 px-1" onClick={profile.reload}>
+        <button type="button" className="text-accent font-medium min-h-12 px-1" onClick={profile.reload}>
           {t('workout.retry')}
         </button>
       </Notice>
@@ -280,7 +280,7 @@ function ForCoachesSection({ profile, rels }: { profile: Loaded<CoachProfile | n
   return (
     <section aria-labelledby="hub-coaches">
       <SectionTitle id="hub-coaches">{t('coaching.hub.for_coaches')}</SectionTitle>
-      <Card className="p-4 flex flex-col gap-3">
+      <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section">
         {!p ? (
           <ErrorState title={t('coaching.hub.couldnt_load_your_coach_profile')} message={profile.error ?? undefined} onRetry={profile.reload} />
         ) : p.status === 'approved' ? (
@@ -296,21 +296,21 @@ function ForCoachesSection({ profile, rels }: { profile: Loaded<CoachProfile | n
             ) : (
               <dl className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <dt className="text-xs text-muted">{t('coaching.hub.directory_listing')}</dt>
+                  <dt className="type-support">{t('coaching.hub.directory_listing')}</dt>
                   <dd className="font-medium">{p.listed ? t('coaching.hub.listed') : t('coaching.hub.hidden')}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">{t('coaching.hub.new_clients')}</dt>
+                  <dt className="type-support">{t('coaching.hub.new_clients')}</dt>
                   <dd className="font-medium">{p.acceptingClients ? t('coaching.hub.accepting') : t('coaching.admin.not_accepting')}</dd>
                 </div>
                 {rels && (
                   <>
                     <div>
-                      <dt className="text-xs text-muted">{t('coaching.hub.active_clients')}</dt>
+                      <dt className="type-support">{t('coaching.hub.active_clients')}</dt>
                       <dd className="font-medium tabular">{clients}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted">{t('coaching.hub.pending_requests')}</dt>
+                      <dt className="type-support">{t('coaching.hub.pending_requests')}</dt>
                       <dd className="font-medium tabular">{requests}</dd>
                     </div>
                   </>
@@ -349,9 +349,9 @@ function ForCoachesSection({ profile, rels }: { profile: Loaded<CoachProfile | n
             </Link>
           </>
         )}
-      </Card>
+      </section>
       {p && p.status !== 'approved' && (
-        <p className="text-xs text-muted px-1 mt-2">{t('coaching.hub.applicants_can_prepare_a_profile_but')}</p>
+        <p className="type-support px-1 mt-2">{t('coaching.hub.applicants_can_prepare_a_profile_but')}</p>
       )}
     </section>
   );

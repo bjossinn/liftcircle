@@ -231,7 +231,7 @@ export function FindContent() {
         </Select>
 
         {form.place && (
-          <p className="text-xs text-muted inline-flex items-center gap-1.5">
+          <p className="type-support inline-flex items-center gap-1.5">
             <MapPin className="size-4 text-accent" aria-hidden /> {t('coaching.directory.using_x', { place: form.place.label })}
           </p>
         )}
@@ -252,27 +252,27 @@ export function FindContent() {
             </Button>
           )}
         </div>
-        {device && <p className="text-xs text-muted">{t('coaching.directory.using_your_approximate_location_about_1')}</p>}
+        {device && <p className="type-support">{t('coaching.directory.using_your_approximate_location_about_1')}</p>}
         {geoMessage && (
           <Notice tone="warn">
             <span role="status">{geoMessage}</span>
           </Notice>
         )}
-        {geocodeAvailable === false && <p className="text-xs text-muted">{t('coaching.directory.coaches_are_matched_by_the_place')}</p>}
+        {geocodeAvailable === false && <p className="type-support">{t('coaching.directory.coaches_are_matched_by_the_place')}</p>}
         {lookupError && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-[0.875rem] leading-5 text-danger">
             {lookupError}
           </p>
         )}
         {suggestions && (
-          <div className="rounded-xl border border-line bg-surface overflow-hidden">
+          <div className="rounded-sm border border-line bg-surface overflow-hidden">
             {suggestions.length === 0 ? (
               <p className="text-sm text-muted p-3">{t('coaching.directory.no_matching_places_found_you_can')}</p>
             ) : (
               <ul aria-label={t('coaching.directory.suggested_places')} className="divide-y divide-line">
                 {suggestions.map((g, i) => (
                   <li key={`${g.lat},${g.lng},${i}`}>
-                    <button type="button" onClick={() => pickSuggestion(g)} className="w-full text-left px-3 py-2.5 min-h-11 hover:bg-surface-2 flex items-center gap-2 text-sm">
+                    <button type="button" onClick={() => pickSuggestion(g)} className="w-full text-left px-3 py-2.5 min-h-12 hover:bg-surface-2 flex items-center gap-2 text-sm">
                       <MapPin className="size-4 text-muted shrink-0" aria-hidden />
                       <span className="min-w-0">{g.label}</span>
                     </button>
@@ -299,7 +299,7 @@ export function FindContent() {
           onClick={() => setFiltersOpen((v) => !v)}
           aria-expanded={filtersOpen}
           aria-controls="coach-filters"
-          className="flex items-center gap-2 min-h-11 text-sm font-medium text-ink"
+          className="flex items-center gap-2 min-h-12 text-sm font-medium text-ink"
         >
           <SlidersHorizontal className="size-4" aria-hidden />
           {t('coaching.directory.more_filters')}
@@ -361,7 +361,7 @@ export function FindContent() {
         </Button>
       </form>
 
-      <p className="text-xs text-muted mt-3 px-1">{t('coaching.directory.every_coach_listed_here_has_been')}</p>
+      <p className="type-support mt-3 px-1">{t('coaching.directory.every_coach_listed_here_has_been')}</p>
 
       <div aria-live="polite" className="sr-only">
         {results && !loading ? tp('coaching.directory.coaches_found', results.items.length) : ''}
@@ -420,7 +420,7 @@ export function FindContent() {
           {split.remote.length > 0 && (
             <section aria-labelledby="online-heading">
               <SectionTitle id="online-heading">{t('coaching.directory.online_coaches')}</SectionTitle>
-              <p className="text-xs text-muted px-1 -mt-1 mb-2">{t('coaching.directory.these_coaches_work_with_clients_remotely')}</p>
+              <p className="type-support px-1 -mt-1 mb-2">{t('coaching.directory.these_coaches_work_with_clients_remotely')}</p>
               <ul className="flex flex-col gap-2">
                 {split.remote.map((c) => (
                   <CoachCardView key={c.userId} coach={c} />

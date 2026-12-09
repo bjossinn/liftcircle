@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { BellOff, BellRing, PauseCircle, PlayCircle, Send, Smartphone } from 'lucide-react';
-import { Button, Card, Input, Notice, SectionTitle, Select, Toggle } from '@/components/ui';
+import { Button, Input, Notice, RowGroup, SectionTitle, Select, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { pushApi, type PrefsField, type PushPrefsPatch, type ServerPushPrefs } from '@/backend/push';
@@ -294,7 +294,7 @@ export function PushSection() {
   return (
     <section aria-labelledby="push-title">
       <SectionTitle id="push-title">{t('settings.pushTitle')}</SectionTitle>
-      <Card className="p-4 space-y-3">
+      <RowGroup className="px-4 py-4 space-y-3">
         {support === 'ios_needs_install' ? (
           <div data-testid="push-ios-install" className="space-y-2">
             <p className="text-sm flex gap-2 items-start">
@@ -328,7 +328,7 @@ export function PushSection() {
             <Button variant="primary" icon={<BellRing className="size-4" />} loading={busy === 'enable'} disabled={!online} onClick={() => void turnOn()}>
               {t('settings.pushEnable')}
             </Button>
-            {!online && <p className="text-xs text-muted">{t('settings.pushOffline')}</p>}
+            {!online && <p className="type-support">{t('settings.pushOffline')}</p>}
           </>
         ) : (
           <>
@@ -350,7 +350,7 @@ export function PushSection() {
                 <span data-testid="push-offline">{t('settings.coachPushOffline')}</span>
               </Notice>
             )}
-            {online && load === 'loading' && <p className="text-xs text-muted">{t('common.loading')}</p>}
+            {online && load === 'loading' && <p className="type-support">{t('common.loading')}</p>}
             {online && load === 'failed' && (
               <Notice tone="warn">
                 <p>{t('settings.coachPushLoadFailed')}</p>
@@ -365,10 +365,10 @@ export function PushSection() {
 
             {/* ---------------------------------------------------------------- coach notifications */}
             <div className="space-y-2" aria-labelledby="coach-push-title" role="group">
-              <h3 id="coach-push-title" className="text-[15px] font-semibold pt-1">
+              <h3 id="coach-push-title" className="text-[1rem] leading-6 font-semibold pt-1">
                 {t('settings.coachPushTitle')}
               </h3>
-              <p className="text-xs text-muted">{t('settings.coachPushHelp')}</p>
+              <p className="type-support">{t('settings.coachPushHelp')}</p>
               {load === 'unavailable' ? (
                 <Notice tone="info">
                   <span data-testid="coach-push-unavailable">{t('settings.coachPushUnavailable')}</span>
@@ -394,7 +394,7 @@ export function PushSection() {
                     />
                   </div>
                   {!foodAllowed && (
-                    <p className="text-xs text-muted">
+                    <p className="type-support">
                       {t('settings.coachPushFoodNeedsNutrition')}{' '}
                       <Link to="/nutrition" className="text-accent underline">
                         {t('settings.coachPushOpenNutrition')}
@@ -439,7 +439,7 @@ export function PushSection() {
                           </option>
                         ))}
                       </Select>
-                      <div className="text-xs text-muted space-y-1">
+                      <div className="type-support space-y-1">
                         <p>{t('settings.coachPushScope')}</p>
                         <p>{t('settings.coachPushPrivacy')}</p>
                         <p>{t('settings.coachPushAiHelp')}</p>
@@ -447,7 +447,7 @@ export function PushSection() {
 
                       <div className="space-y-2 pt-1" data-testid="coach-push-snooze">
                         <h4 className="text-sm font-semibold">{t('settings.coachPushSnoozeTitle')}</h4>
-                        <p className="text-xs text-muted">{t('settings.coachPushSnoozeHelp')}</p>
+                        <p className="type-support">{t('settings.coachPushSnoozeHelp')}</p>
                         {snoozedUntil ? (
                           <Button variant="outline" icon={<PlayCircle className="size-4" />} loading={status?.kind === 'resuming'} disabled={locked} onClick={() => void save({ resume: true }, 'resume')}>
                             {t('settings.coachPushResume')}
@@ -485,24 +485,24 @@ export function PushSection() {
 
             {/* ---------------------------------------------------------------- quiet hours */}
             <div className="space-y-2 pt-1" role="group" aria-labelledby="quiet-push-title">
-              <h3 id="quiet-push-title" className="text-[15px] font-semibold">
+              <h3 id="quiet-push-title" className="text-[1rem] leading-6 font-semibold">
                 {t('settings.coachPushQuietTitle')}
               </h3>
-              <p className="text-xs text-muted">{t('settings.coachPushQuietHelp')}</p>
-              <div className="grid grid-cols-2 gap-2">
+              <p className="type-support">{t('settings.coachPushQuietHelp')}</p>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-2">
                 <Input type="time" label={t('settings.coachPushQuietStart')} value={quietStart} disabled={locked} onChange={(e) => setQuiet('start', e.target.value)} />
                 <Input type="time" label={t('settings.coachPushQuietEnd')} value={quietEnd} disabled={locked} onChange={(e) => setQuiet('end', e.target.value)} />
               </div>
-              {fieldError('time') && <p className="text-xs text-danger">{fieldError('time')}</p>}
-              <p className="text-xs text-muted" data-testid="quiet-summary">
+              {fieldError('time') && <p className="text-[0.875rem] leading-5 text-danger">{fieldError('time')}</p>}
+              <p className="type-support" data-testid="quiet-summary">
                 {quietHoursOff(prefs) ? t('settings.coachPushQuietDisabled') : t('settings.coachPushQuietSummary', { start: prefs.quietStart, end: prefs.quietEnd })}
               </p>
-              <p className="text-xs text-muted">{t('settings.coachPushTimeZone', { timeZone: tz })}</p>
+              <p className="type-support">{t('settings.coachPushTimeZone', { timeZone: tz })}</p>
             </div>
 
             {/* ---------------------------------------------------------------- other notifications */}
             <div className="space-y-1 pt-1" role="group" aria-labelledby="other-push-title">
-              <h3 id="other-push-title" className="text-[15px] font-semibold">
+              <h3 id="other-push-title" className="text-[1rem] leading-6 font-semibold">
                 {t('settings.coachPushOtherTitle')}
               </h3>
               <div className="divide-y divide-line -my-1">
@@ -514,7 +514,7 @@ export function PushSection() {
 
           </div>
         )}
-      </Card>
+      </RowGroup>
     </section>
   );
 }

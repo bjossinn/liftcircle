@@ -125,7 +125,8 @@ describe('logger set rows', () => {
     expect(done.className).toContain('ember-fill');
   });
 
-  it('a completed row is quieter but readable: no wash, muted values, the ✓ settles in', async () => {
+  // PR 4 (product owner): the row is quieter (no field fill) but confirmed values are full-strength ink.
+  it('a completed row is quieter but readable: no wash, full-strength values, the ✓ settles in', async () => {
     const c = await mount(row({ completed: true, weightKg: 80, reps: 5 }, true));
     const r = c.querySelector('[role="row"]')!;
     expect(r.getAttribute('data-next')).toBeNull();
@@ -134,8 +135,50 @@ describe('logger set rows', () => {
     expect(r.className).not.toContain('bg-success-soft');
     const inputs = [...c.querySelectorAll('input')];
     expect(inputs.map((i) => i.value)).toEqual(['80', '5']);
-    for (const i of inputs) expect(i.className).toContain('text-muted');
+    for (const i of inputs) {
+      expect(i.className).toContain('text-ink');
+      expect(i.className).not.toContain('text-muted');
+      expect(i.getAttribute('data-suggested')).toBeNull();
+    }
     expect(c.querySelector('button[aria-pressed="true"] svg')!.getAttribute('class')).toContain('set-pop');
+  });
+
+  // Product owner (PR 4, 1.0.20): a pre-filled suggestion is faint and regular weight; a typed or confirmed value is
+  // full-strength ink at the set-value weight.
+  it('suggested values are faint and regular weight; entered values are full strength', async () => {
+    const c = await mount(row({ weightKg: 80, reps: 8, suggested: ['reps'] }, true));
+    const [load, reps] = [...c.querySelectorAll('input')];
+    expect(reps.getAttribute('data-suggested')).toBe('true');
+    expect(reps.className).toContain('text-faint!');
+    expect(reps.className).toContain('font-normal!');
+    expect(load.getAttribute('data-suggested')).toBeNull(); // the person's own value
+    expect(load.className).not.toContain('text-faint!');
+    expect(load.className).toContain('type-set-value');
+  });
+
+  it('typing over a suggestion shows it at full strength at once and commits it as the person\'s value', async () => {
+    const patches: { p: Partial<LoggedSet>; confirmed?: string[] }[] = [];
+    const node = createElement(SetRow, {
+      set: { id: 's1', type: 'normal', completed: false, weightKg: 80, reps: 8, suggested: ['weight', 'reps'] } as LoggedSet,
+      sessionId: 'x', label: '1', ex, unit: 'kg', showLoad: true, showRir: false, isNext: true,
+      onChange: (p: Partial<LoggedSet>, confirmed?: string[]) => (patches.push({ p, confirmed }), { ok: true }) as never,
+      onComplete: () => undefined, onMenu: () => undefined,
+    });
+    const c = await mount(node);
+    const reps = c.querySelectorAll('input')[1] as HTMLInputElement;
+    expect(reps.getAttribute('data-suggested')).toBe('true');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(reps, '9');
+      reps.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(reps.getAttribute('data-suggested')).toBeNull();
+    expect(reps.className).not.toContain('text-faint!');
+    await act(async () => reps.dispatchEvent(new FocusEvent('blur', { bubbles: true })));
+    await act(async () => reps.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    // The row reports the value and the confirmed field; the editor clears that flag from the stored set inside the
+    // serialized write (review fix: never derived from the rendered set; see loggerRaces.test.ts).
+    expect(patches.some(({ p, confirmed }) => p.reps === 9 && !('suggested' in p) && JSON.stringify(confirmed) === '["reps"]')).toBe(true);
   });
 
   it('other pending rows stay plain', async () => {

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, Flag, Inbox } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
-import { Badge, Card, EmptyState, ErrorState, IconButton, Page, Spinner } from '@/components/ui';
+import { Badge, EmptyState, ErrorState, IconButton, Page, Spinner } from '@/components/ui';
 import { QUEUE_TABS, isQueueTab } from '@/domain/coaching/admin';
 import { STATUS_LABELS, STATUS_TONE, dateText, locationText } from '@/domain/coaching/display';
 import { CoachPhoto, CoachingAccessNotice, useCoachingAccess, useLoad } from './directory/common';
@@ -42,7 +42,7 @@ function Queue() {
 
   return (
     <>
-      <Link to="/coaching/admin/reports" className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 min-h-12 font-medium hover:bg-surface-2">
+      <Link to="/coaching/admin/reports" className="mb-2 flex items-center gap-2 rounded-sm border border-line bg-surface px-4 py-3 min-h-12 font-medium hover:bg-surface-2">
         <Flag className="size-5 text-accent" aria-hidden />
         <span className="flex-1">{t('coaching.admin.coaching_reports')}</span>
         <ChevronRight className="size-5 text-muted" aria-hidden />
@@ -56,7 +56,7 @@ function Queue() {
         ) : !list.data || list.data.length === 0 ? (
           <EmptyState icon={<Inbox className="size-6" aria-hidden />} title={t('coaching.admin.nothing_here')} body={t('coaching.admin.no_applications_in_x', { tab: label })} />
         ) : (
-          <Card className="overflow-hidden">
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">
             <ul className="divide-y divide-line">
               {list.data.map((p) => {
                 const pendingQ = p.qualifications.filter((q) => q.reviewStatus === 'pending').length;
@@ -66,7 +66,7 @@ function Queue() {
                       <CoachPhoto name={p.displayName || '?'} url={p.photoUrl} size={44} />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium truncate">{p.displayName || t('coaching.admin.unnamed_applicant')}</span>
-                        <span className="block text-xs text-muted truncate">
+                        <span className="block type-support truncate">
                           {[locationText(p), p.submittedAt ? t('coaching.admin.submitted_x_lower', { date: dateText(p.submittedAt, false, language) }) : null].filter(Boolean).join(' · ')}
                         </span>
                         <span className="flex flex-wrap gap-1 mt-1">
@@ -81,7 +81,7 @@ function Queue() {
                 );
               })}
             </ul>
-          </Card>
+          </section>
         )}
       </div>
     </>

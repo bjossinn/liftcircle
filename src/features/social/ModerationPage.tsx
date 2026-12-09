@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronLeft, Flag, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, Page, Segmented, Spinner } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Page, Segmented, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { socialApi } from '@/backend/social';
 import type { ModerationReport } from '@/backend/contract';
@@ -127,14 +127,14 @@ function ReportQueue() {
             const preview = r.content?.caption ?? r.content?.body;
             return (
               <li key={r.id}>
-                <Card className="p-4">
+                <section className="border-t-2 border-line-input pt-4" data-flat="section">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge tone="warn">{REASON_LABELS[r.reason] ? t(REASON_LABELS[r.reason]) : r.reason}</Badge>
                     <Badge>{t(targetLabel(r))}</Badge>
-                    <Time iso={r.createdAt} className="text-xs text-muted ml-auto" />
+                    <Time iso={r.createdAt} className="type-support ml-auto" />
                   </div>
                   {preview ? (
-                    <blockquote className="mt-3 border-l-2 border-line pl-3 text-[15px] whitespace-pre-wrap break-words">{preview}</blockquote>
+                    <blockquote className="mt-3 border-l-2 border-line pl-3 text-[1rem] leading-6 whitespace-pre-wrap break-words">{preview}</blockquote>
                   ) : (
                     <p className="mt-3 text-sm text-muted">{r.userId && !r.postId && !r.commentId ? t('social.a_reported_profile') : t('social.no_text_preview_content_may_be')}</p>
                   )}
@@ -145,7 +145,7 @@ function ReportQueue() {
                     </p>
                   )}
                   {r.postId && (
-                    <Link to={`/feed/post/${r.postId}`} className="inline-flex items-center min-h-11 text-sm text-accent font-medium">
+                    <Link to={`/feed/post/${r.postId}`} className="inline-flex items-center min-h-12 text-sm text-accent font-medium">
                       {t('social.open_post_2')}
                     </Link>
                   )}
@@ -159,7 +159,7 @@ function ReportQueue() {
                       </Button>
                     </div>
                   )}
-                </Card>
+                </section>
               </li>
             );
           })}

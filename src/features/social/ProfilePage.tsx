@@ -55,20 +55,18 @@ export function ProfileShortcuts() {
     { to: '/settings', icon: Settings, title: t('profile.settings'), subtitle: t('profile.settingsHelp') },
   ];
   return (
-    // Grouped card (flat), quiet neutral icon chips: these are navigation rows, not primary actions.
-    <nav aria-label={t('profile.shortcuts')} className="mb-4 rounded-2xl border border-line bg-surface overflow-hidden" data-card="grouped">
+    // Grouped rows (Workshop): a ruled band to the page edges, plain neutral icons: navigation rows, not primary actions.
+    <nav aria-label={t('profile.shortcuts')} className="mb-4 -mx-4 bg-surface border-y border-line" data-flat="group">
       <ul className="divide-y divide-line">
         {items.map((it) => (
           <li key={it.to}>
-            <Link to={it.to} className="flex items-center gap-3 px-4 min-h-16 py-2.5 hover:bg-surface-2 ease-ui">
-              <span className="size-9 rounded-xl bg-surface-2 text-muted flex items-center justify-center shrink-0">
-                <it.icon className="size-5" aria-hidden />
-              </span>
+            <Link to={it.to} className="pressable flex items-center gap-3 px-4 min-h-16 py-2.5 hover:bg-surface-2">
+              <it.icon className="size-6 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] leading-[22px] font-medium">{it.title}</span>
-                <span className="block text-[13px] leading-[18px] text-muted truncate">{it.subtitle}</span>
+                <span className="block text-[1rem] leading-6 font-medium break-words">{it.title}</span>
+                <span className="block text-[0.875rem] leading-5 text-muted break-words">{it.subtitle}</span>
               </span>
-              <ChevronRight className="size-4 text-faint" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
             </Link>
           </li>
         ))}
@@ -111,7 +109,7 @@ function ProfileHeader({ profile, children }: { profile: SocialProfile; children
       <Avatar profile={profile} size={88} />
       <h2 className="text-xl font-bold mt-3 break-words max-w-full">{profile.displayName}</h2>
       <p className="text-sm text-muted">@{profile.username}</p>
-      {profile.bio && <p className="text-[15px] mt-3 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>}
+      {profile.bio && <p className="text-[1rem] leading-6 mt-3 whitespace-pre-wrap break-words max-w-md">{profile.bio}</p>}
       {profile.interests.length > 0 && (
         <ul className="flex flex-wrap justify-center gap-1.5 mt-3" aria-label={t('social.training_interests')}>
           {profile.interests.map((i) => (
@@ -220,9 +218,9 @@ function MyProfile({ meId }: { meId: string }) {
           </Button>
           {/* No Friends button here: the Friends shortcut row above is the one way in. */}
         </div>
-        {!profile.discoverable && <p className="text-xs text-muted mt-3">{t('profile.hidden')}</p>}
+        {!profile.discoverable && <p className="type-support mt-3">{t('profile.hidden')}</p>}
         {moderator && (
-          <Link to="/moderation" className="inline-flex items-center gap-1.5 min-h-11 mt-2 text-sm text-accent font-medium">
+          <Link to="/moderation" className="inline-flex items-center gap-1.5 min-h-12 mt-2 text-sm text-accent font-medium">
             <ShieldCheck className="size-4" aria-hidden /> {t('profile.moderationQueue')}
           </Link>
         )}
@@ -302,7 +300,7 @@ function OtherProfile({ username, meId }: { username: string; meId: string }) {
       case 'outgoing':
         return (
           <>
-            <Badge className="min-h-9 px-3">{t('social.requested')}</Badge>
+            <Badge className="min-h-12 px-3 border border-line-input">{t('social.requested')}</Badge>
             <Button
               loading={busy}
               icon={<X className="size-4" />}
@@ -338,7 +336,7 @@ function OtherProfile({ username, meId }: { username: string; meId: string }) {
       case 'friends':
         return (
           <>
-            <Badge tone="accent" className="min-h-9 px-3">
+            <Badge className="min-h-12 px-3 border border-line-input">
               <UserCheck className="size-4" aria-hidden /> {t('profile.friends')}
             </Badge>
             <Button icon={<UserMinus className="size-4" />} onClick={() => setDialog('remove')}>
@@ -349,7 +347,7 @@ function OtherProfile({ username, meId }: { username: string; meId: string }) {
       case 'blocked':
         return (
           <>
-            <Badge tone="danger" className="min-h-9 px-3">
+            <Badge tone="danger" className="min-h-12 px-3 border border-line-input">
               <Ban className="size-4" aria-hidden /> {t('social.blocked')}
             </Badge>
             <Button loading={busy} onClick={() => act(() => socialApi.unblockUser(profile.id), t('social.x_unblocked', { name }), t('social.error.unblock'))}>
@@ -388,19 +386,19 @@ function OtherProfile({ username, meId }: { username: string; meId: string }) {
       <Sheet open={dialog === 'menu'} onClose={() => setDialog(null)} title={name}>
         <ul className="flex flex-col">
           <li>
-            <button type="button" className="flex items-center gap-3 w-full min-h-12 px-2 rounded-xl hover:bg-surface-2" onClick={() => void shareLink(profileUrl(profile.username), t('social.share_title', { name }), toast).then(() => setDialog(null))}
+            <button type="button" className="pressable flex items-center gap-3 w-full min-h-12 px-2 rounded-sm hover:bg-surface-2" onClick={() => void shareLink(profileUrl(profile.username), t('social.share_title', { name }), toast).then(() => setDialog(null))}
             >
               <Share2 className="size-5" aria-hidden /> {t('profile.shareLink')}
             </button>
           </li>
           <li>
-            <button type="button" className="flex items-center gap-3 w-full min-h-12 px-2 rounded-xl hover:bg-surface-2" onClick={() => setDialog('report')}>
+            <button type="button" className="pressable flex items-center gap-3 w-full min-h-12 px-2 rounded-sm hover:bg-surface-2" onClick={() => setDialog('report')}>
               <Flag className="size-5" aria-hidden /> {t('social.report_profile')}
             </button>
           </li>
           {relation !== 'blocked' && (
             <li>
-              <button type="button" className="flex items-center gap-3 w-full min-h-12 px-2 rounded-xl hover:bg-surface-2 text-danger" onClick={() => setDialog('block')}>
+              <button type="button" className="pressable flex items-center gap-3 w-full min-h-12 px-2 rounded-sm hover:bg-surface-2 text-danger" onClick={() => setDialog('block')}>
                 <Ban className="size-5" aria-hidden /> {t('social.block_name', { name })}
               </button>
             </li>

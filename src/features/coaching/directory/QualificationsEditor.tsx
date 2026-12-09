@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ExternalLink, FileText, Lock, Plus, Trash2, Upload, X } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
-import { Badge, Button, Card, IconButton, Input, NumberInput } from '@/components/ui';
+import { Badge, Button, IconButton, Input, NumberInput } from '@/components/ui';
 import { uuid } from '@/lib/id';
 import { LIMITS, documentProblem, safeFileName, sniffDocument, type FormErrors, type QualRow } from '@/domain/coaching/application';
 import { useT, type MessageKey } from '@/i18n';
@@ -32,7 +32,7 @@ export function QualificationsEditor({ rows, onChange, errors, disabled }: { row
       >
         {t('coaching.directory.add_qualification')}
       </Button>
-      <p className="text-xs text-muted px-1 inline-flex items-start gap-1.5">
+      <p className="type-support px-1 inline-flex items-start gap-1.5">
         <Lock className="size-4 shrink-0 mt-0.5" aria-hidden />
         {t('coaching.directory.documents_are_private_only_you_and')}
       </p>
@@ -85,7 +85,7 @@ function QualRowEditor({ index, row, errors, disabled, onChange, onRemove }: { i
   };
 
   return (
-    <Card className="p-3 flex flex-col gap-3" role="group" aria-label={t('coaching.directory.qualification_x', { number: index + 1 })}>
+    <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section" role="group" aria-label={t('coaching.directory.qualification_x', { number: index + 1 })}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{t('coaching.directory.qualification_x', { number: index + 1 })}</span>
         <div className="flex items-center gap-1">
@@ -95,7 +95,7 @@ function QualRowEditor({ index, row, errors, disabled, onChange, onRemove }: { i
           </IconButton>
         </div>
       </div>
-      {row.reviewStatus === 'rejected' && row.reviewNote && <p className="text-xs text-danger">
+      {row.reviewStatus === 'rejected' && row.reviewNote && <p className="text-[0.875rem] leading-5 text-danger">
           {t('coaching.directory.reviewer_note')} {row.reviewNote}
         </p>}
       <Input label={t('coaching.directory.title')} value={row.title} maxLength={LIMITS.qualTitle} onChange={(ev) => onChange({ title: ev.target.value })} error={e('title')} placeholder={t('coaching.directory.e_g_level_3_personal_trainer')} disabled={disabled} />
@@ -105,7 +105,7 @@ function QualRowEditor({ index, row, errors, disabled, onChange, onRemove }: { i
       </div>
       <div className="flex flex-col gap-2">
         {row.documentPath ? (
-          <div className="flex items-center gap-2 rounded-xl bg-surface-2 border border-line px-3 py-2">
+          <div className="flex items-center gap-2 rounded-sm bg-surface-2 border border-line px-3 py-2">
             <FileText className="size-4 text-muted shrink-0" aria-hidden />
             <span className="text-sm min-w-0 flex-1 truncate">{row.documentName || t('coaching.directory.document')}</span>
             <Button size="sm" variant="ghost" loading={opening} onClick={() => void open()}>
@@ -140,19 +140,19 @@ function QualRowEditor({ index, row, errors, disabled, onChange, onRemove }: { i
             ev.target.value = '';
           }}
         />
-        <p className="text-xs text-muted">{t('coaching.directory.pdf_jpg_or_png_up_to')}</p>
+        <p className="type-support">{t('coaching.directory.pdf_jpg_or_png_up_to')}</p>
         {viewUrl && (
-          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent font-medium min-h-11">
+          <a href={viewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-accent font-medium min-h-12">
             <ExternalLink className="size-4" aria-hidden />
             {t('coaching.admin.open_document_link_expires_shortly')}
           </a>
         )}
         {docError && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-[0.875rem] leading-5 text-danger">
             {docError}
           </p>
         )}
       </div>
-    </Card>
+    </section>
   );
 }

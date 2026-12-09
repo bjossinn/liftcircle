@@ -1,8 +1,8 @@
 /** Ways to begin a workout. Only one session can be active at a time. */
-import type { Exercise, Experience, ID, ISODate, SessionTemplate, Settings, WorkoutSession } from '@/domain/types';
+import type { Exercise, Experience, ID, ISODate, LoggedSet, SessionTemplate, Settings, WorkoutSession } from '@/domain/types';
 import type { LiftDb } from '@/db/db';
 import { alive, saveRecord } from '@/db/repo';
-import { buildSessionFromTemplate } from '@/domain/program/session';
+import { buildSessionFromTemplate, markSuggested } from '@/domain/program/session';
 import { uuid } from '@/lib/id';
 import { todayISO } from '@/lib/dates';
 import { trackWorkoutStarted } from '@/analytics/analytics';
@@ -105,7 +105,7 @@ export async function repeatSession(past: WorkoutSession, ctx: StartCtx): Promis
         supersetGroup: e.supersetGroup,
         prescription: e.prescription,
         // Copy loads and targets, but never copy invalid values (0 reps, negative/non-finite numbers) forward.
-        sets: e.sets.map((st) => ({
+        sets: e.sets.map((st) => markSuggested({
           ...st,
           id: uuid(),
           weightKg: pos0(st.weightKg),
@@ -117,7 +117,7 @@ export async function repeatSession(past: WorkoutSession, ctx: StartCtx): Promis
           completedAt: undefined,
           rpe: null,
           rir: null,
-        })),
+        }) as LoggedSet),
       })),
     };
     return s;

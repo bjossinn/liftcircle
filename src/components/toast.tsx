@@ -44,7 +44,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       if (!mounted.current) return;
       const id = nextId++;
       setItems((xs) => {
-        const plain = xs.filter((x) => x.variant !== 'coach');
+        // The same plain message already on screen (e.g. "Ready to work offline" from several service-worker events) is
+        // replaced rather than stacked, so the newest copy keeps its full duration and only one is shown.
+        const plain = xs.filter((x) => x.variant !== 'coach' && !(opts.variant !== 'coach' && x.message === message && !x.action));
         const coach = xs.filter((x) => x.variant === 'coach');
         return opts.variant === 'coach' ? [...plain, { id, message, ...opts }] : [...plain.slice(-2), ...coach, { id, message, ...opts }];
       });
@@ -67,14 +69,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={clsx(
-              'pointer-events-auto flex items-center gap-3 rounded-xl border px-4 py-1.5 text-sm shadow-lg max-w-md w-full bg-surface-3',
-              t.tone === 'error' ? 'border-danger/50' : t.tone === 'success' ? 'border-accent/50' : t.tone === 'warn' ? 'border-warn/50' : 'border-line',
+              // Workshop: an opaque raised band with a 2 px control border (no shadow) and a 4 px semantic left edge; it wraps
+              // at large text so the message is never squeezed beside the action and the 48 px dismiss.
+              'pointer-events-auto flex flex-wrap items-center gap-x-2 rounded-sm border-2 border-line-input border-l-4 pl-3 pr-1 text-[0.875rem] leading-5 max-w-md w-full bg-surface-2 text-ink',
+              t.tone === 'error' ? 'border-l-danger' : t.tone === 'success' ? 'border-l-success' : t.tone === 'warn' ? 'border-l-warn' : 'border-l-line-input',
             )}
+            data-tone={t.tone ?? 'neutral'}
           >
-            <span className="flex-1">{t.message}</span>
+            <span className="flex-1 basis-[10rem] min-w-0 break-words py-2.5">{t.message}</span>
             {t.action && (
               <button
-                className="font-semibold text-accent min-h-11 px-2"
+                className="font-semibold text-ink underline underline-offset-2 min-h-12 px-2"
                 onClick={() => {
                   t.action!.onClick();
                   dismiss(t.id);
@@ -83,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {t.action.label}
               </button>
             )}
-            <button aria-label={tr('common.dismiss')} className="text-muted min-h-11 min-w-11 -mr-2 inline-flex items-center justify-center" onClick={() => dismiss(t.id)}>
+            <button aria-label={tr('common.dismiss')} className="text-muted hover:text-ink min-h-12 min-w-12 ml-auto inline-flex items-center justify-center" onClick={() => dismiss(t.id)}>
               <X className="size-4" aria-hidden />
             </button>
           </div>
@@ -98,9 +103,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               role="status"
               data-coach-cheer
               onClick={() => dismiss(t.id)}
-              className="coach-pop pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-accent/40 bg-surface-3 pl-2 pr-1 py-1 text-sm shadow-lg w-fit max-w-full cursor-pointer"
+              className="coach-pop pointer-events-auto flex items-center gap-2.5 rounded-sm border-2 border-line-input bg-surface-2 text-ink pl-2 pr-1 py-1 text-[0.875rem] leading-5 w-fit max-w-full cursor-pointer"
             >
-              <span className="size-8 shrink-0 rounded-full bg-accent-soft text-accent flex items-center justify-center" aria-hidden>
+              <span className="size-8 shrink-0 rounded-sm bg-surface border border-line text-ink flex items-center justify-center" aria-hidden>
                 <Bot className="size-4" />
               </span>
               <span className="flex-1 py-1.5 pr-2">
@@ -109,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </span>
               {t.action && (
                 <button
-                  className="font-semibold text-accent min-h-11 px-2"
+                  className="font-semibold text-ink underline underline-offset-2 min-h-12 px-2"
                   onClick={(e) => {
                     e.stopPropagation();
                     t.action!.onClick();

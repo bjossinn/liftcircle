@@ -6,6 +6,7 @@ import { configureSync, useSyncStatus } from './engine';
 import { clearSignedUrlCache } from '@/backend/social';
 import { setPendingPostsAccount } from '@/social/pendingPosts';
 import { useT } from '@/i18n';
+import { BANNER_TEXT, bannerClass, cx } from '@/components/ui';
 
 /** Wires the sync engine to the current account / auth / connectivity. Mounted once in the shell. */
 export function SyncRunner() {
@@ -29,9 +30,9 @@ export function SyncStatusBanner() {
   if (db.isGuest) return null;
   if (auth.status === 'expired' || (s.phase === 'paused_auth' && auth.status !== 'loading')) {
     return (
-      <Link to="/auth?reauth=1" className="flex items-center gap-2 bg-warn-soft border-b border-warn/30 px-4 py-2 text-sm">
+      <Link to="/auth?reauth=1" className={cx(bannerClass('warn'), 'pressable')}>
         <CloudOff className="size-4 text-warn shrink-0" aria-hidden />
-        <span className="flex-1">
+        <span className={BANNER_TEXT}>
           {s.pending > 0 ? t('sync.pausedPending', { count: s.pending }) : t('sync.paused')}
         </span>
       </Link>
@@ -39,9 +40,9 @@ export function SyncStatusBanner() {
   }
   if (s.conflicts > 0) {
     return (
-      <Link to="/settings/data#sync" className="flex items-center gap-2 bg-warn-soft border-b border-warn/30 px-4 py-2 text-sm">
+      <Link to="/settings/data#sync" className={cx(bannerClass('warn'), 'pressable')}>
         <GitMerge className="size-4 text-warn shrink-0" aria-hidden />
-        <span className="flex-1">
+        <span className={BANNER_TEXT}>
           {tp('sync.conflicts', s.conflicts)}
         </span>
       </Link>
@@ -49,9 +50,9 @@ export function SyncStatusBanner() {
   }
   if (s.failing > 0) {
     return (
-      <Link to="/settings/data#sync" className="flex items-center gap-2 bg-danger-soft border-b border-danger/30 px-4 py-2 text-sm">
+      <Link to="/settings/data#sync" className={cx(bannerClass('danger'), 'pressable')}>
         <AlertTriangle className="size-4 text-danger shrink-0" aria-hidden />
-        <span className="flex-1">{t('sync.retryBackup')}</span>
+        <span className={BANNER_TEXT}>{t('sync.retryBackup')}</span>
       </Link>
     );
   }

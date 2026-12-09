@@ -260,7 +260,9 @@ test('exercise picker (Add and Swap in the logger) at 175–200 %: results stay 
         const rows = dialog.locator('li > button').filter({ has: page.getByTestId('exercise-row-name') });
         await expect(rows.first()).toBeVisible();
         // Real pointer hit testing on the first results, then a mouse click on the first one.
-        expect(await hitFailures(page, '[role="dialog"] li > button:has([data-testid="exercise-row-name"]) >> nth=0'), `${at} ${step}`).toEqual([]);
+        const firstRow = 'dialog[open] li > button:has([data-testid="exercise-row-name"]) >> nth=0';
+        expect(await page.locator(firstRow).count(), `${at} ${step} first result found`).toBe(1);
+        expect(await hitFailures(page, firstRow), `${at} ${step}`).toEqual([]);
         const name = (await rows.first().getByTestId('exercise-row-name').textContent())!.trim();
         // locator.click waits for the sheet to settle, verifies the row itself receives the hit, then clicks with the mouse.
         await rows.first().click();

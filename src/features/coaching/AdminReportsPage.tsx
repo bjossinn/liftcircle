@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ChevronLeft, Flag } from 'lucide-react';
 import { coachingReportsApi, type CoachingReport } from '@/backend/coaching';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, Notice, Page, Spinner } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Notice, Page, Spinner } from '@/components/ui';
 import { dateText } from '@/domain/coaching/display';
 import { CoachingAccessNotice, coachingError, useCoachingAccess, useLoad } from './directory/common';
 import { AdminGate, ScrollTabs } from './admin/common';
@@ -94,14 +94,14 @@ function Reports() {
           <EmptyState icon={<Flag className="size-6" aria-hidden />} title={t('coaching.admin.no_reports')} body={t('coaching.admin.nothing_has_been_reported_here')} />
         ) : (
           list.data.map((r) => (
-            <Card key={r.id} className="p-4 flex flex-col gap-2">
+            <section className="border-t-2 border-line-input pt-4 flex flex-col gap-2" data-flat="section" key={r.id}>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={r.status === 'open' ? 'warn' : 'neutral'}>{r.reason}</Badge>
-                <span className="text-xs text-muted">{t('coaching.admin.reported_x', { date: dateText(r.createdAt, false, language) })}</span>
+                <span className="type-support">{t('coaching.admin.reported_x', { date: dateText(r.createdAt, false, language) })}</span>
               </div>
               {r.messageId ? (
                 r.messageBody != null ? (
-                  <blockquote className="rounded-xl bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">{r.messageBody}</blockquote>
+                  <blockquote className="rounded-sm bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap break-words">{r.messageBody}</blockquote>
                 ) : (
                   <p className="text-sm text-muted">{t('coaching.admin.the_reported_message_has_already_been')}</p>
                 )
@@ -112,7 +112,7 @@ function Reports() {
                   {t('coaching.admin.reporters_note')} {r.details}
                 </p>}
               {r.coachId && (
-                <Link to={`/coaching/admin/${encodeURIComponent(r.coachId)}`} className="text-sm font-semibold text-accent min-h-11 inline-flex items-center">
+                <Link to={`/coaching/admin/${encodeURIComponent(r.coachId)}`} className="text-sm font-semibold text-accent min-h-12 inline-flex items-center">
                   {t('coaching.admin.open_the_coachs_application')}
                 </Link>
               )}
@@ -127,7 +127,7 @@ function Reports() {
                   )}
                 </div>
               )}
-            </Card>
+            </section>
           ))
         )}
       </div>

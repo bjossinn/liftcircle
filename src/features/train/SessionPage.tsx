@@ -7,11 +7,11 @@ import {
   SkipForward, StickyNote, Trash2, Timer, Undo2, RotateCcw, Wrench,
 } from 'lucide-react';
 import { useApp, useDb } from '@/state/app';
-import { saveRecord, deleteRecord, alive } from '@/db/repo';
+import { saveRecord, alive } from '@/db/repo';
 import { trackSetLogged, trackWorkoutCompleted } from '@/analytics/analytics';
 import { useToast } from '@/components/toast';
 import { ACTION_LINK, Badge, Button, ConfirmDialog, EmptyState, IconButton, Input, Segmented, Sheet, Spinner, Textarea, Toggle } from '@/components/ui';
-import type { CoachStyle, Exercise, Experience, ID, LoggedSet, SessionExercise, SetType, Settings, WeightUnit, WorkoutSession } from '@/domain/types';
+import type { CoachStyle, Exercise, Experience, ID, LoggedSet, SessionExercise, SetType, Settings, SuggestedField, WeightUnit, WorkoutSession } from '@/domain/types';
 import { useExercises } from '@/data/catalog';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseIllustration, ExerciseThumb, hasIllustration } from '@/components/ExerciseVisual';
@@ -24,6 +24,7 @@ import { usesLoad, validateLoggedSet, type SetField } from '@/domain/setValidati
 import { adaptPrescription, fitsConstraints, hasConstraints, substitutionCandidates } from '@/domain/substitution';
 import { DraftNumberField, type CommitResult } from './DraftNumberField';
 import { DraftRegistry, DraftRegistryContext, clearSessionDrafts, draftKey, formatNumber } from './setDraft';
+import { discardWorkout } from './discard';
 import { useSubstitutionConstraints } from './hooks';
 import { suggestionFor } from '@/domain/program/session';
 import { beep, holdWakeLock, primeAudio, vibrate } from './feedback';
@@ -199,6 +200,7 @@ export default function SessionPage() {
   /** The post-finish steps (auto-share, navigation) ran: never run them twice. */
   const finishedOnce = useRef(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -401,27 +403,60 @@ export default function SessionPage() {
   const upNextEx = upNextIdx >= 0 ? get(session.exercises[upNextIdx].exerciseId) : undefined;
   const upNextName = upNextIdx < 0 ? undefined : upNextEx ? exerciseDisplayName(upNextEx) : t('workout.exerciseFallback');
 
+  const workoutTitle = (wrap = false) => (
+    <>
+      <div className={clsx('text-[1rem] leading-6 font-semibold', wrap ? 'break-words hyphens-auto' : 'truncate')}>{workoutDisplayName(session)}</div>
+      <div className="text-[0.75rem] leading-4 text-muted tabular">
+        {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
+      </div>
+    </>
+  );
+
   return (
     <DraftRegistryContext.Provider value={registry}>
     {/* Bottom padding clears the workout dock (Finish + rest timer), which measures itself (src/lib/chrome.ts). */}
     <div className="min-h-dvh pb-[calc(var(--chrome-bottom)+1.5rem)]">
       {/* Header: minimise · name and time · ⋮ (pause/resume, rename and cheers are in the options sheet; Finish is in the dock). */}
       <header className="sticky top-0 z-30 bg-bg border-b border-line pt-safe">
-        <div className="mx-auto max-w-2xl flex items-center gap-1 px-2 min-h-14">
+        {/* At large text (a header narrower than 20rem of text) the title takes its own second row, so minimise, Discard
+            and ⋮ keep a full-width first row and nothing scrolls sideways. */}
+        <div className="@container mx-auto max-w-2xl">
+        <div className="flex items-center gap-1 px-2 min-h-14">
           <IconButton label={t('workout.minimise')} onClick={() => (registry.flushAll(), nav('/train'))}>
             <ChevronDown className="size-6" />
           </IconButton>
-          <div className="flex-1 min-w-0 px-1" data-testid="workout-title">
-            <div className="text-[1rem] leading-6 font-semibold truncate">{workoutDisplayName(session)}</div>
-            <div className="text-[0.75rem] leading-4 text-muted tabular">
-              {paused ? t('workout.paused') : formatDuration(ops.elapsedMs(session, now) / 1000)} · {t('workout.setProgress', { done, total })}
-            </div>
+          {/* Wide enough: the title sits in the sticky row. Narrow or large text (the query is in rem, so 200 % text counts as
+              narrow): it moves below the header and scrolls with the sets, so the pinned row stays one line and the
+              logger keeps its room between header and dock (Workshop PR 4). */}
+          <div className="flex-1 min-w-0 px-1 @max-[20rem]:hidden" data-testid="workout-title">
+            {workoutTitle()}
           </div>
+          <div className="hidden @max-[20rem]:block flex-1" aria-hidden />
+          {/* Discard is always in reach (product owner, PR 4): a labelled danger button in the sticky header, never only in a
+              menu or at the bottom of a long list. 48 px tall, 2 px danger outline, no fill (the dock's Finish stays the one
+              ember action). The confirmation defaults to Keep training. */}
+          <button
+            type="button"
+            aria-label={t('workout.discardWorkout')}
+            onClick={() => setDiscardOpen(true)}
+            className="pressable shrink-0 inline-flex items-center justify-center gap-1.5 min-h-12 min-w-12 px-3 @max-[20rem]:px-0 rounded-sm border-2 border-danger text-danger font-semibold text-[0.875rem] leading-5 hover:bg-surface-2"
+            data-testid="discard-workout"
+          >
+            <Trash2 className="size-4 @max-[20rem]:size-5 shrink-0" aria-hidden />
+            {/* Narrow or large text: icon only (still 48 px, danger outline, named "Discard workout") so the pinned row fits. */}
+            <span aria-hidden className="@max-[20rem]:hidden">{t('workout.discard')}</span>
+          </button>
           <IconButton label={t('workout.options')} onClick={() => setOptionsOpen(true)}>
             <MoreVertical className="size-5" />
           </IconButton>
         </div>
+        </div>
       </header>
+      <div className="@container mx-auto max-w-2xl">
+        <div className="hidden @max-[20rem]:block px-4 pt-2 min-w-0" data-testid="workout-title-narrow">
+          {workoutTitle(true)}
+        </div>
+      </div>
       <ShellBannerSlot />
 
       <div ref={listRef} className="mx-auto max-w-2xl px-4 pt-3 space-y-4">
@@ -498,11 +533,6 @@ export default function SessionPage() {
             </Button>
           </div>
         )}
-        <div className="flex justify-center pt-4">
-          <Button variant="ghost" className="text-danger" icon={<Trash2 className="size-4" />} onClick={() => setDiscardOpen(true)}>
-            {t('workout.discardWorkout')}
-          </Button>
-        </div>
       </div>
 
       <WorkoutDock hidden={editing} session={session} settings={settings} update={update} now={now} onFinish={onFinishTap} />
@@ -618,15 +648,29 @@ export default function SessionPage() {
         open={discardOpen}
         danger
         title={t('workout.discardConfirm')}
-        body={done > 0 ? tp('workout.discardCompleted', done) : t('workout.nothingLogged')}
-        confirmLabel={t('workout.discard')}
-        onCancel={() => setDiscardOpen(false)}
+        body={done > 0 ? tp('workout.discardCompleted', done) : t('workout.discardNothingLogged')}
+        cancelLabel={t('workout.keepTraining')}
+        confirmLabel={t('workout.discardWorkout')}
+        busy={discarding}
+        onCancel={() => {
+          if (!discarding) setDiscardOpen(false); // once discarding has started it runs to the end (see ConfirmDialog busy)
+        }}
         onConfirm={async () => {
-          await deleteRecord('sessions', session.id, db);
-          clearSessionDrafts(session.id);
-          cancelRestPush(auth.status === 'signed_in' ? auth.userId : null, session.id);
+          if (discarding) return;
+          setDiscarding(true);
+          try {
+            // Let every queued edit land first (typed values, a set being completed), so none is written after the delete.
+            registry.flushAll();
+            await update(() => null);
+            await discardWorkout(db, session.id, auth.status === 'signed_in' ? auth.userId ?? null : null);
+          } catch {
+            setDiscarding(false);
+            toast.show(t('workout.discardFailed'), { tone: 'error' });
+            return;
+          }
           setDiscardOpen(false);
-          nav('/train', { replace: true });
+          nav('/', { replace: true });
+          toast.show(t('workout.discarded'));
         }}
       />
       <TextSheet open={renameOpen} title={t('workout.name')} value={session.name} onClose={() => setRenameOpen(false)} onSave={(v) => void update((s) => (v.trim() && v.trim() !== s.name ? { ...s, name: v.trim(), nameEdited: true } : s))} />
@@ -699,13 +743,13 @@ function ExerciseBlock(props: {
   const timedRx = !!rx?.durationSec && (ex?.tracking === 'duration' || ex?.tracking === 'distance_time');
 
   /** Change a set. Completed sets are re-validated so a correction can't turn them into invalid work. */
-  const changeSet = (set: LoggedSet, patch: Partial<LoggedSet>): CommitResult => {
+  const changeSet = (set: LoggedSet, patch: Partial<LoggedSet>, confirmed?: SuggestedField[]): CommitResult => {
     if (set.completed) {
       const v = validateLoggedSet({ ...set, ...patch }, ex, { mode: 'log', asCompleted: true });
       if (!v.ok) return v.errors[0];
     }
     if (rowErrors[set.id]) setRowErrors(({ [set.id]: _drop, ...rest }) => (void _drop, rest));
-    return update((s) => ops.updateSet(s, se.id, set.id, patch));
+    return update((s) => ops.updateSet(s, se.id, set.id, patch, confirmed));
   };
 
   return (
@@ -837,7 +881,7 @@ function ExerciseBlock(props: {
               errors={rowErrors[set.id]}
               repHint={rx && !timedRx ? (rx.repMin === rx.repMax ? String(rx.repMin) : `${rx.repMin}–${rx.repMax}`) : undefined}
               durationHint={timedRx ? String(rx!.durationSec) : undefined}
-              onChange={(patch) => changeSet(set, patch)}
+              onChange={(patch, confirmed) => changeSet(set, patch, confirmed)}
               onComplete={() => props.onComplete(set, (e) => setRowErrors((m) => (e ? { ...m, [set.id]: e } : (({ [set.id]: _d, ...rest }) => (void _d, rest))(m))))}
               onMenu={() => setSetMenuFor(set)}
             />
@@ -1109,7 +1153,8 @@ export function SetRow(props: {
   durationHint?: string;
   isNext?: boolean;
   errors?: FieldErrors;
-  onChange: (patch: Partial<LoggedSet>) => CommitResult;
+  /** `confirmed`: fields the person just typed or committed; the editor clears their suggestion flags from the stored set. */
+  onChange: (patch: Partial<LoggedSet>, confirmed?: SuggestedField[]) => CommitResult;
   onComplete: () => void;
   onMenu: () => void;
 }) {
@@ -1120,7 +1165,13 @@ export function SetRow(props: {
   const key = (f: string) => draftKey(props.sessionId, set.id, f);
   // Values use the set-value role (20/24 Inter 600, tabular). Completed rows lose emphasis (no field fill, the subtle
   // rule as their boundary, secondary-text values) but stay fully opaque and editable; the ✓ carries the state.
-  const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-muted');
+  // Product owner (PR 4): a confirmed value is full-strength ink, never secondary text; only a suggestion is faint.
+  const cls = clsx('type-set-value px-1', set.completed && 'bg-transparent border-line text-ink');
+  const sug = (f: SuggestedField) => !set.completed && !!set.suggested?.includes(f);
+  /** Commit a field the person typed: its value is theirs now, so it is no longer a suggestion. */
+  // The flag is cleared inside the serialized write from the latest stored set (ops.updateSet), not derived here from
+  // the rendered set: two quick commits before a slow first write would otherwise restore a flag the first one cleared.
+  const commit = (f: SuggestedField, patch: Partial<LoggedSet>) => props.onChange(patch, [f]);
   // The current set: a 2 px accent-ink rail on the row, aria-current and a spoken "Current set"; its ✓ is the one
   // local ember action. No wash.
   const next = !set.completed && !!props.isNext;
@@ -1161,7 +1212,8 @@ export function SetRow(props: {
               draftKey={key('weight')}
               setId={set.id}
               error={errors?.weight}
-              onCommit={(v) => props.onChange(v == null ? { weightKg: null, entered: undefined } : { weightKg: toKg(v, unit), entered: { value: v, unit } })}
+              onCommit={(v) => commit('weight', v == null ? { weightKg: null, entered: undefined } : { weightKg: toKg(v, unit), entered: { value: v, unit } })}
+              suggested={sug('weight')}
               inputClassName={cls}
             />
           </div>
@@ -1176,7 +1228,8 @@ export function SetRow(props: {
               draftKey={key('distance')}
               setId={set.id}
               error={errors?.distance}
-              onCommit={(v) => props.onChange({ distanceM: v })}
+              onCommit={(v) => commit('distance', { distanceM: v })}
+              suggested={sug('distance')}
               inputClassName={cls}
             />
           </div>
@@ -1192,7 +1245,8 @@ export function SetRow(props: {
               draftKey={key('duration')}
               setId={set.id}
               error={errors?.duration}
-              onCommit={(v) => props.onChange({ durationSec: v })}
+              onCommit={(v) => commit('duration', { durationSec: v })}
+              suggested={sug('duration')}
               inputClassName={cls}
             />
           ) : (
@@ -1205,7 +1259,8 @@ export function SetRow(props: {
               draftKey={key('reps')}
               setId={set.id}
               error={errors?.reps}
-              onCommit={(v) => props.onChange({ reps: v })}
+              onCommit={(v) => commit('reps', { reps: v })}
+              suggested={sug('reps')}
               inputClassName={cls}
             />
           )}

@@ -130,18 +130,25 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
   });
 
   // App pairs beyond the kit's list.
-  const SURFACES = ['bg', 'surface', 'surface-2', 'surface-3', 'field'];
-  const TEXT = ['text', 'muted', 'faint', 'accent', 'accent-2', 'celebrate', 'streak', 'danger', 'warn', 'info', 'success'];
+  const SURFACES = ['bg', 'surface', 'surface-2', 'field'];
+  const TEXT = ['text', 'muted', 'faint', 'accent', 'danger', 'warn', 'info', 'success'];
   it.each(TEXT.flatMap((fg) => SURFACES.map((bg) => [fg, bg])))('text %s on %s ≥ 4.5:1', (fg, bg) => {
     expect(ratio(c(fg), c(bg))).toBeGreaterThanOrEqual(4.5);
   });
 
   const ON_SOFT: [string, string][] = [
-    ['accent', 'accent-soft'], ['text', 'accent-soft'], ['accent-2', 'accent-2-soft'], ['celebrate', 'celebrate-soft'], ['streak', 'streak-soft'],
-    ['danger', 'danger-soft'], ['warn', 'warn-soft'], ['success', 'success-soft'], ['text', 'warn-soft'], ['text', 'danger-soft'], ['text', 'success-soft'],
+    ['accent', 'accent-soft'], ['text', 'accent-soft'],
   ];
   it.each(ON_SOFT)('%s on %s (over a card) ≥ 4.5:1', (fg, soft) => {
     expect(ratio(c(fg), over(c(soft), c('surface')))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Product owner (PR 4): a suggested set value (faint, regular weight) stays legible (≥ 3:1, in fact ≥ 4.5:1) on the
+  // field in both themes, yet reads clearly lighter than an entered value (primary text).
+  it('suggested set values: faint on the field ≥ 3:1 and clearly lighter than entered text', () => {
+    const faint = ratio(c('faint'), c('field'));
+    expect(faint).toBeGreaterThanOrEqual(3);
+    expect(ratio(c('text'), c('field')) / faint).toBeGreaterThanOrEqual(1.8);
   });
 
   it('labels on fills: primary (rest, hover, pressed), destructive, disabled, completed sets ≥ 4.5:1', () => {
@@ -151,7 +158,7 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
     expect(ratio(c('bg'), c('success'))).toBeGreaterThanOrEqual(4.5); // ✓ on a completed set / finished day
   });
 
-  it.each(['bg', 'surface', 'surface-2', 'surface-3'])('UI components on %s: control boundary, focus outline and chart series ≥ 3:1', (bg) => {
+  it.each(['bg', 'surface', 'surface-2'])('UI components on %s: control boundary, focus outline and chart series ≥ 3:1', (bg) => {
     expect(ratio(c('input-border'), c(bg))).toBeGreaterThanOrEqual(3);
     expect(ratio(c('focus'), c(bg))).toBeGreaterThanOrEqual(3);
     for (const s of [1, 2, 3, 4, 5]) expect(ratio(c(`chart-${s}`), c(bg)), `chart-${s}`).toBeGreaterThanOrEqual(3);
@@ -159,10 +166,12 @@ describe.each(['dark', 'light'] as const)('%s theme matches the Hard Earned kit'
 
   // Workshop (1.0.17, docs/specs/workshop.md §2): no decorative washes or surface shadows; status/supporting "soft"
   // fills are opaque (the raised surface), with semantic colour on the icon, label or edge.
-  it('no tints or shadows; every soft fill is an opaque surface', () => {
-    for (const role of ['tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak', 'card-shadow', 'hero-shadow']) expect(t[role], role).toBe('none');
-    for (const soft of ['danger-soft', 'warn-soft', 'success-soft', 'accent-2-soft', 'celebrate-soft', 'streak-soft']) expect(t[soft], soft).toBe(t['surface-2']);
-    expect(t['surface-3'], 'surface-3 is the raised surface').toBe(t['surface-2']);
+  // Workshop PR 4 (1.0.20) removed the compatibility aliases outright: no tint/shadow roles, no "soft" status fills,
+  // no decorative blue/gold/streak colours and no third surface remain in either theme.
+  it('obsolete visual aliases are gone', () => {
+    for (const role of ['tint-accent', 'tint-2', 'tint-celebrate', 'tint-streak', 'card-shadow', 'hero-shadow', 'surface-3', 'accent-strong',
+      'accent-2', 'accent-2-soft', 'celebrate', 'celebrate-soft', 'streak', 'streak-soft', 'danger-soft', 'warn-soft', 'success-soft'])
+      expect(t[role], role).toBeUndefined();
   });
 
   it('canonical --he-* tokens equal the kit and their app aliases', () => {

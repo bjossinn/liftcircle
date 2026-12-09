@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MapPin, Plus, Trash2, X } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
 import type { GeocodeResult } from '@/backend/coachingContract';
-import { Button, Card, IconButton, Input, NumberInput, Segmented, Select } from '@/components/ui';
+import { Button, IconButton, Input, NumberInput, Segmented, Select } from '@/components/ui';
 import { LIMITS, emptyArea, type AreaRow, type FormErrors } from '@/domain/coaching/application';
 import { countryName, countryOptions } from '@/domain/coaching/options';
 import { useT } from '@/i18n';
@@ -49,7 +49,7 @@ export function ServiceAreasEditor({
         />
       ))}
       {errors.serviceAreas && (
-        <p role="alert" className="text-xs text-danger px-1">
+        <p role="alert" className="text-[0.875rem] leading-5 text-danger px-1">
           {errors.serviceAreas}
         </p>
       )}
@@ -57,7 +57,7 @@ export function ServiceAreasEditor({
         {t('coaching.directory.add_service_area')}
       </Button>
       {geoAvail === false && (
-        <p className="text-xs text-muted px-1">{t('coaching.directory.map_positions_arent_available_in_this')}</p>
+        <p className="type-support px-1">{t('coaching.directory.map_positions_arent_available_in_this')}</p>
       )}
     </div>
   );
@@ -121,7 +121,7 @@ function AreaRowEditor({
   };
 
   return (
-    <Card className="p-3 flex flex-col gap-3" role="group" aria-label={t('coaching.directory.service_area_x', { number: index + 1 })}>
+    <section className="border-t-2 border-line-input pt-4 flex flex-col gap-3" data-flat="section" role="group" aria-label={t('coaching.directory.service_area_x', { number: index + 1 })}>
       <div className="flex items-center gap-2">
         <Segmented<AreaRow['kind']>
           label={t('coaching.directory.service_area_x_type', { number: index + 1 })}
@@ -153,7 +153,7 @@ function AreaRowEditor({
       </Select>
 
       {hasGeo ? (
-        <div className="flex flex-col gap-2 rounded-xl bg-surface-2 border border-line p-3">
+        <div className="flex flex-col gap-2 rounded-sm bg-surface-2 border border-line p-3">
           <div className="flex items-start gap-2">
             <MapPin className="size-4 text-accent shrink-0 mt-0.5" aria-hidden />
             <p className="text-sm flex-1 min-w-0">
@@ -176,7 +176,7 @@ function AreaRowEditor({
               hint={t('coaching.directory.used_for_distance_search_clients_see')}
             />
           )}
-          {e('lat') && <p className="text-xs text-danger">{e('lat')}</p>}
+          {e('lat') && <p className="text-[0.875rem] leading-5 text-danger">{e('lat')}</p>}
         </div>
       ) : (
         geoAvail !== false && (
@@ -184,24 +184,24 @@ function AreaRowEditor({
             <Button size="sm" variant="ghost" className="self-start" icon={<MapPin className="size-4" />} loading={busy} onClick={() => void lookUp()} disabled={disabled}>
               {t('coaching.directory.find_on_map_data')}
             </Button>
-            <p className="text-xs text-muted">{t('coaching.directory.optional_attach_a_map_position_so')}</p>
+            <p className="type-support">{t('coaching.directory.optional_attach_a_map_position_so')}</p>
           </div>
         )
       )}
       {lookupError && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="text-[0.875rem] leading-5 text-danger">
           {lookupError}
         </p>
       )}
       {results && (
-        <div className="rounded-xl border border-line overflow-hidden">
+        <div className="rounded-sm border border-line overflow-hidden">
           {results.length === 0 ? (
             <p className="text-sm text-muted p-3">{t('coaching.directory.no_matching_places_found_the_place')}</p>
           ) : (
             <ul aria-label={t('coaching.directory.matching_places')} className="divide-y divide-line">
               {results.map((g, i) => (
                 <li key={`${g.lat},${g.lng},${i}`}>
-                  <button type="button" onClick={() => pick(g)} className="w-full text-left px-3 py-2.5 min-h-11 hover:bg-surface-2 text-sm">
+                  <button type="button" onClick={() => pick(g)} className="w-full text-left px-3 py-2.5 min-h-12 hover:bg-surface-2 text-sm">
                     {g.label}
                   </button>
                 </li>
@@ -210,6 +210,6 @@ function AreaRowEditor({
           )}
         </div>
       )}
-    </Card>
+    </section>
   );
 }

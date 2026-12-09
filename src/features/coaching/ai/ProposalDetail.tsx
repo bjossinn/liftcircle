@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlertTriangle, Check, MessageSquareShare, RefreshCw, ShieldAlert, UserRound } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, Notice, SectionTitle } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, Notice, SectionTitle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { aiApi } from '@/backend/ai';
 import type { CoachingRelationship, ProgramProposal } from '@/backend/coachingContract';
@@ -124,13 +124,13 @@ export function ProposalDetail({
 
   return (
     <div className="space-y-3">
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <div className="flex items-center gap-2 flex-wrap">
           <AiBadge>{t('ai.proposals.singular')}</AiBadge>
           <Badge tone={label.tone}>{label.label}</Badge>
         </div>
         <h2 className="text-xl font-bold mt-2">{p.program.name}</h2>
-        <p className="text-xs text-muted mt-1">
+        <p className="type-support mt-1">
           {t('aiCard.proposal.suggestedDate', { date: dateOf(p.createdAt) })}
           {' · '}
           {base ? t('aiCard.proposal.revises', { name: base.name, version: p.baseVersion ?? '' }) : t('aiCard.proposal.newPlan')}
@@ -141,8 +141,8 @@ export function ProposalDetail({
             <p className="text-sm text-muted mt-1 whitespace-pre-wrap break-words">{p.message}</p>
           </div>
         )}
-        <p className="text-[11px] text-faint mt-3">{t('aiCard.proposal.disclaimer')}</p>
-      </Card>
+        <p className="text-[0.75rem] leading-4 text-faint mt-3">{t('aiCard.proposal.disclaimer')}</p>
+      </section>
 
       {/* state-specific actions */}
       {view === 'accepted' && (
@@ -215,7 +215,7 @@ export function ProposalDetail({
               {t('aiCard.proposal.decline')}
             </Button>
           </div>
-          {!coach && <p className="text-xs text-muted mt-2">{t('aiCard.proposal.discuss')}</p>}
+          {!coach && <p className="type-support mt-2">{t('aiCard.proposal.discuss')}</p>}
         </Notice>
       )}
       {reviewOnly && (
@@ -245,7 +245,7 @@ export function ProposalDetail({
 
       {/* preview */}
       <SectionTitle>{base ? t('aiCard.proposal.changesVersion', { version: p.baseVersion ?? '' }) : t('aiCard.proposal.contains')}</SectionTitle>
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <ul className="list-disc pl-5 space-y-1 text-sm">
           {changes.map((c, i) => (
             <li key={i}>{c}</li>
@@ -267,7 +267,7 @@ export function ProposalDetail({
             <p className="text-sm text-muted mt-1 whitespace-pre-wrap">{p.program.progressionNotes}</p>
           </>
         )}
-      </Card>
+      </section>
 
       <SectionTitle>{t('aiCard.proposal.week')}</SectionTitle>
       <WeekStrip version={p.program} weekStart={account.settings.weekStart} />

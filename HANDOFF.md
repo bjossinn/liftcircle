@@ -3,6 +3,60 @@
 Supabase project **LiftCircle** (display name, unchanged: renaming it is an owner task, see docs/BRAND_AUDIT.md; ref `haryomdlsgrgrnsbdxui`, region eu-west-1, org "bjossinn's Org").
 
 
+## 9 Dec 2026: Workshop PR 4 — Onboarding, settings and complete-app consistency — v1.0.20
+
+Final Workshop pass (docs/specs/workshop.md "PR 4"; notes at the end of the spec). Presentation only: the six-question
+onboarding, the five settings groups, drafts, save errors, backups, privacy, guest state and integrations are unchanged;
+no migration.
+- Onboarding: flat choices (ink edge + soft fill + rail + check), opaque header/footer, ruled plan summary and week strip
+  (lettered sessions show their letter in the day cell, full name for screen readers).
+- Settings/Push/Data/Install: `RowGroup` row bands; theme options flat with a check; auto-fit grids.
+- Social, auth, activity, programme and human-coaching screens: open sections, row bands and ruled lists; neutral
+  avatars/icon wells; toasts and banners are opaque bands with a semantic edge and 48 px dismiss.
+- Removed the obsolete visual aliases (`surface-3`, `accent-2`, `celebrate`, `streak`, `*-soft` status fills, shadow/tint
+  roles and classes, `--radius-md…3xl`) and Card's `tint`; a source-scan unit test guards against their return.
+- Audit (`tests/e2e/workshop-settings.spec.ts`): 175–200 % on 360×640, EN/IS, light/dark, 48 px pointer hits, keyboard,
+  reduced motion. Fixed 200 % overflows in the onboarding header, `Segmented` and `ChipGroup`.
+- PR 3's P3: nutrition/library sheet helpers use `dialog[open]` and assert a nonzero match; the shared helpers no
+  longer pass vacuously.
+- Screenshots: docs/screenshots/workshop-4 (EN/IS × light/dark).
+
+**Review round 1 (ChatGPT, still 1.0.20):**
+- Discard can't be abandoned half-way: once confirmed, Keep training, the close button, Escape and the backdrop are
+  inert until it settles (`Sheet dismissible`, `ConfirmDialog busy`). `tests/unit/loggerRaces.test.ts` cancels mid-wait
+  with a slow device.
+- Suggestion flags are cleared inside the serialized write from the stored set (`ops.updateSet(..., confirmed)`), not
+  from the rendered row, so two quick commits can't restore a cleared flag; ± load clears the weight flag.
+- Lose fat: one easy-cardio template (the preferred cardio activity, e.g. cycling, else brisk walking), so ids are
+  unique and editing one session never changes another; non-new lifters with 2 activity days get one easy cardio day
+  plus the short conditioning intervals, and Why this fits says exactly that (`fatLossActivityIntervals`, EN/IS).
+- The nutrition line no longer claims a deficit: "Fat loss depends largely on what you eat. Review your nutrition
+  targets alongside this plan." Icelandic copy as given by the reviewer.
+- `build-brand.mjs` writes favicon.ico itself (PNG-in-ICO), no ImageMagick.
+
+Product-owner additions in the same PR (behaviour changes, still no migration):
+- **Discard workout.** A labelled danger "Discard" (48 px) in the logger's sticky header opens a confirmation that
+  says the logged sets won't be saved; Keep training is focused and is Enter's default. Discarding waits for queued
+  edits, tombstones the session (the outbox entry becomes a delete; a guest's record is removed), clears the local
+  set drafts and cancels the rest push (`src/features/train/discard.ts`), then goes to Today with a toast. Nothing
+  resumes after a reload; works offline (the delete syncs later). The old ghost button at the bottom is gone.
+- **Suggested vs entered set values.** Pre-filled values (from the plan, a repeat, or carried from the previous set)
+  are stored per field in `LoggedSet.suggested` and drawn in `--c-faint` at normal weight (≥ 3:1 on the field in both
+  themes); typing, committing or ticking the set switches that field to full-strength ink. Completed rows are ink too.
+- **Lose fat gets easy activity days.** With goal lose_fat and 3+ picked days (no explicit lifting-day choice),
+  1 picked day (2 with 5+) becomes an activity day (easy cardio; a non-new lifter's second one is short intervals), on non-adjacent days chosen to keep lifting days apart
+  (`src/domain/program/planAnswers.ts`). Result screen, split picker and Why this fits use the same answers; a line
+  says fat loss depends largely on what you eat and links to Nutrition targets. Other goals' output is byte-identical to
+  1.0.19 (golden hashes in `tests/unit/fixtures/programGoldenPR4.json`).
+- **New logo and icons ("02 Added Load").** Chalk/charcoal H whose crossbar is the bar, Ember outer plates, no corner
+  accent. All assets are generated from geometry by `scripts/brand/build-brand.mjs` (wordmark outlined by
+  `scripts/brand/outline-wordmark.py`): favicon.svg/.ico/16/32 (own pixel-snapped drawings), apple-touch 180, PWA
+  192/512 and maskable 512 (artwork inside the 80% safe circle). In-app `BrandMark`/`BrandLockup` are inline SVG in
+  theme colours. There was no OG or splash image to replace. `tests/unit/brandIcons.test.ts` checks them.
+- Workbox precache file limit raised to 2.5 MiB (the main chunk was already ~2.05 MiB on main); follow-up: lazy-load
+  the inactive language's dictionary.
+- Toasts: an identical plain message already on screen is replaced, not stacked.
+
 ## 8 Dec 2026: Workshop PR 3 — Library, history, progress and nutrition — v1.0.19
 
 **Review round 1 (still 1.0.19):** the exercise picker's search/filter panel is pinned only on tall viewports (at

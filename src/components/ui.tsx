@@ -2,13 +2,12 @@
  * Shared accessible UI primitives. Every feature uses these so the app reads as one system.
  * Workshop contract (docs/specs/workshop.md §4): touch targets ≥ 48 px (primary buttons 56 px), 2 px corners on
  * controls and 0 px on sections, no shadows, 2 px functional borders on controls, visible focus, labels on every input.
- * Ember marks only the next action (charcoal label, 2 px charcoal outline); disabled states are solid. Older props
- * (Card tint, size="sm", …) still work so screens not yet migrated keep rendering.
+ * Ember marks only the next action (charcoal label, 2 px charcoal outline); disabled states are solid.
  */
 import clsx from 'clsx';
 import {
   forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
-  type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  type HTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { AlertTriangle, Check, Loader2, RefreshCw, X } from 'lucide-react';
 import { useT, type Language } from '@/i18n';
@@ -20,6 +19,18 @@ export { clsx as cx };
  * A text action inside explanatory copy (Why?, Ask coach, Show all…): a real ≥ 44×44 px box, underlined, wrapping onto
  * its own line rather than crowding neighbours.
  */
+/**
+ * Shell status banners (sync, update, guest import, storage health, demo): an opaque raised band under a 1 px rule with
+ * a 3 px semantic left edge and a tone-coloured icon; no translucent wash. It wraps: the message keeps a 12rem basis, so
+ * at large text actions and the 48 px dismiss move under it instead of squeezing the text into a narrow column.
+ */
+export const bannerClass = (tone: 'info' | 'warn' | 'danger' | 'accent' | 'neutral' = 'neutral') =>
+  clsx(
+    'flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface-2 text-ink border-b border-line border-l-[3px] px-4 py-1 min-h-12 text-[0.875rem] leading-5',
+    { info: 'border-l-info', warn: 'border-l-warn', danger: 'border-l-danger', accent: 'border-l-accent', neutral: 'border-l-line-input' }[tone],
+  );
+/** The banner's message: takes the row while it fits, wraps under/over actions at large text. */
+export const BANNER_TEXT = 'flex-1 basis-[12rem] min-w-0 break-words py-2';
 export const ACTION_LINK = 'inline-flex items-center gap-1 min-h-12 min-w-12 font-medium underline underline-offset-2 text-left';
 
 /**
@@ -117,7 +128,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
 /* ----------------------------------------------------------------- Card */
 /**
  * Card variants, Workshop (docs/specs/workshop.md §4). The API is unchanged; the construction is flat: 0 px corners, no
- * shadow, no washes (`tint` is accepted and ignored by the tokens, which define every tint as none).
+ * shadow, no washes (the old `tint` prop and its aliases were removed in Workshop PR 4).
  *  - plain (default): a flat surface with a 1 px subtle rule.
  *  - grouped: ruled rows; the container is the same flat surface (rows divide themselves).
  *  - hero: an open composition: no fill, a 2 px top rule and vertical rhythm; the heading carries the weight.
@@ -131,9 +142,9 @@ const CARD_VARIANTS: Record<CardVariant, string> = {
   hero: 'rounded-none border-t-2 border-line-input py-5',
   achievement: 'rounded-none bg-surface-2 border-l-[3px] border-accent px-4 py-4',
 };
-export function Card({ className, children, as: As = 'div', tint, variant = 'plain', ...rest }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li'; tint?: 'accent' | '2' | 'celebrate' | 'streak'; variant?: CardVariant } & Record<string, unknown>) {
+export function Card({ className, children, as: As = 'div', variant = 'plain', ...rest }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li'; variant?: CardVariant } & Record<string, unknown>) {
   return (
-    <As className={clsx(CARD_VARIANTS[variant], tint && `tint-${tint}`, typeof rest.onClick === 'function' && 'pressable cursor-pointer', className)} data-card={variant === 'plain' ? undefined : variant} {...rest}>
+    <As className={clsx(CARD_VARIANTS[variant], typeof rest.onClick === 'function' && 'pressable cursor-pointer', className)} data-card={variant === 'plain' ? undefined : variant} {...rest}>
       {children}
     </As>
   );
@@ -338,10 +349,10 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
     // (right-aligned), and long words break rather than overflow.
     <div className="flex flex-wrap items-center justify-between gap-x-4 py-2 min-h-12">
       <div className="flex-1 basis-[10rem] min-w-0 [overflow-wrap:anywhere]">
-        <label htmlFor={id} className="text-[15px] text-ink">
+        <label htmlFor={id} className="text-[1rem] leading-6 text-ink">
           {label}
         </label>
-        {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
+        {description && <p className="text-[0.875rem] leading-5 text-muted mt-0.5">{description}</p>}
       </div>
       <button
         id={id}
@@ -382,9 +393,11 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(o.value)}
           className={clsx(
             'flex-1 rounded-sm px-2 font-medium transition-colors duration-[120ms]',
+            // Workshop PR 4: at 175–200 % text the labels wrap inside their segment instead of pushing the row off screen.
+            !scroll && 'min-w-0 break-words hyphens-auto',
             scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-12 min-w-fit [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
-            // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
-            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
+            // Selected: the selected surface plus a 2 px ink boundary and a heavier label (never colour alone; Workshop PR 4).
+            o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-text)]' : 'text-muted hover:text-ink',
           )}
         >
           {o.label}
@@ -408,12 +421,14 @@ export function ChipGroup<T extends string | number>({ values, onChange, options
             aria-checked={on}
             onClick={() => onChange(single ? [o.value] : on ? values.filter((v) => v !== o.value) : [...values, o.value])}
             className={clsx(
-              'pressable min-h-12 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
-              on ? 'bg-accent-soft border-accent text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
+              'pressable min-h-12 max-w-full px-3.5 rounded-sm border-2 text-[0.875rem] leading-5 inline-flex items-center gap-1.5 text-left',
+              // Workshop: selected = ink edge, soft fill and a check (never colour alone).
+              on ? 'bg-accent-soft border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
             )}
           >
-            {on && <Check className="size-4 text-accent shrink-0" aria-hidden />}
-            {o.label}
+            {on && <Check className="size-4 text-ink shrink-0" strokeWidth={3} aria-hidden />}
+            {/* Long (Icelandic) compound words wrap inside the chip at 175–200 % text instead of widening the page. */}
+            <span className="min-w-0 break-words hyphens-auto py-1">{o.label}</span>
           </button>
         );
       })}
@@ -473,7 +488,9 @@ const SHEET_CLOSE_MS = 200;
  * Bottom sheet on phones / centered dialog on larger screens, built on <dialog>
  * for native focus trapping, Escape handling and focus return on close.
  */
-export function Sheet({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/** `dismissible={false}` locks the sheet while an irreversible action runs: Escape, a backdrop tap and the close button do
+ *  nothing (the close button is disabled), so the person can't leave the action half-done behind a closed sheet. */
+export function Sheet({ open, onClose, title, children, footer, wide, dismissible = true }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; dismissible?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const kb = useKeyboardInset(open);
@@ -502,10 +519,10 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
       onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (dismissible && e.target === ref.current) onClose();
       }}
       style={inset ? { marginBottom: inset, maxHeight: maxH } : undefined}
       className={clsx(
@@ -523,7 +540,7 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
             <h2 id={titleId} className="type-sheet flex-1 basis-[12rem] min-w-0 break-words">
               {title}
             </h2>
-            <IconButton label={tr('common.close')} onClick={onClose} className="shrink-0 ml-auto">
+            <IconButton label={tr('common.close')} onClick={onClose} disabled={!dismissible} className="shrink-0 ml-auto">
               <X className="size-5" />
             </IconButton>
           </div>
@@ -546,14 +563,27 @@ export function Sheet({ open, onClose, title, children, footer, wide }: { open: 
 
 export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger, onConfirm, onCancel, busy, children }: { open: boolean; title: string; body?: ReactNode; confirmLabel?: string; cancelLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void; busy?: boolean; children?: ReactNode }) {
   const { t } = useT();
+  // A destructive confirmation opens on the safe choice: Enter or Space on arrival keeps things as they are.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open || !danger) return;
+    const id = requestAnimationFrame(() => cancelRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open, danger]);
+  // While the confirmed action runs (busy), nothing can dismiss the dialog: Cancel, the close button, Escape and the
+  // backdrop are inert until it settles, so a cancel can't leave the action running behind a closed dialog.
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
   return (
     <Sheet
       open={open}
-      onClose={onCancel}
+      onClose={cancel}
+      dismissible={!busy}
       title={title}
       footer={
         <>
-          <Button variant="ghost" onClick={onCancel}>
+          <Button ref={cancelRef} variant="ghost" onClick={cancel} disabled={busy} data-safe-default={danger || undefined}>
             {cancelLabel ?? t('common.cancel')}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>
@@ -615,6 +645,18 @@ export function ListRow({ title, subtitle, left, right, onClick, href, className
   return <div className={cls}>{inner}</div>;
 }
 
+/**
+ * A group of settings/account rows (Workshop "grouped rows"): an opaque band that runs to the page edges (it cancels the
+ * 16 px page gutter), closed by 1 px rules above and below, with a rule between rows. Rows supply their own padding
+ * (ListRow, or `px-4` around Toggles/fields). No card border, corners or shadow.
+ */
+export function RowGroup({ children, className, ...rest }: { children: ReactNode; className?: string } & HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={clsx('-mx-4 bg-surface border-y border-line divide-y divide-line', className)} data-flat="group" {...rest}>
+      {children}
+    </div>
+  );
+}
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     // A factual metric: 14/20 label, 20/24 tabular value; both wrap at larger text instead of overflowing their column.

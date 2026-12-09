@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, CloudUpload, Send } from 'lucide-react';
-import { Button, Card, Notice, ProgressBar, Segmented, SectionTitle, Textarea, Toggle } from '@/components/ui';
+import { Button, Notice, ProgressBar, SectionTitle, Segmented, Textarea, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import type { ActivityLog, Audience, ID, PostKind, ShareFields, WorkoutSession, WorkoutSnapshot } from '@/domain/types';
 import { useApp } from '@/state/app';
@@ -175,8 +175,8 @@ export function SharePreview(props: { session?: WorkoutSession; activity?: Activ
       {snapshot && (
         <>
           <SectionTitle>{t('workout.share.include')}</SectionTitle>
-          <Card className="px-4 py-1">{toggles}</Card>
-          <p className="text-xs text-muted mt-2 px-1">{t('workout.share.privacy')}</p>
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">{toggles}</section>
+          <p className="type-support mt-2 px-1">{t('workout.share.privacy')}</p>
         </>
       )}
 
@@ -204,7 +204,7 @@ export function SharePreview(props: { session?: WorkoutSession; activity?: Activ
         }}
         options={audienceOptions}
       />
-      <p className="text-xs text-muted mt-2 px-1">{audience === 'friends' ? t('workout.share.friendsHint') : t('workout.share.privateHint')}</p>
+      <p className="type-support mt-2 px-1">{audience === 'friends' ? t('workout.share.friendsHint') : t('workout.share.privateHint')}</p>
 
       {snapshot && (
         <>
@@ -215,7 +215,7 @@ export function SharePreview(props: { session?: WorkoutSession; activity?: Activ
 
       <div className="mt-6 flex flex-col gap-3" aria-live="polite">
         {phase === 'publishing' && (
-          <Card className="p-4">
+          <section className="border-t-2 border-line-input pt-4" data-flat="section">
             <div className="flex items-center gap-2 text-sm font-medium">
               <CloudUpload className="size-4 text-accent animate-pulse" aria-hidden />
               {row?.status === 'uploading' ? t('workout.share.uploading') : t('workout.share.waitingUpload')}
@@ -223,11 +223,11 @@ export function SharePreview(props: { session?: WorkoutSession; activity?: Activ
             <div className="mt-2">
               <ProgressBar value={Math.round((progress ?? 0) * 100)} max={100} label={t('workout.share.uploadProgress')} />
             </div>
-            <p className="text-xs text-muted mt-2">{t('workout.share.notPostedYet')}</p>
+            <p className="type-support mt-2">{t('workout.share.notPostedYet')}</p>
             <Button className="mt-3" variant="ghost" size="sm" onClick={cancelUpload}>
               {t('workout.share.cancelUpload')}
             </Button>
-          </Card>
+          </section>
         )}
 
         {phase === 'failed' && (
@@ -253,7 +253,7 @@ export function SharePreview(props: { session?: WorkoutSession; activity?: Activ
 
         {phase === 'edit' && (
           <>
-            {blockedReason && picker.photos.length > 0 && <p className="text-xs text-muted text-center">{blockedReason}</p>}
+            {blockedReason && picker.photos.length > 0 && <p className="type-support text-center">{blockedReason}</p>}
             <Button variant="primary" size="lg" block onClick={publish} disabled={!!blockedReason} icon={<Send className="size-5" />}>
               {canUploadNow ? t('workout.share.share') : t('workout.share.saveUploadLater')}
             </Button>

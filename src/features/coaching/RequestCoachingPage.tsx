@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronLeft, Info, ShieldCheck, Undo2, X } from 'lucide-react';
 import { coachingApi } from '@/backend/coaching';
 import type { CoachDetail, CoachFormat, SharingScopes } from '@/backend/coachingContract';
-import { Button, Card, ChipGroup, EmptyState, ErrorState, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner, Textarea, Toggle } from '@/components/ui';
+import { Button, ChipGroup, EmptyState, ErrorState, IconButton, Notice, NumberInput, Page, SectionTitle, Segmented, Select, Spinner, Textarea, Toggle } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useApp } from '@/state/app';
 import { alive } from '@/db/repo';
@@ -74,7 +74,7 @@ function RequestLoader({ coachId, meId }: { coachId: string; meId: string | unde
         title={t('coaching.request.you_cant_send_this_request')}
         body={REQUEST_BLOCK_TEXT[block]}
         action={
-          <Link to="/coaching/my" className="inline-flex min-h-11 items-center px-4 rounded-xl border border-line hover:bg-surface-2">
+          <Link to="/coaching/my" className="inline-flex min-h-12 items-center px-4 rounded-sm border border-line hover:bg-surface-2">
             {t('coaching.profile.go_to_my_coach')}
           </Link>
         }
@@ -134,13 +134,13 @@ function RequestForm({ coach, inputs, currentCoachName }: { coach: CoachDetail; 
       }}
       className="flex flex-col"
     >
-      <Card className="p-4 flex items-center gap-3">
+      <section className="border-t-2 border-line-input pt-4 flex items-center gap-3" data-flat="section">
         <CoachPhoto name={coach.displayName} url={coach.photoUrl} size={48} />
         <div className="min-w-0">
           <p className="font-semibold truncate">{coach.displayName}</p>
-          <p className="text-xs text-muted">{t('coaching.request.the_coach_sees_only_this_request')}</p>
+          <p className="type-support">{t('coaching.request.the_coach_sees_only_this_request')}</p>
         </div>
-      </Card>
+      </section>
 
       {currentCoachName && (
         <Notice tone="warn" className="mt-3">
@@ -165,7 +165,7 @@ function RequestForm({ coach, inputs, currentCoachName }: { coach: CoachDetail; 
 
       <SectionTitle>{t('coaching.request.about_your_training')}</SectionTitle>
       <p className="text-sm text-muted px-1 mb-2">{t('coaching.request.filled_in_from_your_profile_and')}</p>
-      <Card className="divide-y divide-line">
+      <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
         <IntakeRow label={t('onboarding.goal.group')} k="goal" draft={draft} keep={keep} summary={draft.goal ? goalLabel(draft.goal) : null}>
           <Select aria-label={t('onboarding.goal.group')} value={draft.goal ?? ''} onChange={(e) => set('goal', (e.target.value || undefined) as Goal | undefined)}>
             <option value="">{t('coaching.apply.choose')}</option>
@@ -240,11 +240,11 @@ function RequestForm({ coach, inputs, currentCoachName }: { coach: CoachDetail; 
         <IntakeRow label={t('coaching.request.anything_else')} k="notes" draft={draft} keep={keep} summary={draft.notes?.trim() ? draft.notes.trim() : null} alwaysEditable>
           <Textarea aria-label={t('coaching.request.anything_else_for_the_coach')} value={draft.notes ?? ''} maxLength={NOTES_MAX} onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value, kept: { ...d.kept, notes: e.target.value.trim().length > 0 } }))} placeholder={t('coaching.request.schedule_constraints_preferences')} className="min-h-20" />
         </IntakeRow>
-      </Card>
-      {Object.keys(sent).length === 0 && <p className="text-xs text-muted px-1 mt-2">{t('coaching.request.no_training_details_will_be_sent')}</p>}
+      </section>
+      {Object.keys(sent).length === 0 && <p className="type-support px-1 mt-2">{t('coaching.request.no_training_details_will_be_sent')}</p>}
 
       <SectionTitle>{t('coaching.request.what_this_coach_can_see_once')}</SectionTitle>
-      <Card className="px-4 py-1 divide-y divide-line">
+      <section className="-mx-4 bg-surface border-y border-line divide-y divide-line" data-flat="group">
         {(Object.keys(SCOPE_INFO) as ScopeKey[]).map((k) => (
           <Toggle
             key={k}
@@ -258,8 +258,8 @@ function RequestForm({ coach, inputs, currentCoachName }: { coach: CoachDetail; 
             }
           />
         ))}
-      </Card>
-      {!scopes.training && <p className="text-xs text-warn px-1 mt-2">{t('coaching.request.without_training_access_the_coach_cant')}</p>}
+      </section>
+      {!scopes.training && <p className="text-[0.875rem] leading-5 text-warn px-1 mt-2">{t('coaching.request.without_training_access_the_coach_cant')}</p>}
       <Notice className="mt-3">
         <span className="inline-flex items-start gap-2">
           <ShieldCheck className="size-4 text-accent shrink-0 mt-0.5" aria-hidden />
@@ -336,14 +336,14 @@ function IntakeRow({
         <div className="flex flex-col gap-2">
           {children}
           {help && (
-            <p className="text-xs text-muted inline-flex items-start gap-1.5">
+            <p className="type-support inline-flex items-start gap-1.5">
               <Info className="size-4 shrink-0 mt-0.5" aria-hidden />
               {help}
             </p>
           )}
         </div>
       )}
-      {kept && !editing && help && !empty && <p className="text-xs text-muted">{help}</p>}
+      {kept && !editing && help && !empty && <p className="type-support">{help}</p>}
     </div>
   );
 }

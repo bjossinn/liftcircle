@@ -3,7 +3,7 @@
  * Timers are stored as wall-clock deadlines so remaining time is always recomputed
  * correctly after reloads, backgrounding or device sleep.
  */
-import type { Exercise, LoggedSet, RestTimerState, SessionExercise, SetType, WorkoutSession } from './types';
+import type { Exercise, LoggedSet, RestTimerState, SessionExercise, SetType, SuggestedField, WorkoutSession } from './types';
 import { uuid } from '@/lib/id';
 import { isValidCompletedSet, validateLoggedSet } from './setValidation';
 import { adaptSessionExercise, workingSetType } from './substitution';
@@ -70,8 +70,20 @@ export function skipRest(s: S): S {
 }
 
 /* --------------------------------------------------------------------- sets */
-export function updateSet(s: S, exId: string, setId: string, patch: Partial<LoggedSet>): S {
-  return mapSet(s, exId, setId, (st) => ({ ...st, ...patch }));
+/**
+ * Patch a set. `confirmed` names the fields the person just typed or committed: they stop being suggestions. The flags
+ * are cleared from the set as it is stored now (this runs inside the serialized editor), never from a rendered copy,
+ * so two quick commits on different fields can't bring a cleared flag back.
+ */
+export function updateSet(s: S, exId: string, setId: string, patch: Partial<LoggedSet>, confirmed?: readonly SuggestedField[]): S {
+  return mapSet(s, exId, setId, (st) => withoutSuggested({ ...st, ...patch }, confirmed));
+}
+
+/** Drop `fields` from a set's suggestion flags (undefined when none are left). */
+export function withoutSuggested(st: LoggedSet, fields?: readonly SuggestedField[]): LoggedSet {
+  if (!fields?.length || !st.suggested) return st;
+  const rest = st.suggested.filter((f) => !fields.includes(f));
+  return { ...st, suggested: rest.length ? rest : undefined };
 }
 
 /** Values worth carrying into another set: positive measures only (never 0/negative/non-finite reps etc.). */
@@ -93,7 +105,8 @@ export function toggleSetComplete(s: S, exId: string, setId: string, now: number
     const v = validateLoggedSet(set, ex, { mode: 'log', asCompleted: true });
     if (!v.ok) return { session: s, completed: false, errors: v.errors };
   }
-  let next = updateSet(s, exId, setId, { completed, completedAt: completed ? now : undefined });
+  // Completing a set confirms its values: nothing in it is a suggestion any more.
+  let next = updateSet(s, exId, setId, { completed, completedAt: completed ? now : undefined, ...(completed ? { suggested: undefined } : {}) });
   // Carry values forward into the next empty set of the same type for fast entry (valid values only).
   if (completed) {
     const idx = se.sets.findIndex((x) => x.id === setId);
@@ -111,6 +124,13 @@ export function toggleSetComplete(s: S, exId: string, setId: string, now: number
       if (following.durationSec == null && d != null) patch.durationSec = d;
       const m = carryPos(set.distanceM);
       if (following.distanceM == null && m != null) patch.distanceM = m;
+      // Carried values are the app's suggestion for the next set until the person types or confirms them.
+      const carried: SuggestedField[] = [];
+      if (patch.weightKg != null) carried.push('weight');
+      if (patch.reps != null) carried.push('reps');
+      if (patch.durationSec != null) carried.push('duration');
+      if (patch.distanceM != null) carried.push('distance');
+      if (carried.length) patch.suggested = [...new Set([...(following.suggested ?? []), ...carried])];
       if (Object.keys(patch).length) next = updateSet(next, exId, following.id, patch);
     }
   }
@@ -130,6 +150,13 @@ export function addSet(s: S, exId: string, type: SetType = 'normal'): S {
       completed: false,
     };
     if (set.weightKg != null && last?.entered) set.entered = last.entered;
+    // Carried from the set above: a suggestion until typed over or confirmed.
+    const carried: SuggestedField[] = [];
+    if (set.weightKg != null) carried.push('weight');
+    if (set.reps != null) carried.push('reps');
+    if (set.durationSec != null) carried.push('duration');
+    if (set.distanceM != null) carried.push('distance');
+    if (carried.length) set.suggested = carried;
     return { ...e, sets: [...e.sets, set] };
   });
 }
@@ -142,21 +169,23 @@ export function copyPreviousSet(s: S, exId: string, setId: string): S {
   if (i <= 0) return s;
   const p = ex.sets[i - 1];
   const w = carryLoad(p.weightKg);
-  return updateSet(s, exId, setId, { weightKg: w, entered: w == null ? undefined : p.entered, reps: carryPos(p.reps), durationSec: carryPos(p.durationSec), distanceM: carryPos(p.distanceM) });
+  // A deliberate copy: the person chose these values, so they are not suggestions.
+  return updateSet(s, exId, setId, { weightKg: w, entered: w == null ? undefined : p.entered, reps: carryPos(p.reps), durationSec: carryPos(p.durationSec), distanceM: carryPos(p.distanceM), suggested: undefined });
 }
 
 export function removeSet(s: S, exId: string, setId: string): S {
   return mapEx(s, exId, (e) => ({ ...e, sets: e.sets.filter((x) => x.id !== setId) }));
 }
 
-/** Adjust the load of every not-yet-completed working set of an exercise. */
+/** Adjust the load of every not-yet-completed working set of an exercise (and confirm it: no longer a suggestion). */
 export function adjustPendingLoad(s: S, exId: string, deltaKg: number, entered?: (kg: number) => LoggedSet['entered']): S {
   return mapEx(s, exId, (e) => ({
     ...e,
     sets: e.sets.map((st) => {
       if (st.completed || st.type === 'warmup') return st;
       const kg = Math.max(0, (st.weightKg ?? 0) + deltaKg);
-      return { ...st, weightKg: kg, entered: entered?.(kg) };
+      // The person chose the new load with ±: it is no longer a suggestion.
+      return withoutSuggested({ ...st, weightKg: kg, entered: entered?.(kg) }, ['weight']);
     }),
   }));
 }

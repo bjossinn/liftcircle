@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Ban, Check, ChevronLeft, Search, Share2, UserMinus, UserPlus, X } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, Input, Notice, Page, Segmented, SectionTitle, Spinner } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, IconButton, Input, Notice, Page, SectionTitle, Segmented, Spinner } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { socialApi } from '@/backend/social';
 import { publicAppUrl } from '@/backend/supabase';
@@ -25,11 +25,11 @@ interface Lists {
 function PersonRow({ person, sub, children }: { person: PersonLike; sub?: ReactNode; children?: ReactNode }) {
   return (
     <li className="flex items-center gap-3 px-3 py-2 min-h-16">
-      <Link to={`/u/${person.username}`} className="flex items-center gap-3 min-w-0 flex-1 min-h-11">
+      <Link to={`/u/${person.username}`} className="flex items-center gap-3 min-w-0 flex-1 min-h-12">
         <Avatar profile={person} />
         <span className="min-w-0">
-          <span className="block font-medium truncate">{person.displayName || `@${person.username}`}</span>
-          <span className="block text-xs text-muted truncate">
+          <span className="block font-medium break-words">{person.displayName || `@${person.username}`}</span>
+          <span className="block type-support break-words">
             @{person.username}
             {sub}
           </span>
@@ -106,7 +106,7 @@ function FriendsContent({ meId }: { meId: string }) {
       {me.known && !me.profile && (
         <Notice tone="accent" className="mb-3">
           <p>{t('social.create_a_profile_so_friends_can_2')}</p>
-          <Link to="/profile/edit" className="inline-flex min-h-11 items-center font-semibold text-accent">
+          <Link to="/profile/edit" className="inline-flex min-h-12 items-center font-semibold text-accent">
             {t('profile.create')}
           </Link>
         </Notice>
@@ -147,7 +147,7 @@ function FriendsContent({ meId }: { meId: string }) {
         lists.friends.length === 0 ? (
           <EmptyState illustration={<NoFriendsArt />} title={t('social.no_friends_yet')} body={t('social.training_is_better_together_find_people')} />
         ) : (
-          <Card className="mt-3 overflow-hidden">
+          <section className="border-t-2 border-line-input pt-4 mt-3" data-flat="section">
             <ul className="divide-y divide-line">
               {lists.friends.map((f) => (
                 <PersonRow key={f.id} person={f}>
@@ -157,7 +157,7 @@ function FriendsContent({ meId }: { meId: string }) {
                 </PersonRow>
               ))}
             </ul>
-          </Card>
+          </section>
         )
       ) : tab === 'requests' ? (
         <>
@@ -165,7 +165,7 @@ function FriendsContent({ meId }: { meId: string }) {
           {lists.incoming.length === 0 ? (
             <p className="text-sm text-muted px-1">{t('social.no_requests_waiting_for_you')}</p>
           ) : (
-            <Card className="overflow-hidden">
+            <section className="border-t-2 border-line-input pt-4" data-flat="section">
               <ul className="divide-y divide-line">
                 {lists.incoming.map((r) => (
                   <PersonRow key={r.id} person={r.other} sub={<> · <Time iso={r.createdAt} /></>}>
@@ -182,13 +182,13 @@ function FriendsContent({ meId }: { meId: string }) {
                   </PersonRow>
                 ))}
               </ul>
-            </Card>
+            </section>
           )}
           <SectionTitle>{t('social.sent')}</SectionTitle>
           {lists.outgoing.length === 0 ? (
             <p className="text-sm text-muted px-1">{t('social.you_havent_sent_any_requests')}</p>
           ) : (
-            <Card className="overflow-hidden">
+            <section className="border-t-2 border-line-input pt-4" data-flat="section">
               <ul className="divide-y divide-line">
                 {lists.outgoing.map((r) => (
                   <PersonRow key={r.id} person={r.other} sub={<> · {t('social.sent_lower')} <Time iso={r.createdAt} /></>}>
@@ -198,20 +198,20 @@ function FriendsContent({ meId }: { meId: string }) {
                   </PersonRow>
                 ))}
               </ul>
-            </Card>
+            </section>
           )}
         </>
       ) : lists.blocked.length === 0 ? (
         <EmptyState icon={<Ban className="size-6" aria-hidden />} title={t('social.no_one_is_blocked')} body={t('social.people_you_block_cant_see_your')} />
       ) : (
-        <Card className="mt-3 overflow-hidden">
+        <section className="border-t-2 border-line-input pt-4 mt-3" data-flat="section">
           <ul className="divide-y divide-line">
             {lists.blocked.map((b) => (
               <li key={b.id} className="flex items-center gap-3 px-3 py-2 min-h-16">
                 <Avatar profile={b} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium truncate">{nameOf(b)}</span>
-                  <span className="block text-xs text-muted truncate">@{b.username}</span>
+                  <span className="block font-medium break-words">{nameOf(b)}</span>
+                  <span className="block type-support break-words">@{b.username}</span>
                 </span>
                 <Button size="sm" loading={busyId === b.id} onClick={() => act(b.id, () => socialApi.unblockUser(b.id), t('social.x_unblocked', { name: nameOf(b) }), t('social.error.unblock'))}>
                   {t('social.unblock')}
@@ -219,7 +219,7 @@ function FriendsContent({ meId }: { meId: string }) {
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
       <ConfirmDialog
@@ -290,7 +290,7 @@ function FindByUsername({ meId, onChanged }: { meId: string; onChanged: () => vo
   };
 
   return (
-    <Card className="p-4">
+    <section className="border-t-2 border-line-input pt-4" data-flat="section">
       <form
         role="search"
         className="flex gap-2 items-end"
@@ -349,6 +349,6 @@ function FindByUsername({ meId, onChanged }: { meId: string; onChanged: () => vo
           </PersonRow>
         </ul>
       )}
-    </Card>
+    </section>
   );
 }

@@ -79,11 +79,13 @@ test('the offline notice goes under the logger’s own header, not into the notc
   await context.setOffline(false);
 });
 
-test('logger: header is minimise · name/time · ⋮; Finish is a full-width ≥ 48 px button at the bottom', async ({ page }) => {
+test('logger: header is minimise · name/time · Discard · ⋮; Finish is a full-width ≥ 48 px button at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await startEmptyWithBench(page);
   const header = page.locator('header.sticky');
-  await expect(header.getByRole('button')).toHaveCount(2); // minimise and ⋮
+  // Workshop PR 4 (product owner): Discard workout joined the header, always in reach; Finish stays in the dock.
+  await expect(header.getByRole('button')).toHaveCount(3); // minimise, Discard and ⋮
+  await expect(header.getByRole('button', { name: 'Discard workout' })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Finish' })).toHaveCount(0);
   await expect(header.getByRole('button', { name: 'Pause workout' })).toHaveCount(0);
   const finish = page.getByTestId('workout-dock').getByRole('button', { name: 'Finish', exact: true });
@@ -99,8 +101,10 @@ test('logger: header is minimise · name/time · ⋮; Finish is a full-width ≥
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   // The last content clears the dock (shared bottom-chrome size, not a hard-coded 160 px).
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const discard = page.getByRole('button', { name: 'Discard workout' });
-  expect((await discard.boundingBox())!.y + (await discard.boundingBox())!.height).toBeLessThanOrEqual(dock.y);
+  // The last control (Add exercise / Notes) clears the dock; Discard stays reachable in the sticky header.
+  const last = page.getByRole('button', { name: 'Notes' });
+  expect((await last.boundingBox())!.y + (await last.boundingBox())!.height).toBeLessThanOrEqual(dock.y);
+  await expect(header.getByRole('button', { name: 'Discard workout' })).toBeInViewport();
 
   // Pause, rename and cheers are in the options sheet.
   await header.getByRole('button', { name: 'Workout options' }).click();

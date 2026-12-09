@@ -9,7 +9,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { isTextEntry, ownsTopInset, useChromeHeight } from '@/lib/chrome';
-import { Segmented, Sheet } from '@/components/ui';
+import { ChipGroup, Segmented, Sheet } from '@/components/ui';
 import ResumeBarView from '@/app/ResumeBarView';
 import { setLanguage } from '@/i18n';
 import type { WorkoutSession } from '@/domain/types';
@@ -106,6 +106,16 @@ describe('sheets and segmented choices', () => {
       expect(r.className).toContain('min-h-12'); // Workshop: 48 px
       expect(r.className).not.toContain('after:');
     }
+  });
+
+  it('Workshop PR 4: non-scrolling segments and chips wrap long labels in place (175–200 % text, Icelandic compounds)', () => {
+    const seg = render(createElement(Segmented, { label: 'L', value: 'a', onChange: () => undefined, options: [{ value: 'a', label: 'Fet og tommur' }, { value: 'b', label: 'Sentímetrar' }] }));
+    for (const r of seg.querySelectorAll('[role="radio"]')) expect(r.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'break-words']));
+    const chips = render(createElement(ChipGroup, { label: 'L', values: ['a'], onChange: () => undefined, options: [{ value: 'a', label: 'Upphífingarstöng' }, { value: 'b', label: 'Bekkur' }] }));
+    const on = chips.querySelector('[aria-checked="true"]')!;
+    expect(on.className.split(' ')).toEqual(expect.arrayContaining(['max-w-full', 'border-ink', 'bg-accent-soft']));
+    expect(on.querySelector('svg')).not.toBeNull(); // the check: never colour alone
+    expect(on.querySelector('span')!.className).toContain('break-words');
   });
 });
 

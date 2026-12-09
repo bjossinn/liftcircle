@@ -11,7 +11,7 @@ import {
 import { Icon, IconTile } from '@/components/Icon';
 import { ExerciseGlyph } from '@/components/ExerciseGlyph';
 import { sessionMark, type SessionFamily } from '@/domain/program/sessionMark';
-import { Badge, Button, Card, ChipGroup, ConfirmDialog, IconButton, Input, NumberInput, Segmented, Sheet, Textarea } from '@/components/ui';
+import { Badge, Button, ChipGroup, ConfirmDialog, IconButton, Input, Notice, NumberInput, Segmented, Sheet, Textarea } from '@/components/ui';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { displayWeight } from '@/domain/units';
 import { defaultPrescription, estimateSessionMinutes, WEEK_ORDER } from '@/domain/program/generator';
@@ -146,7 +146,7 @@ export function SessionMarkTile({ template, size = 'md', className }: { template
         mark.letter ? (
           <span
             data-testid="session-mark-letter"
-            className="absolute -right-1 -bottom-1 min-w-4 h-4 px-0.5 rounded-md bg-accent-soft text-accent text-[11px] font-semibold leading-4 text-center ring-2 ring-surface"
+            className="absolute -right-1 -bottom-1 min-w-4 h-4 px-0.5 rounded-sm bg-surface-2 text-ink border border-line-input text-[0.75rem] font-semibold leading-[0.875rem] text-center"
           >
             {mark.letter}
           </span>
@@ -169,7 +169,7 @@ export function WeekStrip({ version, weekStart = 1, highlight }: { version: Pick
   const { t: tr } = useT();
   const order = weekStart === 1 ? WEEK_ORDER : [0, 1, 2, 3, 4, 5, 6];
   return (
-    <ol className="grid grid-cols-7 gap-1" aria-label={tr('program.schedule')}>
+    <ol className="grid grid-cols-7 border-y border-line divide-x divide-line" aria-label={tr('program.schedule')} data-testid="week-strip">
       {order.map((d) => {
         const slots = version.schedule.filter((s) => s.weekday === d);
         const names = slots.map((s) => version.templates.find((t) => t.id === s.templateId)).filter(Boolean) as SessionTemplate[];
@@ -177,17 +177,33 @@ export function WeekStrip({ version, weekStart = 1, highlight }: { version: Pick
         return (
           <li
             key={d}
-            className={`rounded-xl border px-1 py-2 text-center min-h-16 flex flex-col items-center gap-1 ${hard ? 'border-accent/40 bg-accent-soft' : names.length ? 'border-line bg-surface-2' : 'border-line'} ${highlight === d ? 'ring-2 ring-accent' : ''}`}
+            // Ruled day cells (0 px). A training day is the raised surface with an ink top edge; a highlighted day gets the
+            // accent-ink rail plus aria-current, so neither depends on colour alone.
+            aria-current={highlight === d ? 'date' : undefined}
+            data-hard={hard || undefined}
+            className={`min-w-0 px-0.5 py-2 text-center min-h-16 flex flex-col items-center gap-1 ${hard ? 'bg-surface-2 shadow-[inset_0_2px_0_var(--c-text)]' : names.length ? 'bg-surface-2' : ''} ${highlight === d ? 'ws-rail font-semibold' : ''}`}
           >
-            <span className="text-[11px] font-semibold text-muted">{weekdayShort(d)}</span>
+            <span className="text-[0.75rem] leading-4 font-semibold text-muted">{weekdayShort(d)}</span>
             {names.length ? (
-              names.map((t, i) => (
-                <span key={i} className="text-[10px] leading-tight text-ink line-clamp-2">
-                  {displaySessionName(t)}
-                </span>
-              ))
+              names.map((t, i) => {
+                const name = displaySessionName(t);
+                // A seventh of a phone is too narrow for a 12 px "Allur líkaminn A" without breaking inside a word, so a name
+                // that ends in a session letter shows that letter here (the sessions below carry the full name); screen
+                // readers still get the whole name.
+                const letter = /\s([A-Z])$/.exec(name)?.[1];
+                return letter ? (
+                  <span key={i} className="text-[1rem] leading-6 font-semibold text-ink" data-session-letter>
+                    <span aria-hidden>{letter}</span>
+                    <span className="sr-only">{name}</span>
+                  </span>
+                ) : (
+                  <span key={i} className="text-[0.75rem] leading-4 text-ink line-clamp-3 break-words hyphens-auto max-w-full">
+                    {name}
+                  </span>
+                );
+              })
             ) : (
-              <span className="text-[10px] text-faint">{tr('program.restDay')}</span>
+              <span className="text-[0.75rem] leading-4 text-muted break-words hyphens-auto max-w-full">{tr('program.restDay')}</span>
             )}
           </li>
         );
@@ -260,13 +276,14 @@ export function SessionCard(props: SessionCardProps) {
   };
 
   return (
-    <Card as="article" className="overflow-hidden" aria-label={shownName}>
-      <div className="flex items-start gap-3 px-4 pt-3 pb-2">
+    // An open section under a 2 px rule (Workshop: no card island); the exercises are a ruled list inside it.
+    <article className="border-t-2 border-line-input" aria-label={shownName} data-flat="section" data-testid="session-section">
+      <div className="flex items-start gap-3 pt-3 pb-2">
         <SessionMarkTile template={t} className="mt-0.5" />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-tight">{shownName}</h3>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-            <Badge tone={t.kind === 'lifting' ? 'accent' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge>
+          <h3 className="type-section break-words">{shownName}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 type-support">
+            <Badge>{KIND_LABEL[t.kind]}</Badge>
             <span className="inline-flex items-center gap-1">
               <Clock className="size-4" aria-hidden /> {tr('program.estimatedTime', { minutes: t.estimatedMinutes })}
             </span>
@@ -284,9 +301,9 @@ export function SessionCard(props: SessionCardProps) {
       </div>
 
       {open && (
-        <div className="px-4 pb-3">
+        <div className="pb-3">
           {t.cardio && (
-            <div className="rounded-xl bg-surface-2 px-3 py-2.5 mb-2 text-sm">
+            <div className="bg-surface-2 border-l-[3px] border-line-input px-3 py-2.5 mb-2 text-[1rem] leading-6">
               <div className="font-medium">
                 {tr('program.cardioLine', {
                   activity: activityName(t.cardio.activity),
@@ -294,7 +311,7 @@ export function SessionCard(props: SessionCardProps) {
                   intensity: tr(INTENSITY_KEYS[t.cardio.intensity]).toLocaleLowerCase(locale()),
                 })}
               </div>
-              {t.cardio.notes && <p className="text-muted text-xs mt-1">{cardioNotesText(t)}</p>}
+              {t.cardio.notes && <p className="type-support mt-1">{cardioNotesText(t)}</p>}
               {editable && (
                 <Button size="sm" variant="ghost" className="mt-1 -ml-2" icon={<Pencil className="size-4" />} onClick={() => setEditCardio(true)}>
                   {tr('program.edit')}
@@ -312,16 +329,16 @@ export function SessionCard(props: SessionCardProps) {
                 return (
                   <li key={rx.id} className="py-2.5">
                     <div className="flex items-start gap-2">
-                      <span className="tabular text-xs text-faint w-5 pt-0.5">{i + 1}</span>
+                      <span className="tabular text-[0.875rem] leading-6 text-muted w-5 shrink-0">{i + 1}</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-medium text-[15px]">{nameOf(rx.exerciseId)}</span>
+                          <span className="font-medium text-[1rem] leading-6 break-words">{nameOf(rx.exerciseId)}</span>
                           {rx.priority === 1 && <Badge tone="accent">{tr('program.main')}</Badge>}
                           {rx.priority === 3 && <Badge>{tr('program.accessory')}</Badge>}
                         </div>
-                        <p className="text-xs text-muted mt-0.5 tabular">{rxSummary(rx, ex, unit)}</p>
-                        {cue && <p className="text-xs text-faint mt-1">{cue}</p>}
-                        {note && <p className="text-xs text-muted mt-1">{note}</p>}
+                        <p className="type-support mt-0.5 tabular break-words">{rxSummary(rx, ex, unit)}</p>
+                        {cue && <p className="type-support mt-1 break-words">{cue}</p>}
+                        {note && <p className="type-support mt-1 break-words">{note}</p>}
                       </div>
                     </div>
                     {editable && (
@@ -353,7 +370,7 @@ export function SessionCard(props: SessionCardProps) {
             </ol>
           )}
           {(anyCalibrate || anyGenericWarmup) && (
-            <ul className="mt-1 flex flex-col gap-1 text-xs text-muted">
+            <ul className="mt-1 flex flex-col gap-1 type-support">
               {anyGenericWarmup && <li>{sessionWarmupTip()}</li>}
               {anyCalibrate && <li>{sessionCalibrationTip()}</li>}
             </ul>
@@ -361,7 +378,7 @@ export function SessionCard(props: SessionCardProps) {
           {t.kind === 'lifting' && t.exercises.length === 0 && <p className="text-sm text-muted py-3">{tr('program.empty')}</p>}
 
           {t.trimmedExerciseIds && t.trimmedExerciseIds.length > 0 && (
-            <p className="text-xs text-muted mt-2">
+            <p className="type-support mt-2">
               {tr('program.trimmed', { exercises: t.trimmedExerciseIds.map(nameOf).join(', ') })}
               {editable && ` ${tr('program.trimmedHelp')}`}
             </p>
@@ -489,7 +506,7 @@ export function SessionCard(props: SessionCardProps) {
           }}
         />
       )}
-    </Card>
+    </article>
   );
 }
 
@@ -532,7 +549,7 @@ function PrescriptionForm({ rx, ex, onSave, onCancel }: { rx: Prescription; ex?:
         )}
         <NumberInput label={tr('program.targetRir')} decimals={false} min={0} max={5} value={d.targetRir} onChange={(v) => setD({ ...d, targetRir: v ?? 2 })} />
       </div>
-      <p className="text-xs text-muted">{rirPlain()}</p>
+      <p className="type-support">{rirPlain()}</p>
       <div>
         <span className="text-sm font-medium block mb-1.5">{tr('program.role')}</span>
         <Segmented
@@ -545,11 +562,11 @@ function PrescriptionForm({ rx, ex, onSave, onCancel }: { rx: Prescription; ex?:
             { value: 3, label: tr('program.accessory') },
           ]}
         />
-        <p className="text-xs text-muted mt-1">{tr('program.accessoryHelp')}</p>
+        <p className="type-support mt-1">{tr('program.accessoryHelp')}</p>
       </div>
       <Textarea label={tr('program.notesOptional')} value={d.notes ?? ''} maxLength={300} onChange={(e) => setD({ ...d, notes: e.target.value || undefined })} />
       {errors.length > 0 && (
-        <ul className="text-xs text-danger" role="alert">
+        <ul className="text-[0.875rem] leading-5 text-danger" role="alert">
           {errors.map((e) => (
             <li key={e}>{e}</li>
           ))}
@@ -613,7 +630,7 @@ function DaysForm({ days, onSave, onCancel }: { days: number[]; onSave: (d: numb
   return (
     <div className="flex flex-col gap-4">
       <ChipGroup label={tr('program.weekdays')} values={d} onChange={setD} options={WEEK_ORDER.map((w) => ({ value: w, label: weekdayShort(w) }))} />
-      <p className="text-xs text-muted">{tr('program.weekdaysHelp')}</p>
+      <p className="type-support">{tr('program.weekdaysHelp')}</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onCancel}>
           {tr('program.cancel')}
@@ -678,7 +695,7 @@ function CardioForm({ cardio, onSave, onCancel }: { cardio: NonNullable<SessionT
 /** One-line reading guide for prescriptions, shown once above the session list. */
 export function PlanLegend() {
   const { t: tr } = useT();
-  return <p className="text-xs text-muted px-1 -mt-1 mb-2">{tr('program.legend')}</p>;
+  return <p className="type-support -mt-1 mb-2">{tr('program.legend')}</p>;
 }
 
 /**
@@ -691,9 +708,9 @@ export function WhyItFits({ version, defaultOpen = false, experience }: { versio
   const n = version.warnings.length;
   return (
     <section aria-labelledby="why-title" className="mt-4">
-      <button type="button" className="flex w-full items-center justify-between gap-2 min-h-11 px-1 text-left" aria-expanded={open} aria-controls="why-body" onClick={() => setOpen(!open)}>
-        <span className="flex flex-wrap items-center gap-2">
-          <h2 id="why-title" className="text-[13px] font-semibold uppercase tracking-wide text-muted">
+      <button type="button" className="flex w-full items-center justify-between gap-2 min-h-12 text-left border-t border-line" aria-expanded={open} aria-controls="why-body" onClick={() => setOpen(!open)}>
+        <span className="flex flex-wrap items-center gap-2 min-w-0">
+          <h2 id="why-title" className="text-[0.875rem] leading-5 font-semibold text-muted break-words">
             {tr('program.why')}
           </h2>
           {n > 0 && (
@@ -707,19 +724,19 @@ export function WhyItFits({ version, defaultOpen = false, experience }: { versio
           {n > 0 && (
             <div className="flex flex-col gap-2 mb-3">
               {version.warnings.map((w) => (
-                <div key={w} className="rounded-xl border border-warn/30 bg-warn-soft px-3.5 py-2.5 text-sm">
+                <Notice key={w} tone="warn">
                   {planTextForDisplay(w)}
-                </div>
+                </Notice>
               ))}
             </div>
           )}
-          <Card className="px-4 py-3">
-            <ul className="flex flex-col gap-2 text-sm list-disc pl-4 marker:text-accent">
+          <div className="border-l-[3px] border-line-input pl-4 py-1">
+            <ul className="flex flex-col gap-2 text-[1rem] leading-6 list-disc pl-4 marker:text-muted">
               {currentRationale(version.rationale, isBeginner(experience)).map((line) => rationaleLineText(planTextForDisplay(line))).map((r) => (
                 <li key={r}>{r}</li>
               ))}
             </ul>
-          </Card>
+          </div>
         </div>
       )}
     </section>

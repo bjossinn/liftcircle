@@ -9,7 +9,7 @@
  */
 import { useState } from 'react';
 import { Check, ChevronRight, ShieldCheck, Sparkles, XCircle } from 'lucide-react';
-import { Button, Card, Notice } from '@/components/ui';
+import { Button, Notice } from '@/components/ui';
 import { aiApi } from '@/backend/ai';
 import type { AiAvailability, AiScopes, AiSettings } from '@/backend/coachingContract';
 import { useT, type MessageKey } from '@/i18n';
@@ -71,7 +71,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
         </div>
       </div>
 
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <h3 className="font-semibold mb-2">{t('aiConsent.whatItDoes')}</h3>
         <ul className="space-y-1.5 text-sm">
           {DOES.map((k) => (
@@ -85,13 +85,13 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
             <span className="min-w-0 break-words">{t('aiConsent.safety')}</span>
           </li>
         </ul>
-      </Card>
+      </section>
 
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <h3 className="font-semibold mb-1">{t('aiConsent.whatItSees')}</h3>
         {/* No categories: one sentence (not "Only your messages, plus your messages…"). */}
         <p className="text-sm">{shared.length ? t('aiConsent.shared', { categories: scopeListText(shared.map((s) => s.key)) }) : t('aiConsent.sharedNone')}</p>
-        {notShared.length > 0 && <p className="text-xs text-muted mt-1">{t('aiConsent.notShared', { categories: scopeListText(notShared.map((s) => s.key), true) })}</p>}
+        {notShared.length > 0 && <p className="type-support mt-1">{t('aiConsent.notShared', { categories: scopeListText(notShared.map((s) => s.key), true) })}</p>}
         <details className="mt-2 group">
           <summary className="cursor-pointer select-none text-sm font-semibold text-ink underline underline-offset-4 min-h-12 inline-flex items-center gap-1">
             {t('aiConsent.changeAccess')} <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
@@ -100,17 +100,17 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
             <ScopeToggles value={scopes} onChange={setScopes} disabled={saving} />
           </div>
         </details>
-      </Card>
+      </section>
 
-      <Card className="p-4">
+      <section className="border-t-2 border-line-input pt-4" data-flat="section">
         <h3 className="font-semibold mb-1">{t(style === DEFAULT_COACH_STYLE ? 'aiConsent.defaultTone' : 'aiConsent.tone', { style: styleInfo.title })}</h3>
         <p className="text-sm text-muted">
           {styleInfo.body} {t('aiConsent.tired')}
         </p>
-        <p className="text-xs text-muted mt-1">{t('aiConsent.changeTone')}</p>
-      </Card>
+        <p className="type-support mt-1">{t('aiConsent.changeTone')}</p>
+      </section>
 
-      <p className="text-xs text-muted flex gap-2 items-start">
+      <p className="type-support flex gap-2 items-start">
         <ShieldCheck className="size-4 shrink-0 text-muted" aria-hidden />
         <span className="min-w-0 break-words">{t('aiConsent.acceptance', { provider })}</span>
       </p>
@@ -122,7 +122,7 @@ export function AiConsent({ availability, settings, onEnabled }: AiConsentProps)
       <Button variant="primary" size="lg" block loading={saving} onClick={() => void enable()}>
         {reconsent ? t('aiConsent.agree') : t('aiConsent.enable')}
       </Button>
-      <p className="text-xs text-muted text-center">{t('aiConsent.control')}</p>
+      <p className="type-support text-center">{t('aiConsent.control')}</p>
     </section>
   );
 }

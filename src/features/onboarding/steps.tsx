@@ -2,6 +2,7 @@
  * The onboarding questions. Each step edits the draft answers; validation lives in draft.ts.
  * Six questions: goal, experience, which days, session length, where you train, anything to be careful with.
  */
+import { planAnswers } from '@/domain/program/planAnswers';
 import { useId, type ReactNode } from 'react';
 import { Check, Info } from 'lucide-react';
 import { Badge, Card, ChipGroup, Field, Notice, Segmented, Select, cx } from '@/components/ui';
@@ -31,18 +32,28 @@ export function OptionCard({ selected, onClick, title, body, role = 'radio' }: {
       role={role}
       aria-checked={selected}
       onClick={onClick}
+      data-option
       className={cx(
-        // Press settles (pressable, 100 ms); the selection's colours change in the same short transition.
-        'pressable w-full text-left rounded-2xl border px-4 py-3.5 min-h-14 flex items-start gap-3',
-        selected ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-surface-2',
+        // Workshop flat choice: a rectangular control (2 px functional border, 2 px corners). Selected = selected surface,
+        // ink border, accent-ink rail and a filled mark (never orange alone). Colours change in the shared 120 ms transition.
+        'pressable w-full text-left rounded-sm border-2 px-4 py-3 min-h-16 flex items-start gap-3',
+        selected ? 'border-ink bg-accent-soft ws-rail' : 'border-line-input bg-surface hover:bg-surface-2',
       )}
     >
-      <span className={cx('mt-0.5 size-5 shrink-0 rounded-full border flex items-center justify-center ease-ui', selected ? 'bg-ember border-edge text-accent-ink' : 'border-line-input')}>
-        {selected && <Check className="size-4 set-pop" aria-hidden />}
+      <span
+        aria-hidden
+        className={cx(
+          // Radios keep their round dot; checkboxes are square. The mark is ink on the selected surface (no ember).
+          'mt-0.5 size-6 shrink-0 border-2 flex items-center justify-center ease-ui',
+          role === 'radio' ? 'rounded-full' : 'rounded-sm',
+          selected ? 'bg-ink border-ink text-bg' : 'border-line-input bg-field',
+        )}
+      >
+        {selected && <Check className="size-4 set-pop" strokeWidth={3} />}
       </span>
-      <span className="min-w-0">
-        <span className="block text-[16px] leading-6 font-semibold break-words" data-option-title>{title}</span>
-        {body && <span className="block text-[14px] leading-5 text-muted mt-0.5">{body}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[1rem] leading-6 font-semibold break-words" data-option-title>{title}</span>
+        {body && <span className="block text-[0.875rem] leading-5 text-muted mt-0.5 break-words">{body}</span>}
       </span>
     </button>
   );
@@ -51,7 +62,7 @@ export function OptionCard({ selected, onClick, title, body, role = 'radio' }: {
 function Hint({ children }: { children: ReactNode }) {
   return (
     <p className="flex gap-2 items-start text-sm text-muted">
-      <Info className="size-4 mt-0.5 shrink-0 text-info" aria-hidden />
+      <Info className="size-4 mt-0.5 shrink-0 text-muted" aria-hidden />
       <span>{children}</span>
     </p>
   );
@@ -132,11 +143,11 @@ export function WelcomeStep({ d, setDraft }: StepProps) {
   const { t } = useT();
   return (
     <div className="flex flex-col gap-4">
-      {/* The first impression: a hero card with the brand, the promise and what happens next. */}
-      <Card variant="hero" tint="accent" data-testid="onboarding-welcome-hero">
+      {/* The first impression: an open composition (no wash, no card) with the brand, the promise and what happens next. */}
+      <Card variant="hero" data-testid="onboarding-welcome-hero">
         <BrandMoment />
-        <p className="text-[17px] leading-6 font-semibold mt-4">{t('onboarding.welcome.lead')}</p>
-        <p className="text-[15px] leading-[22px] text-muted mt-1">{t('onboarding.welcome.description')}</p>
+        <p className="text-[1.0625rem] leading-6 font-semibold mt-4 break-words">{t('onboarding.welcome.lead')}</p>
+        <p className="text-[1rem] leading-6 text-muted mt-1 break-words">{t('onboarding.welcome.description')}</p>
       </Card>
       <OptionCard
         selected={d.mode === 'plan'}
@@ -253,10 +264,10 @@ export function LocationStep({ d, set }: StepProps) {
           <OptionCard key={o.value} selected={a.location === o.value} onClick={() => set({ location: o.value, equipment: [...LOCATION_PRESETS[o.value]] })} title={o.title} body={o.body} />
         ))}
       </div>
-      <details className="rounded-2xl border border-line bg-surface px-4">
-        <summary className="cursor-pointer min-h-11 flex items-center text-sm font-medium">{t('onboarding.location.adjust')}</summary>
+      <details className="border-y border-line -mx-4 px-4" data-flat="section">
+        <summary className="cursor-pointer min-h-12 flex items-center text-[1rem] leading-6 font-medium">{t('onboarding.location.adjust')}</summary>
         <div className="pb-4 flex flex-col gap-3">
-          <p className="text-xs text-muted">{t('onboarding.location.equipment.help')}</p>
+          <p className="type-support">{t('onboarding.location.equipment.help')}</p>
           <ChipGroup label={t('onboarding.location.equipment')} values={a.equipment} onChange={(v: Equipment[]) => set({ equipment: v })} options={ALL_GYM.map((e) => ({ value: e, label: equipmentLabel(e) }))} />
         </div>
       </details>
@@ -278,7 +289,7 @@ export function LimitsStep({ d, set }: StepProps) {
           options={(Object.keys(LIMITATION_LABELS) as LimitationArea[]).map((k) => ({ value: k, label: limitationLabel(k) }))}
         />
       </Field>
-      <p className="text-xs text-muted">{t('onboarding.limits.safety')}</p>
+      <p className="type-support">{t('onboarding.limits.safety')}</p>
     </div>
   );
 }
@@ -290,9 +301,11 @@ export function LimitsStep({ d, set }: StepProps) {
 export function SplitPicker({ a, onSelect, showTitle = true }: { a: OnboardingAnswers; onSelect: (key: SplitKey) => void; showTitle?: boolean }) {
   const { t, tp } = useT();
   const titleId = useId();
-  const lifting = effectiveLiftingDays(a);
-  const res = resolveSplit(a, lifting);
-  const requested = Math.min(Math.round(a.liftingDaysPerWeek || 0), availableDayCount(a));
+  // The split is chosen for the plan's lifting days (lose fat turns 1–2 picked days into easy cardio).
+  const pa = planAnswers(a);
+  const lifting = effectiveLiftingDays(pa);
+  const res = resolveSplit(pa, lifting);
+  const requested = Math.min(Math.round(pa.liftingDaysPerWeek || 0), availableDayCount(pa));
   if (lifting === 0) return <p className="text-sm text-muted">{t('onboarding.split.noLifting')}</p>;
   return (
     <div className="flex flex-col gap-2">
@@ -302,7 +315,7 @@ export function SplitPicker({ a, onSelect, showTitle = true }: { a: OnboardingAn
         </span>
       )}
       {a.goal === 'endurance' && requested > lifting && (
-        <p className="text-xs text-muted">{t('onboarding.split.endurance')}</p>
+        <p className="type-support">{t('onboarding.split.endurance')}</p>
       )}
       {res.adjustment && (
         <Notice tone="warn" className="py-2.5">
@@ -321,7 +334,7 @@ export function SplitPicker({ a, onSelect, showTitle = true }: { a: OnboardingAn
                 {o.recommended && (
                   <>
                     {' '}
-                    <Badge tone="accent">{t('onboarding.split.recommended')}</Badge>
+                    <Badge>{t('onboarding.split.recommended')}</Badge>
                   </>
                 )}
               </span>
@@ -330,7 +343,7 @@ export function SplitPicker({ a, onSelect, showTitle = true }: { a: OnboardingAn
           />
         ))}
       </div>
-      <p className="text-xs text-muted">
+      <p className="type-support">
         {res.options.length === 1
           ? tp('onboarding.split.only', lifting)
           : tp(a.goal === 'endurance' ? 'onboarding.split.optionsEndurance' : 'onboarding.split.options', lifting)}

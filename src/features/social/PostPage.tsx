@@ -136,7 +136,7 @@ export default function PostPage() {
                   const mine = c.authorId === meId;
                   const name = c.author?.displayName || (c.author?.username ? `@${c.author.username}` : mine ? t('social.you') : t('social.someone'));
                   return (
-                    <li key={c.id} className="flex gap-3 rounded-xl px-1 py-2">
+                    <li key={c.id} className="flex gap-3 rounded-sm px-1 py-2">
                       {c.author?.username ? (
                         <Link to={`/u/${c.author.username}`} aria-label={t('social.xs_profile', { name })} className="shrink-0">
                           <Avatar profile={c.author} size={36} />
@@ -146,9 +146,9 @@ export default function PostPage() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="text-sm">
-                          <span className="font-semibold">{name}</span> <Time iso={c.createdAt} className="text-xs text-muted" />
+                          <span className="font-semibold">{name}</span> <Time iso={c.createdAt} className="type-support" />
                         </p>
-                        <p className="text-[15px] whitespace-pre-wrap break-words">{c.body}</p>
+                        <p className="text-[1rem] leading-6 whitespace-pre-wrap break-words">{c.body}</p>
                       </div>
                       {mine || isPostAuthor ? (
                         <IconButton label={mine ? t('social.delete_your_comment') : t('social.remove_comment_by_x', { name })} onClick={() => setToDelete(c)} className="text-muted">

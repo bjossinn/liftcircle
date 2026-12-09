@@ -13,7 +13,7 @@ import { createProgram, currentVersion } from '@/domain/program/program';
 import { buildSessionFromTemplate } from '@/domain/program/session';
 import type { ActivityLog, Measurement, OnboardingAnswers, WorkoutSession, FoodLogEntry, SyncFields } from '@/domain/types';
 import { addDays, todayISO, weekday, deviceTimeZone, toUTCms } from '@/lib/dates';
-import { Button } from '@/components/ui';
+import { BANNER_TEXT, Button, bannerClass } from '@/components/ui';
 import { useT } from '@/i18n';
 
 const DEMO_ANSWERS: OnboardingAnswers = {
@@ -161,9 +161,9 @@ export function DemoBanner() {
   const { t } = useT();
   if (!db.isDemo) return null;
   return (
-    <div role="status" className="flex items-center gap-2 bg-info/15 border-b border-info/30 px-4 py-2 text-sm">
+    <div role="status" className={bannerClass('info')}>
       <FlaskConical className="size-4 text-info shrink-0" aria-hidden />
-      <span className="flex-1">{t('settings.demoNotice')}</span>
+      <span className={BANNER_TEXT}>{t('settings.demoNotice')}</span>
       <Button size="sm" variant="ghost" onClick={() => void exitDemo()}>
         {t('settings.exitDemo')}
       </Button>

@@ -520,3 +520,64 @@ The result should feel like the same Hard Earned brand, built with a different c
 - **P3, tooltip swatches.** `ChartTip` rendered `url(#he-series-…)` (an SVG paint server) as a CSS background, which
   paints nothing. `TipSwatch` turns pattern paints into the same SVG `BarSwatch` the legend uses (unit-tested in
   `tests/unit/chartSwatch.test.tsx`); plain colours stay a CSS swatch.
+
+## Implementation notes — PR 4 (v1.0.20)
+
+Presentation and layout only. Onboarding drafts, plan generation, Accept & start and failure recovery; Settings
+`?section=` groups, legacy hash anchors, retained drafts and save errors; theme/language/units, guest state, pending
+uploads, backups and privacy controls; the data layer, Edge Functions and integrations are unchanged. No migration.
+
+- **Onboarding.** `OptionCard` is a flat choice: 2 px control border and corners, 16/24 title and 14/20 body that wrap;
+  selected = ink edge + `bg-accent-soft` + accent-ink rail + a filled check mark (radio round, checkbox square), never
+  colour alone. Header and footer are opaque (no blur/wash); the header's status text wraps at 200 %. The equipment
+  disclosure and the plan summary are open sections under rules. The week strip is ruled day cells (training day =
+  raised surface with an ink top edge; highlighted day = rail + `aria-current`); a session name ending in a letter
+  ("Full body A") shows that letter in the narrow cell and keeps the full name for screen readers, so 12 px text never
+  breaks inside an Icelandic word. Session sections and "Why this plan?" are flat, warnings use `Notice`.
+- **Settings.** `RowGroup` (new in `ui.tsx`) is the grouped construction: a full-bleed band with 1 px rules between
+  rows (`data-flat="group"`), replacing `Card variant="grouped"` in Settings, Push, Data and Install. Two-column grids
+  are auto-fit so they stack at large text. Theme options: 2 px radio boxes, selected = ink edge, soft fill and a check;
+  the mini preview is flat (no streak flame, no washes).
+- **Account/social.** Profile shortcuts are a row band; posts are ruled `<article>`s (pending posts get a dashed edge);
+  the snapshot is a raised band with an edge; notifications are a ruled list with a rail on unread rows; avatar and icon
+  wells are neutral. Auth, activity, programme and human-coaching screens: plain cards became open sections (2 px top
+  rule) or row bands, `Card as="li"` lists became ruled rows, admin tabs use the selected construction, coach notes are
+  an edge band.
+- **Toasts and banners.** Toasts are opaque raised bands with a 2 px border, a 4 px semantic left edge, a 48 px dismiss
+  and wrapping text; the coach cheer has no shadow. Health, update, sync and guest-import banners share `bannerClass`.
+- **Shared controls.** `Segmented` labels wrap inside their segment (`min-w-0 break-words`) and the selected segment
+  has an ink boundary; `ChipGroup` chips cap at the row width, wrap long compounds and use the ink-edge selected state.
+- **Obsolete aliases removed** from `styles.css` (both themes and `@theme`): `surface-3`, `accent-strong`, `accent-2(-soft)`,
+  `celebrate(-soft)`, `streak(-soft)`, `danger/warn/success-soft`, the `card-shadow`/`hero-shadow`/`tint-*` roles and
+  their utility classes, and the `--radius-md…3xl` overrides (all corner classes now say `rounded-sm` or `rounded-none`
+  explicitly). Card's `tint` prop is gone; illustrations use neutral tokens. `tests/unit/workshopSourceScan.test.ts`
+  keeps `src` free of rounded-card radii, floating shadows, translucent washes, removed aliases and sub-12 px text (the
+  theme picker's aria-hidden miniature is exempt).
+- **Audit.** `tests/e2e/workshop-settings.spec.ts`: every onboarding question (plus the opened equipment disclosure) and
+  the plan, the Settings index, all five groups, Data, Install and Profile at 175 % and 200 % on 360×640, EN/IS and
+  light/dark: no side scroll, nothing cut off, real 48 px targets that pointer hits land on, no rounded/shadowed/washed
+  boxes; keyboard focus ring and Space selection on onboarding; theme selection construction; toast construction and
+  wrap at 200 %; reduced motion. The audit found and fixed three 200 % overflows (onboarding header text, `Segmented`
+  labels, long Icelandic chips). The shared e2e helpers now treat content hidden by a closed `<details>` as invisible,
+  and `minTarget`/`hitFailures` fail when nothing visible matches (the PR 3 P3: nutrition and library sheet helpers
+  now select `dialog[open]` and assert a nonzero count).
+- Remaining `Card` uses (Progress, Summary, Train, Coach proposal cards) are the flat 0 px variants from PRs 1–3.
+
+### PR 4 — product-owner additions (v1.0.20)
+
+- **Discard workout** (logger header). A bordered danger button with an icon and the visible word "Discard"
+  (accessible name "Discard workout"), `min-h-12 min-w-12`, in the sticky header, so it is on screen at any scroll
+  position; at narrow/large-text widths the header becomes two rows (container query) instead of overflowing. The
+  confirmation is the shared `ConfirmDialog` with `danger`: the safe action (Keep training) is focused on open and
+  marked `data-safe-default`; the destructive action is the danger fill. Body copy says how many logged sets won't be
+  saved and that the workout won't resume.
+- **Suggested values.** A pre-filled set value is a suggestion until the person types, commits or ticks it:
+  `text-faint` at normal weight (placeholder-like), then `text-ink` semibold. Contrast is unit-tested (faint on the
+  field ≥ 3:1 in both themes, and clearly below ink). Completed rows are ink, not muted.
+- **Logo.** "02 Added Load": the H (uprights + bar) in theme ink, outer plates in Ember `#FF694F`; 0–2 px corners;
+  launcher files on opaque full-bleed charcoal `#17191B`. Favicons have their own pixel grid (32) and a simplified
+  drawing (16). The lockup sets HARD EARNED in Barlow Semi Condensed 700 as outlined paths at half the mark height.
+  Sources and generator: `brand/hard-earned/assets/svg/`, `scripts/brand/`.
+- **Review round 1.** A confirmation whose action is running (`ConfirmDialog busy`) can't be dismissed: Cancel and
+  the close button are disabled, and Escape and backdrop taps are ignored (`Sheet dismissible={false}`).
+

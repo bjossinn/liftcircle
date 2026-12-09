@@ -56,15 +56,17 @@ describe('logger: completed rows with RIR (PR 2 review P3)', () => {
       onMenu: () => undefined,
     });
 
-  // Workshop (1.0.17): completed fields lose emphasis (no fill, the subtle rule as boundary, secondary text) but keep a
-  // visible boundary, since they stay editable.
+  // Workshop (1.0.17): completed fields lose emphasis (no fill, the subtle rule as boundary) but keep a visible boundary,
+  // since they stay editable. Product owner (PR 4, 1.0.20): their values are full-strength ink, never secondary text, so a
+  // confirmed value can't be mistaken for a faint suggestion.
   it('a completed row styles the RIR field like its load and reps (quiet, still identifiable)', () => {
     const c = mount(row(true));
     const inputs = [...c.querySelectorAll('input')];
     expect(inputs.map((i) => i.value)).toEqual(['80', '5', '2']);
     const rir = c.querySelector('input[aria-label^="Set 1 RIR"], input[aria-label*="RIR"]') ?? inputs[2];
     for (const i of inputs) {
-      expect(i.className, i.getAttribute('aria-label') ?? '').toContain('text-muted');
+      expect(i.className, i.getAttribute('aria-label') ?? '').toContain('text-ink');
+      expect(i.className, i.getAttribute('aria-label') ?? '').not.toContain('text-muted');
       expect(i.className).toContain('bg-transparent');
       expect(i.className).toContain('border-line');
     }
@@ -130,9 +132,12 @@ describe('onboarding option cards', () => {
     const b = c.querySelector('[role="radio"]')!;
     expect(b.className).toContain('pressable');
     const title = b.querySelector('[data-option-title]')!;
-    expect(title.className).toContain('text-[16px]');
+    expect(title.className).toContain('text-[1rem] leading-6');
     expect(title.className).toContain('break-words');
     expect(b.querySelector('svg')!.getAttribute('class')).toContain('set-pop');
+    // Workshop PR 4: flat choice, selected = ink edge + soft fill + rail + check (never colour alone), 2 px corners.
+    expect(b.className.split(' ')).toEqual(expect.arrayContaining(['rounded-sm', 'border-2', 'border-ink', 'bg-accent-soft', 'ws-rail']));
+    expect(b.className).not.toMatch(/shadow|rounded-(md|lg|xl|2xl)/);
   });
 });
 

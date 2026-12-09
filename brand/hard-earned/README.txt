@@ -35,7 +35,7 @@ Charcoal: #17191B
 Chalk: #F3EFE7
 Vivid ember: #FF694F
 
-Use the original four-plate dumbbell that reads subtly as an H. The corrected icon's background reaches all four edges. The dumbbell retains internal space. Do not add a presentation canvas, exterior transparency, pre-rounded corners, a caption or full name to launcher files. The orange corner is nonessential and may be clipped by masks.
+MARK (v1.0.20, concept "02 Added Load", owner-approved): the H is the dumbbell. Two chalk uprights joined by the bar (the crossbar), with the two outer weight plates in vivid ember. On dark: chalk H on charcoal. On light: charcoal H on chalk. Plates are always ember. Flat shapes only, corners 0-2 px at the rendered size. There is no corner accent any more (the old orange corner element is retired). Launcher files are opaque full-bleed charcoal with no pre-rounded corners, caption or name; the maskable file keeps all artwork inside the centred 80% safe circle. The favicons use their own pixel-snapped 32 px drawing and a simplified 16 px drawing (shorter bar, 2 px plates). The horizontal lockup sets HARD EARNED in Barlow Semi Condensed 700 as outlined paths, cap height half the mark height.
 
 The 1024px PNG is the default opaque master. The Play Store file is 512px, opaque RGBA, sRGB. PWA any and maskable roles are separately named. Native Android adaptive layers and Apple Icon Composer appearance variants are not supplied as finished assets; the application build must create the variants its actual targets require.
 
@@ -50,10 +50,12 @@ From this kit directory:
 
 This regenerates contrast-matrix.json beside the script. It checks selected solid-colour roles, not the whole app's accessibility.
 
-With a compatible local Node installation and Sharp package available:
-  node implementation/export-icons.cjs
+From the app repository root (Sharp and fontTools available):
+  python3 scripts/brand/outline-wordmark.py   (only if the font or the word changes)
+  node scripts/brand/build-brand.mjs
+  npm run icons
 
-This mechanically regenerates icon exports from assets/source/hard-earned-approved-master.png. It does not redraw or creatively edit the approved mark. Existing prepared assets are already provided; regeneration is optional.
+build-brand.mjs draws every SVG, PNG and favicon.ico in assets/ from exact geometry (see assets/asset-manifest.json for roles and hashes). implementation/export-icons.cjs belonged to the retired raster master and is superseded.
 
 SCOPE
 This kit supplies the brand specification, copy, assets and implementation prompt. The existing application's source code has not been changed or deployed by creating this kit. The UI illustration is a static design reference with example values, not evidence of an implemented screen. Feature-dependent copy must be checked against the actual release before publication.

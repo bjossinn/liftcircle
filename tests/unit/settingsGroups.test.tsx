@@ -86,6 +86,8 @@ describe('Settings index', () => {
     expect(rows().map((a) => norm(a.querySelector('.font-medium')?.textContent))).toEqual(['Language & display', 'Training & nutrition', 'Coach & notifications', 'Sharing & privacy', 'Account & data']);
     expect(document.querySelectorAll('section[aria-labelledby^="settings-group-"]')).toHaveLength(0);
     expect(document.querySelector('[data-testid="push"]')).toBeNull();
+    // Workshop PR 4: the index is one flat band of ruled rows.
+    expect(rows()[0].closest('[data-flat="group"]')?.className).toContain('divide-y');
   });
 
   it('an unknown section shows the index', async () => {
@@ -119,6 +121,11 @@ describe('Settings groups', () => {
       expect(document.activeElement?.id).toBe(`settings-group-${s.id}`);
       const text = norm(document.querySelector(`section[aria-labelledby="settings-group-${s.id}"]`)?.textContent);
       for (const label of expectations[s.id]) expect(text, label).toContain(label);
+      // Workshop PR 4: the group's controls sit in flat full-bleed row bands, not card islands.
+      const section = document.querySelector(`section[aria-labelledby="settings-group-${s.id}"]`)!;
+      expect(section.querySelectorAll('[data-flat="group"]').length, 'row bands').toBeGreaterThan(0);
+      expect(section.querySelectorAll('[data-card]').length, 'no cards').toBe(0);
+      expect(section.innerHTML).not.toMatch(/shadow-(sm|md|lg|xl)|rounded-(md|lg|xl|2xl)/);
     });
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Button, Card, Input, Notice, Page, Spinner } from '@/components/ui';
+import { Button, Input, Notice, Page, Spinner } from '@/components/ui';
 import { supabase } from '@/backend/supabase';
 import { useToast } from '@/components/toast';
 import { authHref, peekReturn, takeReturn } from './authReturn';
@@ -61,7 +61,7 @@ export default function AuthCallbackPage() {
     );
   return (
     <Page title={t('auth.choose_a_new_password')}>
-      <Card className="p-5 space-y-4">
+      <section className="border-t-2 border-line-input pt-4 space-y-4" data-flat="section">
         <Input label={t('auth.new_password')} type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} hint={t('auth.at_least_8_characters')} error={error} />
         <Button
           variant="primary"
@@ -79,7 +79,7 @@ export default function AuthCallbackPage() {
         >
           {t('auth.save_password')}
         </Button>
-      </Card>
+      </section>
     </Page>
   );
 }
