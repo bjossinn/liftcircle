@@ -224,7 +224,7 @@ function paramTypes(): Record<string, ParamType> {
 function sessionNameKeys(): MessageKey[] {
   const keys: MessageKey[] = [
     'program.generator.easyWalk', 'program.generator.easyYoga', 'program.generator.stretching', 'program.generator.mobility',
-    'program.generator.conditioningIntervals',
+    'program.generator.conditioningIntervals', 'program.generator.easyCardio',
   ];
   for (const a of ACTIVITIES) for (const v of ['easy', 'long', 'steady'] as const) keys.push(`program.activity.${a}.${v}`);
   return keys;
@@ -255,6 +255,7 @@ const MESSAGES: MessagePattern[] = [
   { key: 'program.rationale.scheduleEasy', params: { liftingDays: 'weekdays', otherDays: 'weekdays' } },
   { key: 'program.rationale.scheduleEndurance', params: { liftingDays: 'weekdays', otherDays: 'weekdays' } },
   { key: 'program.rationale.scheduleActivity', params: { days: 'weekdays' } },
+  { key: 'program.rationale.fatLossActivity', plural: true, params: { count: 'int', lifting: 'int' } },
   { key: 'program.rationale.activeDistribution', plural: true, count: 'easyDays', params: { total: 'int', liftingDays: 'int', easyDays: 'int', activities: 'activities' } },
   { key: 'program.rationale.activeAvailability', plural: true, count: 'available', params: { requested: 'int', available: 'int' } },
   { key: 'program.rationale.liftingAvailability', plural: true, count: 'available', params: { requested: 'int', available: 'int' } },

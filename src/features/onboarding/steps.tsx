@@ -2,6 +2,7 @@
  * The onboarding questions. Each step edits the draft answers; validation lives in draft.ts.
  * Six questions: goal, experience, which days, session length, where you train, anything to be careful with.
  */
+import { planAnswers } from '@/domain/program/planAnswers';
 import { useId, type ReactNode } from 'react';
 import { Check, Info } from 'lucide-react';
 import { Badge, Card, ChipGroup, Field, Notice, Segmented, Select, cx } from '@/components/ui';
@@ -300,9 +301,11 @@ export function LimitsStep({ d, set }: StepProps) {
 export function SplitPicker({ a, onSelect, showTitle = true }: { a: OnboardingAnswers; onSelect: (key: SplitKey) => void; showTitle?: boolean }) {
   const { t, tp } = useT();
   const titleId = useId();
-  const lifting = effectiveLiftingDays(a);
-  const res = resolveSplit(a, lifting);
-  const requested = Math.min(Math.round(a.liftingDaysPerWeek || 0), availableDayCount(a));
+  // The split is chosen for the plan's lifting days (lose fat turns 1–2 picked days into easy cardio).
+  const pa = planAnswers(a);
+  const lifting = effectiveLiftingDays(pa);
+  const res = resolveSplit(pa, lifting);
+  const requested = Math.min(Math.round(pa.liftingDaysPerWeek || 0), availableDayCount(pa));
   if (lifting === 0) return <p className="text-sm text-muted">{t('onboarding.split.noLifting')}</p>;
   return (
     <div className="flex flex-col gap-2">

@@ -15,9 +15,9 @@ describe('dictionaries', () => {
   const enKeys = Object.keys(EN).sort();
   const isKeys = Object.keys(IS).sort();
 
-  it('have the same 8797 keys in English and Icelandic', () => {
+  it('have the same 8803 keys in English and Icelandic', () => {
     expect(enKeys).toEqual(isKeys);
-    expect(enKeys).toHaveLength(8797);
+    expect(enKeys).toHaveLength(8803);
   });
 
   it('have no empty values and the same placeholder names in both languages', () => {

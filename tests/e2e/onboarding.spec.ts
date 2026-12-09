@@ -110,3 +110,31 @@ test('a split chosen on the plan preview survives refresh, shuffling and accepta
   await expect(page.getByText('Upper / Lower', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Upper A' })).toBeVisible();
 });
+
+test('Lose fat with Mon/Wed/Fri: Wednesday becomes easy cardio, the plan says why, and a line links to Nutrition targets (EN)', async ({ page }) => {
+  await page.goto('/onboarding');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('radio', { name: /^Lose fat/ }).click();
+  for (let i = 0; i < 8 && !(await page.getByTestId('onboarding-plan-summary').count()); i++) {
+    await page.getByTestId('onboarding-footer').getByRole('button').last().click();
+    await page.waitForTimeout(150);
+  }
+  const summary = page.getByTestId('onboarding-plan-summary');
+  await expect(summary).toBeVisible();
+  // The week strip: Mon and Fri lift, Wed is the easy cardio day.
+  const cells = page.getByTestId('week-strip').locator('li');
+  await expect(cells.nth(0)).toHaveAttribute('data-hard', 'true');
+  await expect(cells.nth(2)).toContainText('Easy cardio');
+  await expect(cells.nth(4)).toHaveAttribute('data-hard', 'true');
+  // Sessions list the cardio day; Why this fits explains it.
+  await expect(page.getByTestId('session-section').filter({ hasText: 'Easy cardio' })).toHaveCount(1);
+  await page.getByRole('button', { name: /Why this plan/ }).click();
+  await expect(page.getByText(/For fat loss, lifting stays the core \(2 days\)/)).toBeVisible();
+  // Nutrition drives fat loss: a line with a real 48 px link to the targets.
+  const line = page.getByTestId('fat-loss-nutrition');
+  await expect(line).toContainText('Fat loss comes mostly from what you eat');
+  const link = line.getByRole('link', { name: 'See nutrition targets' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await link.click();
+  await page.waitForURL(/\/nutrition\/targets/);
+});

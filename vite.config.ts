@@ -77,6 +77,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         // Exercise illustrations are NOT precached (~3.1 MB): they're cached on first view by the runtime rule below.
         globIgnores: ['exercise-media/**'],
+        // The main chunk (app + both locale dictionaries) must be precached for offline use; at 1.0.20 it is ~2.05 MiB,
+        // just past Workbox's 2 MiB default. 2.5 MiB keeps the build failing on a real jump. Follow-up: load the inactive
+        // language's dictionary lazily to bring the chunk back down.
+        maximumFileSizeToCacheInBytes: 2.5 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/auth\/v1/, /^\/rest\/v1/, /^\/storage\/v1/, /^\/functions\/v1/],
         cleanupOutdatedCaches: true,

@@ -1,9 +1,11 @@
 /** The program preview at the end of onboarding: the suggested plan, editable before it's saved. */
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { LayoutGrid, Pencil, Shuffle } from 'lucide-react';
 import { Badge, Button, Notice, SectionTitle, Sheet } from '@/components/ui';
 import { weekdaysText } from '@/domain/program/explain';
 import { regenerateTemplates, suggestProgramName } from '@/domain/program/generator';
+import { planAnswers } from '@/domain/program/planAnswers';
 import { effectiveLiftingDays, resolveSplit, splitKeyOfVersion } from '@/domain/program/splits';
 import { localizeGeneratedText, programDisplayName, splitLabel } from '@/domain/program/localize';
 import { locale, t, useT } from '@/i18n';
@@ -64,7 +66,9 @@ export function ResultStep({
   };
   const totalMin = version.schedule.reduce((s, slot) => s + (version.templates.find((t) => t.id === slot.templateId)?.estimatedMinutes ?? 0), 0);
   const [splitOpen, setSplitOpen] = useState(false);
-  const split = resolveSplit(a, effectiveLiftingDays(a));
+  // Resolve the split from the answers the plan is built from (lose fat moves 1–2 days to easy cardio).
+  const pa = planAnswers(a);
+  const split = resolveSplit(pa, effectiveLiftingDays(pa));
   const shownKey = splitKeyOfVersion(version) ?? split.key;
   const canShuffle = version.templates.some((t) => t.exercises.length > 0);
   return (
@@ -97,6 +101,16 @@ export function ResultStep({
           <Notice tone="warn" className="mt-2 py-2.5">
             {localizeGeneratedText(split.adjustment.message)}
           </Notice>
+        )}
+        {a.goal === 'lose_fat' && (
+          // Product owner (PR 4): training supports fat loss, but nutrition drives most of it; the targets already apply a
+          // small deficit (src/domain/nutrition/targets.ts).
+          <p className="mt-3 border-l-[3px] border-line-input pl-3 text-[0.875rem] leading-5" data-testid="fat-loss-nutrition">
+            <span className="text-muted">{t('onboarding.result.fatLossNutrition')}</span>{' '}
+            <Link to="/nutrition/targets" className="inline-flex items-center min-h-12 font-semibold text-ink underline underline-offset-2">
+              {t('onboarding.result.fatLossNutritionLink')}
+            </Link>
+          </p>
         )}
         <div className="flex flex-wrap gap-2 mt-3">
           {split.options.length > 1 && (
