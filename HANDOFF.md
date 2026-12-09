@@ -21,6 +21,19 @@ no migration.
   longer pass vacuously.
 - Screenshots: docs/screenshots/workshop-4 (EN/IS × light/dark).
 
+**Review round 1 (ChatGPT, still 1.0.20):**
+- Discard can't be abandoned half-way: once confirmed, Keep training, the close button, Escape and the backdrop are
+  inert until it settles (`Sheet dismissible`, `ConfirmDialog busy`). `tests/unit/loggerRaces.test.ts` cancels mid-wait
+  with a slow device.
+- Suggestion flags are cleared inside the serialized write from the stored set (`ops.updateSet(..., confirmed)`), not
+  from the rendered row, so two quick commits can't restore a cleared flag; ± load clears the weight flag.
+- Lose fat: one easy-cardio template (the preferred cardio activity, e.g. cycling, else brisk walking), so ids are
+  unique and editing one session never changes another; non-new lifters with 2 activity days get one easy cardio day
+  plus the short conditioning intervals, and Why this fits says exactly that (`fatLossActivityIntervals`, EN/IS).
+- The nutrition line no longer claims a deficit: "Fat loss depends largely on what you eat. Review your nutrition
+  targets alongside this plan." Icelandic copy as given by the reviewer.
+- `build-brand.mjs` writes favicon.ico itself (PNG-in-ICO), no ImageMagick.
+
 Product-owner additions in the same PR (behaviour changes, still no migration):
 - **Discard workout.** A labelled danger "Discard" (48 px) in the logger's sticky header opens a confirmation that
   says the logged sets won't be saved; Keep training is focused and is Enter's default. Discarding waits for queued
@@ -31,9 +44,9 @@ Product-owner additions in the same PR (behaviour changes, still no migration):
   are stored per field in `LoggedSet.suggested` and drawn in `--c-faint` at normal weight (≥ 3:1 on the field in both
   themes); typing, committing or ticking the set switches that field to full-strength ink. Completed rows are ink too.
 - **Lose fat gets easy activity days.** With goal lose_fat and 3+ picked days (no explicit lifting-day choice),
-  1 picked day (2 with 5+) becomes an easy cardio session, on non-adjacent days chosen to keep lifting days apart
+  1 picked day (2 with 5+) becomes an activity day (easy cardio; a non-new lifter's second one is short intervals), on non-adjacent days chosen to keep lifting days apart
   (`src/domain/program/planAnswers.ts`). Result screen, split picker and Why this fits use the same answers; a line
-  says fat loss comes mostly from nutrition and links to Nutrition targets. Other goals' output is byte-identical to
+  says fat loss depends largely on what you eat and links to Nutrition targets. Other goals' output is byte-identical to
   1.0.19 (golden hashes in `tests/unit/fixtures/programGoldenPR4.json`).
 - **New logo and icons ("02 Added Load").** Chalk/charcoal H whose crossbar is the bar, Ember outer plates, no corner
   accent. All assets are generated from geometry by `scripts/brand/build-brand.mjs` (wordmark outlined by

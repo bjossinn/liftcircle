@@ -635,17 +635,21 @@ export function chooseSplit(a: OnboardingAnswers, variant = 0, availableCount = 
   return { split: resolution.def, liftingDays: lifting, exerciseVariant: variant, warnings, resolution };
 }
 
-/** The lose-fat easy day: brisk walking, cycling or rowing at a conversational pace (a 20–40 minute cardio session). */
-function fatLossCardioTemplate(ctx: Ctx): SessionTemplate {
+/**
+ * The lose-fat easy day: a 20–40 minute conversational-pace cardio session. It uses the person's preferred cardio
+ * activity when they picked one (e.g. cycling), otherwise brisk walking (the notes offer bike or row too). Exactly one
+ * such template exists (id `act:cardio`), so editing it on the result screen can't touch another session.
+ */
+function fatLossCardioTemplate(ctx: Ctx, preferred?: ActivityType): SessionTemplate {
   const minutes = Math.max(20, Math.min(ctx.budget, 40));
   return {
     id: 'act:cardio',
-    name: E('program.generator.easyCardio'),
+    name: preferred ? activityVariant(preferred, 'easy') : E('program.generator.easyCardio'),
     focus: E('program.generator.fatLossCardioFocus'),
     kind: 'cardio',
     exercises: [],
     estimatedMinutes: minutes,
-    cardio: { activity: 'walk', minutes, intensity: 'easy', notes: E('program.generator.fatLossCardioNotes') },
+    cardio: { activity: preferred ?? 'walk', minutes, intensity: 'easy', notes: E('program.generator.fatLossCardioNotes') },
   };
 }
 
@@ -703,14 +707,21 @@ export function generateProgram(answers: OnboardingAnswers, catalog: Exercise[],
       const prefs = [...new Set(answers.preferredActivities)];
       const cardioPref = prefs.find((t) => CARDIO_TYPES.includes(t));
       const mobilityPref = prefs.find((t) => MOBILITY_TYPES.includes(t));
-      if (cardioPref) seq.push(cardioTemplate(ctx, cardioPref));
-      if ((answers.goal === 'general_fitness' || answers.goal === 'lose_fat') && answers.experience !== 'new' && extraDays.length >= 2) {
-        const cond = conditioningTemplate(ctx, variant);
-        if (cond) seq.push(cond);
-      }
-      // Lose fat: every easy day is cardio (no mobility filler), so the activity the goal promises is really there.
-      if (answers.goal === 'lose_fat') seq.push(fatLossCardioTemplate(ctx));
-      else {
+      if (answers.goal === 'lose_fat') {
+        // Lose fat: the first activity day is easy cardio (the preferred cardio activity if one was picked, else brisk
+        // walking); a non-new lifter with 2+ activity days gets the short conditioning intervals on the second. No
+        // mobility filler, so the activity the goal promises is really there. One template per kind: unique ids.
+        seq.push(fatLossCardioTemplate(ctx, cardioPref));
+        if (answers.experience !== 'new' && extraDays.length >= 2) {
+          const cond = conditioningTemplate(ctx, variant);
+          if (cond) seq.push(cond);
+        }
+      } else {
+        if (cardioPref) seq.push(cardioTemplate(ctx, cardioPref));
+        if (answers.goal === 'general_fitness' && answers.experience !== 'new' && extraDays.length >= 2) {
+          const cond = conditioningTemplate(ctx, variant);
+          if (cond) seq.push(cond);
+        }
         seq.push(walkTemplate(ctx));
         seq.push(mobilityTemplate(ctx, variant, mobilityPref));
       }
@@ -764,7 +775,13 @@ export function generateProgram(answers: OnboardingAnswers, catalog: Exercise[],
     rationale.push(E('program.rationale.scheduleActivity', { days: X.weekdaysText(extraDays, 'en') }));
   }
   if (easyFatLoss.length && extraDays.length) {
-    rationale.push(EP('program.rationale.fatLossActivity', extraDays.length, { lifting: liftDays.length }));
+    // Describe the sessions actually scheduled: all easy cardio, or one easy cardio day plus one short interval day.
+    const intervalDays = schedule.filter((x) => x.templateId === 'act:conditioning').length;
+    rationale.push(
+      intervalDays
+        ? EP('program.rationale.fatLossActivityIntervals', extraDays.length - intervalDays, { lifting: liftDays.length })
+        : EP('program.rationale.fatLossActivity', extraDays.length, { lifting: liftDays.length }),
+    );
   }
   if (extraDays.length && liftDays.length && answers.goal !== 'endurance') {
     rationale.push(

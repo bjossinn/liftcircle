@@ -578,4 +578,6 @@ uploads, backups and privacy controls; the data layer, Edge Functions and integr
   launcher files on opaque full-bleed charcoal `#17191B`. Favicons have their own pixel grid (32) and a simplified
   drawing (16). The lockup sets HARD EARNED in Barlow Semi Condensed 700 as outlined paths at half the mark height.
   Sources and generator: `brand/hard-earned/assets/svg/`, `scripts/brand/`.
+- **Review round 1.** A confirmation whose action is running (`ConfirmDialog busy`) can't be dismissed: Cancel and
+  the close button are disabled, and Escape and backdrop taps are ignored (`Sheet dismissible={false}`).
 

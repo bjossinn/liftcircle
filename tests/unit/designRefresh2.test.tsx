@@ -157,11 +157,11 @@ describe('logger set rows', () => {
   });
 
   it('typing over a suggestion shows it at full strength at once and commits it as the person\'s value', async () => {
-    const patches: Partial<LoggedSet>[] = [];
+    const patches: { p: Partial<LoggedSet>; confirmed?: string[] }[] = [];
     const node = createElement(SetRow, {
       set: { id: 's1', type: 'normal', completed: false, weightKg: 80, reps: 8, suggested: ['weight', 'reps'] } as LoggedSet,
       sessionId: 'x', label: '1', ex, unit: 'kg', showLoad: true, showRir: false, isNext: true,
-      onChange: (p: Partial<LoggedSet>) => (patches.push(p), { ok: true }) as never,
+      onChange: (p: Partial<LoggedSet>, confirmed?: string[]) => (patches.push({ p, confirmed }), { ok: true }) as never,
       onComplete: () => undefined, onMenu: () => undefined,
     });
     const c = await mount(node);
@@ -176,7 +176,9 @@ describe('logger set rows', () => {
     expect(reps.className).not.toContain('text-faint!');
     await act(async () => reps.dispatchEvent(new FocusEvent('blur', { bubbles: true })));
     await act(async () => reps.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
-    expect(patches.some((p) => p.reps === 9 && JSON.stringify(p.suggested) === '["weight"]')).toBe(true);
+    // The row reports the value and the confirmed field; the editor clears that flag from the stored set inside the
+    // serialized write (review fix: never derived from the rendered set; see loggerRaces.test.ts).
+    expect(patches.some(({ p, confirmed }) => p.reps === 9 && !('suggested' in p) && JSON.stringify(confirmed) === '["reps"]')).toBe(true);
   });
 
   it('other pending rows stay plain', async () => {

@@ -1,7 +1,7 @@
 {
   "brand": "Hard Earned",
   "concept": "02 Added Load (owner-approved, Workshop PR 4, v1.0.20)",
-  "generated_by": "scripts/brand/build-brand.mjs (geometry) + scripts/brand/outline-wordmark.py (Barlow Semi Condensed 700 outlines)",
+  "generated_by": "scripts/brand/build-brand.mjs (geometry, PNG-in-ICO writer; no ImageMagick) + scripts/brand/outline-wordmark.py (Barlow Semi Condensed 700 outlines)",
   "colours": {
     "charcoal": "#17191B",
     "chalk": "#F3EFE7",
@@ -100,7 +100,7 @@
     {
       "file": "assets/favicon.ico",
       "role": "Favicon 16/32/48",
-      "sha256": "3cc332e6f6a32e2fbbb98696a020c0f859bbaba1d315c0a0ca7e281c10a8d930"
+      "sha256": "a8cfa246bacd85508760bdc51d22e4db84238abeebad8abbda2968a08cb669b9"
     },
     {
       "file": "assets/favicon.svg",

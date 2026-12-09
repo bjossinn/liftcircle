@@ -132,7 +132,8 @@ test('Lose fat with Mon/Wed/Fri: Wednesday becomes easy cardio, the plan says wh
   await expect(page.getByText(/For fat loss, lifting stays the core \(2 days\)/)).toBeVisible();
   // Nutrition drives fat loss: a line with a real 48 px link to the targets.
   const line = page.getByTestId('fat-loss-nutrition');
-  await expect(line).toContainText('Fat loss comes mostly from what you eat');
+  await expect(line).toContainText('Fat loss depends largely on what you eat. Review your nutrition targets alongside this plan.');
+  await expect(line).not.toContainText('deficit'); // no claim about settings the person may not have
   const link = line.getByRole('link', { name: 'See nutrition targets' });
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await link.click();

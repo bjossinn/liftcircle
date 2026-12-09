@@ -10,7 +10,6 @@
  * one (shorter bar, 2 px plates) so the favicons stay crisp instead of being a blurred downscale.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 
 const CHARCOAL = '#17191B';
@@ -71,6 +70,33 @@ function markShapes(g, ink, { scale = 1, dx = 0, dy = 0 } = {}) {
   const move = (b) => [b[0] * scale + dx, b[1] * scale + dy, b[2] * scale, b[3] * scale].map((v) => +v.toFixed(3));
   const r = g.r ? t(g.r) : 0;
   return [...g.h.map((b) => rect(move(b), r, ink)), ...g.plates.map((b) => rect(move(b), r, EMBER))].join('');
+}
+
+/**
+ * Minimal ICO writer (no ImageMagick): an ICONDIR header plus one directory entry per image, each image stored as its
+ * PNG bytes (PNG-in-ICO, supported by every current browser and Windows Vista+). Sizes come from the PNG IHDR.
+ */
+function ico(pngs) {
+  const header = Buffer.alloc(6 + 16 * pngs.length);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type: icon
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = header.length;
+  pngs.forEach((png, i) => {
+    const w = png.readUInt32BE(16);
+    const h = png.readUInt32BE(20);
+    const e = 6 + 16 * i;
+    header.writeUInt8(w >= 256 ? 0 : w, e); // 0 means 256
+    header.writeUInt8(h >= 256 ? 0 : h, e + 1);
+    header.writeUInt8(0, e + 2); // no palette
+    header.writeUInt8(0, e + 3);
+    header.writeUInt16LE(1, e + 4); // colour planes
+    header.writeUInt16LE(32, e + 6); // bits per pixel
+    header.writeUInt32LE(png.length, e + 8);
+    header.writeUInt32LE(offset, e + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([header, ...pngs]);
 }
 
 const svg = (w, h, body, extra = '') =>
@@ -137,7 +163,7 @@ await png(files['svg/hard-earned-icon-maskable.svg'], 512, 'hard-earned-maskable
 await png(files['svg/favicon.svg'], 32, 'favicon-32.png');
 await png(files['svg/favicon-16.svg'], 16, 'favicon-16.png');
 await png(tile(MASTER, 48), 48, 'favicon-48.png');
-execFileSync('convert', [`${OUT}/favicon-16.png`, `${OUT}/favicon-32.png`, `${OUT}/favicon-48.png`, `${OUT}/favicon.ico`]);
+writeFileSync(`${OUT}/favicon.ico`, ico([16, 32, 48].map((n) => readFileSync(`${OUT}/favicon-${n}.png`))));
 writeFileSync(`${OUT}/favicon.svg`, files['svg/favicon.svg']);
 
 // ---- In-app component geometry -----------------------------------------------------------------------------------
