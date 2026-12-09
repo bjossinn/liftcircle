@@ -127,7 +127,7 @@ test('onboarding: a hero welcome and Barlow headings on every step; steps and th
   }
 });
 
-test('settings and profile: grouped (flat) cards, quiet neutral rows, consistent spacing (EN/IS, light/dark)', async ({ page }) => {
+test('settings and profile: flat grouped row bands (Workshop PR 4), quiet neutral rows, consistent spacing (EN/IS, light/dark)', async ({ page }) => {
   await page.goto('/');
   for (const [lang, theme] of COMBOS) {
     if (lang === 'is' && theme === 'light') await toIcelandic(page);
@@ -135,7 +135,7 @@ test('settings and profile: grouped (flat) cards, quiet neutral rows, consistent
     await page.goto('/settings');
     await useTheme(page, theme);
     const at = `${lang}/${theme}`;
-    const index = page.locator('nav [data-card="grouped"]').first();
+    const index = page.locator('nav [data-flat="group"]').first();
     await expect(index).toBeVisible();
     expect(await index.evaluate((e) => getComputedStyle(e).boxShadow), at).toBe('none');
     const rows = index.locator('a');
@@ -144,13 +144,13 @@ test('settings and profile: grouped (flat) cards, quiet neutral rows, consistent
       expect(b.height, at).toBeGreaterThanOrEqual(64);
     }
     await rows.first().click();
-    const groupCards = page.locator('section:not([hidden]) [data-card="grouped"]');
+    const groupCards = page.locator('section:not([hidden]) [data-flat="group"]');
     await expect(groupCards.first()).toBeVisible();
     for (const c of await groupCards.all()) expect(await c.evaluate((e) => getComputedStyle(e).boxShadow)).toBe('none');
     expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);
 
     await page.goto('/profile');
-    const shortcuts = page.locator('nav[data-card="grouped"]');
+    const shortcuts = page.locator('nav[data-flat="group"]');
     await expect(shortcuts).toBeVisible();
     expect(await shortcuts.evaluate((e) => getComputedStyle(e).boxShadow), at).toBe('none');
     expect(await noSideScroll(page), at).toBeLessThanOrEqual(0);

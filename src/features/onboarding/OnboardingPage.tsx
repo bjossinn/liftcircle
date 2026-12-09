@@ -255,7 +255,7 @@ export default function OnboardingPage() {
           <IconButton label={idx === 0 ? t('onboarding.close') : t('onboarding.back')} onClick={back} iconSize="lg">
             {idx === 0 ? <X /> : <ChevronLeft />}
           </IconButton>
-          <span className="flex-1 text-sm text-muted" aria-live="polite">
+          <span className="flex-1 min-w-0 break-words text-[0.875rem] leading-5 text-muted" aria-live="polite">
             {qn
               ? t('onboarding.questionCount', { current: qn, total: QUESTION_STEPS.length })
               : step === 'welcome'

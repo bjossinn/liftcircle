@@ -27,7 +27,7 @@ export const toIcelandic = async (page: Page) => {
 export const minTarget = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) =>
     els
-      .filter((e) => (e as HTMLElement).offsetParent !== null)
+      .filter((e) => ((e as HTMLElement).offsetParent !== null && e.checkVisibility()))
       .map((e) => {
         const r = e.getBoundingClientRect();
         const cs = getComputedStyle(e);
@@ -51,14 +51,14 @@ export const hitFailures = (page: Page, selector: string, chrome?: { top?: strin
   page.locator(selector).evaluateAll((els, chrome) => {
     const bad: string[] = [];
     // A selector that matches nothing visible is itself a failure (no vacuous pass).
-    if (!els.some((e) => (e as HTMLElement).offsetParent !== null)) return ['no visible element matched'];
+    if (!els.some((e) => ((e as HTMLElement).offsetParent !== null && e.checkVisibility()))) return ['no visible element matched'];
     // With sticky/fixed chrome (a header above, a composer and tab bar below), a control is checked where a person can
     // reach it: centred in the free area between them. Controls inside the chrome itself are checked where they are.
     const tops = chrome?.top ? [...document.querySelectorAll(chrome.top)] : [];
     const bottoms = chrome?.bottom ? [...document.querySelectorAll(chrome.bottom)] : [];
     const inChrome = (e: Element) => [...tops, ...bottoms].some((c) => c.contains(e));
     for (const e of els as HTMLElement[]) {
-      if (e.offsetParent === null) continue;
+      if (e.offsetParent === null || !e.checkVisibility()) continue; // closed <details> content is laid out but hidden
       e.scrollIntoView({ block: 'center', inline: 'nearest' });
       if (chrome && !inChrome(e)) {
         const sticky = (c: Element) => ['sticky', 'fixed'].includes(getComputedStyle(c).position);
@@ -85,7 +85,7 @@ export const hitFailures = (page: Page, selector: string, chrome?: { top?: strin
 /** Pairs of boxes (by label) among `selector`'s visible matches (within `root`) that overlap by more than half a pixel. */
 export const overlaps = (root: Page | Locator, selector: string) =>
   root.locator(selector).evaluateAll((els) => {
-    const boxes = (els as HTMLElement[]).filter((e) => e.offsetParent !== null).map((e) => ({ n: e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16) ?? e.tagName, r: e.getBoundingClientRect() }));
+    const boxes = (els as HTMLElement[]).filter((e) => e.offsetParent !== null && e.checkVisibility()).map((e) => ({ n: e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16) ?? e.tagName, r: e.getBoundingClientRect() }));
     const out: string[] = [];
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) {
@@ -101,7 +101,7 @@ export const overlaps = (root: Page | Locator, selector: string) =>
 export const outsideViewport = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) =>
     (els as HTMLElement[])
-      .filter((e) => e.offsetParent !== null)
+      .filter((e) => e.offsetParent !== null && e.checkVisibility())
       .map((e) => ({ e, r: e.getBoundingClientRect() }))
       .filter(({ r }) => r.left < -0.5 || r.right > document.documentElement.clientWidth + 0.5)
       .map(({ e, r }) => `${e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 16)} ${Math.round(r.left)}–${Math.round(r.right)}`),

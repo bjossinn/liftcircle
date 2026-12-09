@@ -393,6 +393,8 @@ export function Segmented<T extends string | number>({ value, onChange, options,
           onClick={() => onChange(o.value)}
           className={clsx(
             'flex-1 rounded-sm px-2 font-medium transition-colors duration-[120ms]',
+            // Workshop PR 4: at 175–200 % text the labels wrap inside their segment instead of pushing the row off screen.
+            !scroll && 'min-w-0 break-words hyphens-auto',
             scroll ? 'min-h-12 text-sm shrink-0 whitespace-nowrap px-3' : wrap ? 'min-h-12 text-sm basis-12 min-w-fit [overflow-wrap:anywhere]' : size === 'md' ? `min-h-10 text-sm ${hit.y4}` : `min-h-8 text-xs ${hit.y6}`,
             // Selected: the selected surface plus a 2 px accent-ink boundary and a heavier label (never colour alone).
             o.value === value ? 'bg-accent-soft text-ink font-semibold shadow-[inset_0_0_0_2px_var(--c-accent)]' : 'text-muted hover:text-ink',
@@ -419,12 +421,14 @@ export function ChipGroup<T extends string | number>({ values, onChange, options
             aria-checked={on}
             onClick={() => onChange(single ? [o.value] : on ? values.filter((v) => v !== o.value) : [...values, o.value])}
             className={clsx(
-              'pressable min-h-12 px-3.5 rounded-sm border-2 text-sm inline-flex items-center gap-1.5',
-              on ? 'bg-accent-soft border-accent text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
+              'pressable min-h-12 max-w-full px-3.5 rounded-sm border-2 text-[0.875rem] leading-5 inline-flex items-center gap-1.5 text-left',
+              // Workshop: selected = ink edge, soft fill and a check (never colour alone).
+              on ? 'bg-accent-soft border-ink text-ink font-semibold' : 'border-line-input text-ink hover:bg-surface-2',
             )}
           >
-            {on && <Check className="size-4 text-accent shrink-0" aria-hidden />}
-            {o.label}
+            {on && <Check className="size-4 text-ink shrink-0" strokeWidth={3} aria-hidden />}
+            {/* Long (Icelandic) compound words wrap inside the chip at 175–200 % text instead of widening the page. */}
+            <span className="min-w-0 break-words hyphens-auto py-1">{o.label}</span>
           </button>
         );
       })}
