@@ -15,9 +15,14 @@ describe('dictionaries', () => {
   const enKeys = Object.keys(EN).sort();
   const isKeys = Object.keys(IS).sort();
 
-  it('have the same 8803 keys in English and Icelandic', () => {
+  // No hard-coded total: adding a string in both languages must not need a test edit. What matters is that the two
+  // dictionaries have exactly the same keys (a missing or extra key fails here, named in the diff). The floor only
+  // guards against a dictionary failing to load and both sides being empty.
+  it('have exactly the same keys in English and Icelandic', () => {
+    expect(isKeys.filter((k) => !(k in EN)), 'keys only in Icelandic').toEqual([]);
+    expect(enKeys.filter((k) => !(k in IS)), 'keys only in English').toEqual([]);
     expect(enKeys).toEqual(isKeys);
-    expect(enKeys).toHaveLength(8803);
+    expect(enKeys.length).toBeGreaterThan(8000);
   });
 
   it('have no empty values and the same placeholder names in both languages', () => {
